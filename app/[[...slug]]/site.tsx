@@ -22,19 +22,33 @@ function dates(){return <div className="row"><Field name="Pickup date" type="dat
 
 
 
-function cards(items: any[], kind = 'item') {
+function cards(
+  items: any[],
+  kind = 'item',
+  gridMode = false
+) {
   return (
-    <div className="gear-carousel-shell">
-      <div className="gear-swipe-hint" aria-hidden="true">
-        <span>SWIPE TO EXPLORE</span>
-        <span>→</span>
-      </div>
+    <div
+      className={`gear-carousel-shell ${
+        gridMode ? 'rent-grid-mode' : ''
+      }`}
+    >
+      {!gridMode && (
+        <div className="gear-swipe-hint" aria-hidden="true">
+          <span>SWIPE TO EXPLORE</span>
+          <span>→</span>
+        </div>
+      )}
 
       <div
         className="gridcards gear-grid"
         role="region"
-        aria-label={kind === 'package' ? 'Camping packages' : 'Camping gear products'}
-        tabIndex={0}
+        aria-label={
+          kind === 'package'
+            ? 'Camping packages'
+            : 'Camping gear products'
+        }
+        tabIndex={gridMode ? undefined : 0}
       >
         {items.map(p => (
           <motion.article
@@ -45,7 +59,9 @@ function cards(items: any[], kind = 'item') {
             whileHover={{ y: -5 }}
             transition={{ duration: 0.35 }}
             className={`paper stack gear-card ${
-              kind === 'package' ? 'gear-card--package' : 'gear-card--item'
+              kind === 'package'
+                ? 'gear-card--package'
+                : 'gear-card--item'
             }`}
           >
             <div className="gear-card-media">
@@ -63,12 +79,16 @@ function cards(items: any[], kind = 'item') {
 
               {kind === 'item' && (
                 <span className="muted">
-                  {p.stock ? `${p.stock} total stock` : 'Out of stock'}
+                  {p.stock
+                    ? `${p.stock} total stock`
+                    : 'Out of stock'}
                 </span>
               )}
             </div>
 
-            <h3 className="gear-card-title">{p.name}</h3>
+            <h3 className="gear-card-title">
+              {p.name}
+            </h3>
 
             <div className="price">
               {money(p.price)}
@@ -80,8 +100,9 @@ function cards(items: any[], kind = 'item') {
                 <p>
                   {p.items.map((l: any) =>
                     `${l.quantity} × ${
-                      data.catalog.find((i: any) => i.id === l.item_id)?.name ||
-                      'Unavailable'
+                      data.catalog.find(
+                        (i: any) => i.id === l.item_id
+                      )?.name || 'Unavailable'
                     }`
                   ).join(' · ')}
                 </p>
@@ -152,6 +173,7 @@ function cards(items: any[], kind = 'item') {
     </div>
   );
 }
+
 
 
 function reviewSection(){return <section className="section stack"><h2>What campers say</h2>{reviews.rating&&<p>★ {reviews.rating} / 5 · {reviews.userRatingCount} Google ratings</p>}<div className="gridcards">{reviews.reviews?.map((r:any)=><div className="paper stack" key={r.name}><div className="row">{r.authorAttribution?.photoUri&&<img width="40" height="40" className="rounded-full" src={r.authorAttribution.photoUri} alt=""/>}<a href={r.authorAttribution?.uri}>{r.authorAttribution?.displayName}</a></div><p>★ {r.rating} · {r.relativePublishTimeDescription}</p><p>{r.text?.text}</p></div>)}</div>{!reviews.reviews?.length&&<p className="muted">Google reviews will appear once the business review integration is configured.</p>}{s.place_id&&link('https://search.google.com/local/writereview?placeid='+encodeURIComponent(s.place_id),'Write a Google review')}{link('/reviews','All displayed reviews','btn outline')}</section>}
@@ -252,5 +274,26 @@ return <><header className="nav camping-nav">
     </div>
   </div>
   <AdventureGallery images={Array.isArray(s.gallery_images) ? s.gallery_images : []} />
-</section>{contactInfo()}</div></>:<div className="wrap stack">{page==='rent'?<><h2>Rent camping gear</h2>{dates()}<div className="row"><input className="max-w-xs" placeholder="Search gear" value={query} onChange={e=>Q(e.target.value)}/><select className="max-w-xs" value={cat} onChange={e=>K(e.target.value)}><option value="">All categories</option>{data.categories.map((c:any)=><option key={c.name}>{c.name}</option>)}</select><select className="max-w-xs" value={sort} onChange={e=>S(e.target.value)}><option value="newest">Newest</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option><option value="popular">Featured first</option></select></div>{cards(data.catalog.filter((p:any)=>(!cat||p.category===cat)&&p.name.toLowerCase().includes(query.toLowerCase())).sort((a:any,b:any)=>sort==='low'?a.price-b.price:sort==='high'?b.price-a.price:sort==='popular'?Number(b.featured)-Number(a.featured):String(b.created_at||'').localeCompare(String(a.created_at||''))))}</>:page==='packages'?<><h2>Camping packages</h2>{dates()}{cards(data.packages,'package')}</>:page==='cart'||page==='checkout'?<><h2>Your rental cart</h2>{confirmation?<div className="paper stack"><h3>Order CL-{confirmation.number} saved</h3><p>Pending confirmation · {money(confirmation.total)}</p><p>Send your order on WhatsApp to request confirmation.</p>{link(confirmation.url,'Open WhatsApp','btn gold')}</div>:<>{dates()}{!cart.length?<p>Your cart is empty. <a href="/rent">Browse gear</a></p>:<><div className="paper scroll"><table><thead><tr><th>Item</th><th>Quantity</th><th>Daily price</th><th>Days</th><th>Total</th><th/></tr></thead><tbody>{cart.map(c=><tr key={c.id}><td>{get(c)?.name||'Unavailable'}</td><td><input aria-label="Quantity" type="number" min="1" max={get(c)?.stock||100} value={c.quantity} onChange={e=>C(cart.map(x=>x===c?{...x,quantity:Math.max(1,Math.min(get(c)?.stock||100,Number(e.target.value)))}:x))}/></td><td>{money(get(c)?.price)}</td><td>{days}</td><td>{money(get(c)?.price*c.quantity*days)}</td><td><button onClick={()=>C(cart.filter(x=>x!==c))}>Remove</button></td></tr>)}</tbody></table></div><form className="paper fields" onSubmit={e=>{e.preventDefault();run(async()=>{const result=await api('checkout',{...details,pickup,return_date:ret,cart});CF(result);C([]);N('Order saved. Open WhatsApp to send it.')})}}><h3>Customer details</h3>{formField('name','Name')}{formField('phone','Phone','tel')}{formField('delivery','Delivery instead of pickup','checkbox',false)}{details.delivery&&formField('address','Delivery address')}{formField('notes','Notes','textarea',false)}<p>Rental subtotal: {money(total)}</p>{details.delivery&&<p>Delivery: {money(s.delivery_charge)}</p>}{s.deposit_enabled&&<p>Refundable deposit: {money(s.deposit)}</p>}<h3>Total: {money(payable)}</h3><button className="btn gold" disabled={busy}>Order via WhatsApp</button></form></>}</>}</>:page==='buy'?<div className="paper stack"><p className="eyebrow">The next adventure</p><h1>{s.buy_live?'Shop gear':'Coming soon'}</h1><p>{s.buy_live?'Contact us to purchase listed gear.':'Own your adventure. Camping equipment sales are on the way.'}</p>{s.launch_date&&<p>Planned launch: {s.launch_date}</p>}{s.buy_live?data.catalog.filter((p:any)=>p.sale_price!=null).map((p:any)=><div className="row" key={p.id}>{p.name} · {money(p.sale_price)} {link(wa('I would like to buy '+p.name),'Enquire')}</div>):<form className="fields max-w-lg" onSubmit={e=>{e.preventDefault();run(async()=>{await api('subscribe',details);N('You are on the notification list.')})}}>{formField('name','Name')}{formField('contact','Phone or email')}<button className="btn" disabled={busy}>Notify me</button></form>}</div>:page==='guide'?<><h2>Camping guides</h2><div className="gridcards">{data.guides.map((g:any,i:number)=><article key={g.id||i} className="paper stack"><Photo src={g.image} name={g.title}/><p className="badge">{g.category}</p><h3>{g.title}</h3><p className="whitespace-pre-wrap">{g.content}</p></article>)}</div></>:['about','privacy','refund'].includes(page)?<InfoPages page={page} s={s}/>:page==='contact'?<div className="contact-page stack"><motion.header className="contact-hero" initial={{opacity:0,y:20}} animate={{opacity:1,y:0}}><p className="eyebrow">KANDY · SRI LANKA / CONTACT</p><h1>Contact <em>us.</em></h1><p>Every adventure begins with a conversation. Ask about gear, availability or your next trip.</p><div className="row contact-tags"><span>✦ Rental enquiries</span><span>✦ Gear advice</span><span>✦ Pickup & delivery</span></div></motion.header><div className="contact-layout"><form className="paper fields contact-form" onSubmit={e=>{e.preventDefault();run(async()=>{const x=await api('contact',details);N(x.emailed?'Message saved and emailed.':'Message saved. Email notification is unavailable.')})}}><p className="eyebrow">GET IN TOUCH</p><h2>Send us a <em>message.</em></h2>{formField('name','Name')}{formField('phone','Phone','tel',false)}{formField('email','Email','email')}{formField('subject','Subject')}{formField('message','Message','textarea')}<div className="hiddenfield" aria-hidden="true"><input tabIndex={-1} value={details.website} onChange={e=>set('website',e.target.value)} autoComplete="off"/></div><button className="btn gold" disabled={busy}>Send message</button>{link(wa(`${details.subject}\n${details.name}\n${details.phone}\n${details.message}`),'Send via WhatsApp','btn outline')}</form><aside className="stack"><a className="paper contact-whatsapp" href={wa('Hello Camping Lodge! I have a rental question.')}><span>WHATSAPP / DIRECT</span><h3>Let's plan your adventure ↗</h3><p>Ask about rental availability and packages.</p></a><div className="paper stack contact-card"><p className="eyebrow">BUSINESS CONTACT</p><h3>{s.name}</h3><ContactDetails s={s}/></div><div className="paper stack"><p className="eyebrow">FOLLOW THE JOURNEY</p><SocialBadges s={s}/></div></aside></div><VisitSection s={s} wa={wa}/></div>:page==='reviews'?reviewSection():page==='admin'?adminUI():page==='account'||page==='login'?(!user||mode==='update'?login():<><div className="row space"><h2>My account</h2><button className="btn outline" onClick={()=>run(async()=>{await auth?.auth.signOut();location.href='/'})}>Sign out</button></div>{account?.role&&link('/admin','Admin dashboard')}<form className="paper fields" onSubmit={e=>{e.preventDefault();run(async()=>{await api('profile',details);N('Profile saved')})}}>{formField('name','Name')}{formField('phone','Phone','tel')}{formField('address','Saved address','textarea',false)}<button className="btn">Save profile</button></form><h3>Order history</h3>{account?.orders?.map((o:any)=><div className="paper row space" key={o.id}><span>CL-{o.number} · {o.status} · {money(o.total)}</span><button className="btn" onClick={()=>{const grouped=new Map();for(const l of o.lines){if(l.kind==='package'){grouped.set(l.source_id,{id:l.source_id,kind:'package',quantity:1})}else{const prev=grouped.get(l.item_id);grouped.set(l.item_id,{id:l.item_id,kind:'item',quantity:(prev?.quantity||0)+l.quantity})}}localStorage.setItem('cl-cart',JSON.stringify([...grouped.values()]));location.href='/cart'}}>Reorder</button></div>)}<h3>Favorites</h3>{cards(data.catalog.filter((p:any)=>account?.favorites?.some((f:any)=>f.item_id===p.id)))}</>):null}</div>}
+</section>{contactInfo()}</div></>:<div className="wrap stack">{page==='rent'?<><h2>Rent camping gear</h2>{dates()}<div className="row"><input className="max-w-xs" placeholder="Search gear" value={query} onChange={e=>Q(e.target.value)}/><select className="max-w-xs" value={cat} onChange={e=>K(e.target.value)}><option value="">All categories</option>{data.categories.map((c:any)=><option key={c.name}>{c.name}</option>)}</select><select className="max-w-xs" value={sort} onChange={e=>S(e.target.value)}><option value="newest">Newest</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option><option value="popular">Featured first</option></select></div>
+{cards(
+  data.catalog
+    .filter(
+      (p: any) =>
+        (!cat || p.category === cat) &&
+        p.name.toLowerCase().includes(query.toLowerCase())
+    )
+    .sort((a: any, b: any) =>
+      sort === 'low'
+        ? a.price - b.price
+        : sort === 'high'
+          ? b.price - a.price
+          : sort === 'popular'
+            ? Number(b.featured) - Number(a.featured)
+            : String(b.created_at || '').localeCompare(
+                String(a.created_at || '')
+              )
+    ),
+  'item',
+  true
+)}</>:page==='packages'?<><h2>Camping packages</h2>{dates()}{cards(data.packages,'package')}</>:page==='cart'||page==='checkout'?<><h2>Your rental cart</h2>{confirmation?<div className="paper stack"><h3>Order CL-{confirmation.number} saved</h3><p>Pending confirmation · {money(confirmation.total)}</p><p>Send your order on WhatsApp to request confirmation.</p>{link(confirmation.url,'Open WhatsApp','btn gold')}</div>:<>{dates()}{!cart.length?<p>Your cart is empty. <a href="/rent">Browse gear</a></p>:<><div className="paper scroll"><table><thead><tr><th>Item</th><th>Quantity</th><th>Daily price</th><th>Days</th><th>Total</th><th/></tr></thead><tbody>{cart.map(c=><tr key={c.id}><td>{get(c)?.name||'Unavailable'}</td><td><input aria-label="Quantity" type="number" min="1" max={get(c)?.stock||100} value={c.quantity} onChange={e=>C(cart.map(x=>x===c?{...x,quantity:Math.max(1,Math.min(get(c)?.stock||100,Number(e.target.value)))}:x))}/></td><td>{money(get(c)?.price)}</td><td>{days}</td><td>{money(get(c)?.price*c.quantity*days)}</td><td><button onClick={()=>C(cart.filter(x=>x!==c))}>Remove</button></td></tr>)}</tbody></table></div><form className="paper fields" onSubmit={e=>{e.preventDefault();run(async()=>{const result=await api('checkout',{...details,pickup,return_date:ret,cart});CF(result);C([]);N('Order saved. Open WhatsApp to send it.')})}}><h3>Customer details</h3>{formField('name','Name')}{formField('phone','Phone','tel')}{formField('delivery','Delivery instead of pickup','checkbox',false)}{details.delivery&&formField('address','Delivery address')}{formField('notes','Notes','textarea',false)}<p>Rental subtotal: {money(total)}</p>{details.delivery&&<p>Delivery: {money(s.delivery_charge)}</p>}{s.deposit_enabled&&<p>Refundable deposit: {money(s.deposit)}</p>}<h3>Total: {money(payable)}</h3><button className="btn gold" disabled={busy}>Order via WhatsApp</button></form></>}</>}</>:page==='buy'?<div className="paper stack"><p className="eyebrow">The next adventure</p><h1>{s.buy_live?'Shop gear':'Coming soon'}</h1><p>{s.buy_live?'Contact us to purchase listed gear.':'Own your adventure. Camping equipment sales are on the way.'}</p>{s.launch_date&&<p>Planned launch: {s.launch_date}</p>}{s.buy_live?data.catalog.filter((p:any)=>p.sale_price!=null).map((p:any)=><div className="row" key={p.id}>{p.name} · {money(p.sale_price)} {link(wa('I would like to buy '+p.name),'Enquire')}</div>):<form className="fields max-w-lg" onSubmit={e=>{e.preventDefault();run(async()=>{await api('subscribe',details);N('You are on the notification list.')})}}>{formField('name','Name')}{formField('contact','Phone or email')}<button className="btn" disabled={busy}>Notify me</button></form>}</div>:page==='guide'?<><h2>Camping guides</h2><div className="gridcards">{data.guides.map((g:any,i:number)=><article key={g.id||i} className="paper stack"><Photo src={g.image} name={g.title}/><p className="badge">{g.category}</p><h3>{g.title}</h3><p className="whitespace-pre-wrap">{g.content}</p></article>)}</div></>:['about','privacy','refund'].includes(page)?<InfoPages page={page} s={s}/>:page==='contact'?<div className="contact-page stack"><motion.header className="contact-hero" initial={{opacity:0,y:20}} animate={{opacity:1,y:0}}><p className="eyebrow">KANDY · SRI LANKA / CONTACT</p><h1>Contact <em>us.</em></h1><p>Every adventure begins with a conversation. Ask about gear, availability or your next trip.</p><div className="row contact-tags"><span>✦ Rental enquiries</span><span>✦ Gear advice</span><span>✦ Pickup & delivery</span></div></motion.header><div className="contact-layout"><form className="paper fields contact-form" onSubmit={e=>{e.preventDefault();run(async()=>{const x=await api('contact',details);N(x.emailed?'Message saved and emailed.':'Message saved. Email notification is unavailable.')})}}><p className="eyebrow">GET IN TOUCH</p><h2>Send us a <em>message.</em></h2>{formField('name','Name')}{formField('phone','Phone','tel',false)}{formField('email','Email','email')}{formField('subject','Subject')}{formField('message','Message','textarea')}<div className="hiddenfield" aria-hidden="true"><input tabIndex={-1} value={details.website} onChange={e=>set('website',e.target.value)} autoComplete="off"/></div><button className="btn gold" disabled={busy}>Send message</button>{link(wa(`${details.subject}\n${details.name}\n${details.phone}\n${details.message}`),'Send via WhatsApp','btn outline')}</form><aside className="stack"><a className="paper contact-whatsapp" href={wa('Hello Camping Lodge! I have a rental question.')}><span>WHATSAPP / DIRECT</span><h3>Let's plan your adventure ↗</h3><p>Ask about rental availability and packages.</p></a><div className="paper stack contact-card"><p className="eyebrow">BUSINESS CONTACT</p><h3>{s.name}</h3><ContactDetails s={s}/></div><div className="paper stack"><p className="eyebrow">FOLLOW THE JOURNEY</p><SocialBadges s={s}/></div></aside></div><VisitSection s={s} wa={wa}/></div>:page==='reviews'?reviewSection():page==='admin'?adminUI():page==='account'||page==='login'?(!user||mode==='update'?login():<><div className="row space"><h2>My account</h2><button className="btn outline" onClick={()=>run(async()=>{await auth?.auth.signOut();location.href='/'})}>Sign out</button></div>{account?.role&&link('/admin','Admin dashboard')}<form className="paper fields" onSubmit={e=>{e.preventDefault();run(async()=>{await api('profile',details);N('Profile saved')})}}>{formField('name','Name')}{formField('phone','Phone','tel')}{formField('address','Saved address','textarea',false)}<button className="btn">Save profile</button></form><h3>Order history</h3>{account?.orders?.map((o:any)=><div className="paper row space" key={o.id}><span>CL-{o.number} · {o.status} · {money(o.total)}</span><button className="btn" onClick={()=>{const grouped=new Map();for(const l of o.lines){if(l.kind==='package'){grouped.set(l.source_id,{id:l.source_id,kind:'package',quantity:1})}else{const prev=grouped.get(l.item_id);grouped.set(l.item_id,{id:l.item_id,kind:'item',quantity:(prev?.quantity||0)+l.quantity})}}localStorage.setItem('cl-cart',JSON.stringify([...grouped.values()]));location.href='/cart'}}>Reorder</button></div>)}<h3>Favorites</h3>{cards(data.catalog.filter((p:any)=>account?.favorites?.some((f:any)=>f.item_id===p.id)))}</>):null}</div>}
 <PremiumFooter s={s} wa={wa}/><a className="wa wa-icon" href={wa('Hello Camping Lodge!')} target="_blank" rel="noopener noreferrer" aria-label="Chat with Camping Lodge on WhatsApp" title="Chat on WhatsApp"><BrandIcon name="whatsapp"/></a>{detail&&<div className="fixed inset-0 z-50 bg-black/60 grid place-items-center p-4" onClick={()=>DT(null)}><article className="paper stack max-w-lg w-full max-h-[90vh] overflow-auto" onClick={e=>e.stopPropagation()}><button onClick={()=>DT(null)}>Close ×</button>{detail.number?<><h2>Rental receipt CL-{detail.number}</h2><p>{detail.name} · {detail.phone}</p><p>{detail.pickup} – {detail.return_date}</p>{detail.lines.map((l:any,i:number)=><p key={i}>{l.name} × {l.quantity}</p>)}<h3>{money(detail.total)} · {detail.status}</h3></>:<><h2>{detail.name}</h2>{(detail.images?.length?detail.images:[detail.image]).map((src:string,i:number)=><Photo key={i} src={src} name={detail.name} category={detail.category}/>)}<p>{detail.description}</p><p>{detail.specs}</p><p>Rental terms: subject to availability and confirmation. Return equipment on the agreed date.</p><button className="btn" onClick={()=>{add(detail,detail.items?'package':'item');DT(null)}}>Add to cart</button></>}</article></div>}</>}
