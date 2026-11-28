@@ -1,17 +1,25 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 type AdventureGalleryProps = { images?: string[] };
-
 const TILE_COUNT = 6;
+const SLIDE_DELAY = 4500;
 
-/** Displays independently rotating photos (one collage tile changes at a time). */
 export function AdventureGallery({ images = [] }: AdventureGalleryProps) {
-  const photos = images.filter((src): src is string => typeof src === 'string' && src.trim().length > 0);
+  const photos = images.filter(
+    (src): src is string => typeof src === 'string' && src.trim().length > 0
+  );
+
   const [tick, setTick] = useState(0);
   const [paused, setPaused] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(true);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [activePhoto, setActivePhoto] = useState(0);
+  const [autoPlay, setAutoPlay] = useState(true);
+  const touchStartX = useRef<number | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const openerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const query = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -21,13 +29,80 @@ export function AdventureGallery({ images = [] }: AdventureGalleryProps) {
     return () => query.removeEventListener('change', update);
   }, []);
 
+  // Preserve the existing independently rotating desktop collage.
   useEffect(() => {
-    if (paused || reduceMotion || photos.length <= 1) return;
+    if (paused || reduceMotion || lightboxOpen || photos.length <= 1) return;
     const timer = window.setInterval(() => {
       if (!document.hidden) setTick(old => old + 1);
     }, 4200);
     return () => window.clearInterval(timer);
-  }, [paused, reduceMotion, photos.length]);
+  }, [paused, reduceMotion, lightboxOpen, photos.length]);
+
+  // Automatically advance the lightbox, unless paused or reduced motion is on.
+  useEffect(() => {
+    if (!lightboxOpen || !autoPlay || reduceMotion || photos.length <= 1) return;
+    const timer = window.setInterval(() => {
+      if (!document.hidden) setActivePhoto(i => (i + 1) % photos.length);
+    }, SLIDE_DELAY);
+    return () => window.clearInterval(timer);
+  }, [lightboxOpen, autoPlay, reduceMotion, photos.length]);
+
+  useEffect(() => {
+    if (!lightboxOpen) return;
+    const oldOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    closeButtonRef.current?.focus();
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setLightboxOpen(false);
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        setActivePhoto(i => (i + 1) % photos.length);
+      } else if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        setActivePhoto(i => (i - 1 + photos.length) % photos.length);
+      } else if (event.key === 'Tab') {
+        const focusable = Array.from(
+          document.querySelectorAll<HTMLButtonElement>('.cl-gallery-lightbox button:not(:disabled)')
+        );
+        if (!focusable.length) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = oldOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+      openerRef.current?.focus();
+    };
+  }, [lightboxOpen, photos.length]);
+
+  const openLightbox = (index = 0) => {
+    setActivePhoto(index);
+    setAutoPlay(true);
+    setLightboxOpen(true);
+  };
+
+  const move = (step: number) => {
+    setActivePhoto(i => (i + step + photos.length) % photos.length);
+  };
+
+  // Four different photos remain visible simultaneously while the window rotates.
+  const visibleCount = Math.min(4, photos.length);
+  const visiblePhotos = Array.from({ length: visibleCount }, (_, offset) => {
+    const photoIndex = (activePhoto + offset) % photos.length;
+    return { src: photos[photoIndex], photoIndex };
+  });
 
   if (photos.length === 0) {
     return (
@@ -40,19 +115,22 @@ export function AdventureGallery({ images = [] }: AdventureGalleryProps) {
   }
 
   return (
-    <div className="adventure-gallery" aria-label="Camping Lodge adventure photo collage">
+    <div className="adventure-gallery mobile-compact-gallery cl-ag" aria-label="Camping Lodge adventure photo gallery">
       <div className="adventure-collage">
         {Array.from({ length: TILE_COUNT }, (_, tile) => {
-          // Changes exactly one cell each interval, preserving the collage layout.
           const rotations = Math.floor((tick + TILE_COUNT - 1 - tile) / TILE_COUNT);
-          const src = photos[(tile + rotations) % photos.length];
+          const photoIndex = (tile + rotations) % photos.length;
+          const src = photos[photoIndex];
           return (
-            <div className={`adventure-tile adventure-tile-${tile + 1}`} key={tile}>
+            <div
+              className={`adventure-tile adventure-tile-${tile + 1}${tile >= photos.length ? ' adventure-tile-duplicate' : ''}`}
+              key={tile}
+            >
               <img
                 key={src}
                 className="adventure-tile-image"
                 src={src}
-                alt={`Camping Lodge adventure gallery photo ${((tile + rotations) % photos.length) + 1}`}
+                alt={`Camping Lodge adventure photo ${photoIndex + 1}`}
                 loading={tile < 2 ? 'eager' : 'lazy'}
               />
               <span className="adventure-tile-overlay" aria-hidden="true" />
@@ -61,16 +139,123 @@ export function AdventureGallery({ images = [] }: AdventureGalleryProps) {
         })}
         <span className="adventure-gallery-stamp">EXPLORE · CAMP · REPEAT</span>
       </div>
-      {photos.length > 1 && (
-        <div className="adventure-gallery-controls">
-          <span>{photos.length} adventure photos</span>
-          <div className="row">
-            <button type="button" className="adventure-gallery-btn" onClick={() => setTick(t => t + 1)} aria-label="Show next adventure photo">Next photo →</button>
-            {!reduceMotion && (
-              <button type="button" className="adventure-gallery-btn" onClick={() => setPaused(p => !p)} aria-label={paused ? 'Play gallery slideshow' : 'Pause gallery slideshow'}>
-                {paused ? 'Play' : 'Pause'}
+
+      <div className="adventure-gallery-controls">
+        <span>{photos.length} adventure photo{photos.length === 1 ? '' : 's'}</span>
+        <div className="row cl-ag-actions">
+          <button
+            ref={openerRef}
+            type="button"
+            className="adventure-gallery-btn cl-ag-view-all"
+            onClick={() => openLightbox(0)}
+          >
+            View all photos ↗
+          </button>
+          {photos.length > 1 && (
+            <>
+              <button
+                type="button"
+                className="adventure-gallery-btn cl-ag-desktop-action"
+                onClick={() => setTick(t => t + 1)}
+              >
+                Next photo →
               </button>
-            )}
+              {!reduceMotion && (
+                <button
+                  type="button"
+                  className="adventure-gallery-btn cl-ag-desktop-action"
+                  onClick={() => setPaused(p => !p)}
+                >
+                  {paused ? 'Play' : 'Pause'}
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+
+      {lightboxOpen && (
+        <div
+          className="cl-gallery-lightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Camping Lodge adventure photo slideshow"
+          onClick={event => {
+            if (event.target === event.currentTarget) setLightboxOpen(false);
+          }}
+        >
+          <div className="cl-gallery-dialog">
+            <div className="cl-gallery-topbar">
+              <span>ADVENTURE GALLERY · {visibleCount} PHOTOS · {activePhoto + 1} / {photos.length}</span>
+              <button
+                ref={closeButtonRef}
+                type="button"
+                className="cl-gallery-close"
+                aria-label="Close photo gallery"
+                onClick={() => setLightboxOpen(false)}
+              >
+                ✕
+              </button>
+            </div>
+
+            <div
+              className="cl-gallery-photo-frame cl-gallery-four-frame"
+              onTouchStart={event => { touchStartX.current = event.touches[0].clientX; }}
+              onTouchEnd={event => {
+                if (touchStartX.current === null) return;
+                const difference = event.changedTouches[0].clientX - touchStartX.current;
+                touchStartX.current = null;
+                if (Math.abs(difference) > 45) move(difference < 0 ? 1 : -1);
+              }}
+              onTouchCancel={() => { touchStartX.current = null; }}
+            >
+              <div className={`cl-gallery-four-grid cl-gallery-count-${visibleCount}`}>
+                {visiblePhotos.map(({ src, photoIndex }) => (
+                  <div className="cl-gallery-four-tile" key={`${photoIndex}-${src}`}>
+                    <img
+                      src={src}
+                      alt={`Camping Lodge adventure photo ${photoIndex + 1} of ${photos.length}`}
+                      loading="eager"
+                      draggable={false}
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="cl-gallery-bottom-bar">
+              <button
+                type="button"
+                className="cl-gallery-icon-button"
+                aria-label="Previous photo"
+                onClick={() => move(-1)}
+                disabled={photos.length <= 1}
+              >
+                ‹
+              </button>
+              <span className="cl-gallery-counter" aria-live="polite">
+                {activePhoto + 1} / {photos.length}
+              </span>
+              <button
+                type="button"
+                className="cl-gallery-icon-button"
+                aria-label="Next photo"
+                onClick={() => move(1)}
+                disabled={photos.length <= 1}
+              >
+                ›
+              </button>
+              {!reduceMotion && photos.length > 1 && (
+                <button
+                  type="button"
+                  className="cl-gallery-play-button"
+                  onClick={() => setAutoPlay(p => !p)}
+                >
+                  {autoPlay ? 'Ⅱ Pause' : '▶ Play'}
+                </button>
+              )}
+            </div>
+            <p className="cl-gallery-hint">Swipe to see the next set of photos</p>
           </div>
         </div>
       )}
