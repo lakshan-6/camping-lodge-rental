@@ -45,7 +45,17 @@ function add(p:any,kind='item',qty=1){const max=limit(p.id,kind,cart.filter(c=>c
 if (!max) { N('No units available for these dates and cart quantities.'); return; }
 C(old=>{const existing=old.find(c=>c.id===p.id&&c.kind===kind);return existing?old.map(c=>c===existing?{...c,quantity:Math.min(max,c.quantity+qty)}:c):[...old,{id:p.id,kind,quantity:Math.min(max,qty)}].filter(c=>c.quantity>0)});N('Cart updated. Availability is confirmed when you submit your dates.')}
 const wa=(text='')=>`https://wa.me/${s.whatsapp}?text=${encodeURIComponent(text)}`;const link=(href:string,text:string,cls='btn')=><a href={href} className={cls}>{text}</a>;
-function dates(){return <div className="row"><Field name="Pickup date" type="date" value={pickup} onChange={P}/><Field name="Return date" type="date" value={ret} onChange={R}/><span>{days} rental day(s)</span></div>}
+function dates(){
+  return <div className="row">
+    <label>Pickup date<input type="date" value={pickup}
+      onInput={event => P(event.currentTarget.value)}
+      onChange={event => P(event.currentTarget.value)}/></label>
+    <label>Return date<input type="date" value={ret}
+      onInput={event => R(event.currentTarget.value)}
+      onChange={event => R(event.currentTarget.value)}/></label>
+    <span>{days} rental day(s)</span>
+  </div>
+}
 
 
 
