@@ -10,6 +10,37 @@ const authKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
 const auth = authUrl && /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(authUrl) && authKey && !authKey.startsWith('YOUR_')
   ? createClient(authUrl, authKey)
   : null;
+const googleSignInEnabled = process.env.NEXT_PUBLIC_GOOGLE_SIGN_IN_ENABLED === 'true';
+
+function categoryKey(name: string) {
+  const key = name.trim().toLowerCase();
+  return key === 'cooking' ? 'cooking gear' : key;
+}
+
+type PackageLine = {item_id: string, quantity: number};
+type InventoryEntry = {id: string, name: string, active: boolean};
+
+function PackageInventoryWarnings({items, catalog, onChange}: {
+  items: PackageLine[] | string;
+  catalog: InventoryEntry[];
+  onChange: (items: PackageLine[]) => void;
+}) {
+  if (!Array.isArray(items)) return null;
+  const unavailable = items.filter(line => !catalog.some(item => item.id === line.item_id && item.active));
+  if (!unavailable.length) return null;
+
+  return <div className="notice">
+    <p>This package cannot be booked while it contains missing or inactive gear.</p>
+    {unavailable.map((line, index) => {
+      const entry = catalog.find(item => item.id === line.item_id);
+      return <div className="row" key={line.item_id + ':' + index}>
+        <span>{line.quantity} × {entry ? entry.name + ' (inactive)' : 'Missing gear (' + line.item_id + ')'}</span>
+        <button type="button" onClick={() => onChange(items.filter(item => item !== line))}>Remove from package</button>
+      </div>;
+    })}
+  </div>;
+}
+
 const money=(n:any)=>'Rs. '+Number(n||0).toLocaleString('en-LK',{maximumFractionDigits:2});const icons:Record<string,string>={'Tents':'⛺','Sleeping Bags':'🛏','Cooking Gear':'🍳','Lighting':'🔦','Backpacks':'🎒','Furniture':'🪑','Accessories':'🧭'};
 const today=()=>new Date(Date.now()+19800000).toISOString().slice(0,10);const nextday=()=>new Date(Date.now()+19800000+86400000).toISOString().slice(0,10);
 function Field({name,value,onChange,type='text',required=false}:{name:string,value:any,onChange:(v:any)=>void,type?:string,required?:boolean}){return <label>{name}{type==='textarea'?<textarea value={value??''} required={required} onChange={e=>onChange(e.target.value)}/>:<input type={type} required={required} checked={type==='checkbox'?!!value:undefined} value={type==='checkbox'?undefined:value??''} onChange={e=>onChange(type==='checkbox'?e.target.checked:type==='number'?Number(e.target.value):e.target.value)}/>}</label>}
@@ -45,6 +76,13 @@ useEffect(() => {
 }, []);
 useEffect(()=>{if(loaded){localStorage.setItem('cl-cart',JSON.stringify(cart));localStorage.setItem('cl-dates',JSON.stringify([pickup,ret]))}},[cart,pickup,ret,loaded]);
 useEffect(()=>{if(!token){A(null);AD(null);return}api('account',undefined,token).then(x=>{A(x);if(x.profile)F((v:any)=>({...v,...x.profile}))}).catch(e=>N(e.message));if(page==='admin')api('admin',undefined,token).then(AD).catch(e=>N(e.message))},[token,page]);
+const categories = new Map<string, string>();
+for (const {name} of data.categories) categories.set(categoryKey(name), name);
+for (const item of data.catalog) {
+  const key = categoryKey(item.category);
+  if (key && !categories.has(key)) categories.set(key, item.category.trim());
+}
+const cartPage = page === 'cart' || page === 'checkout';
 const get=(c:any)=>(c.kind==='item'?data.catalog:data.packages).find((p:any)=>p.id===c.id);const total=cart.reduce((n,c)=>n+Number(get(c)?.price||0)*c.quantity*days,0);const payable=total+(details.delivery?Number(s.delivery_charge):0)+(s.deposit_enabled?Number(s.deposit):0);
 const [availability, setAvailability] = useState<{key:string, stock:Record<string,number>} | null>(null);
 const [refreshStock, reloadStock] = useState(0);
@@ -68,7 +106,11 @@ function limit(id:string, kind:string, others:any[] = []) {
   for (const other of others) for (const component of requirements(other.id,other.kind,data.packages)) {
     remaining[component.item_id] = Math.max(0,(remaining[component.item_id] ?? 0) - component.quantity*other.quantity);
   }
-  return availableUnits(requirements(id,kind,data.packages),remaining);
+  const components = requirements(id,kind,data.packages);
+  if (kind === 'package' && components.some(line =>
+    !data.catalog.some((item: any) => item.id === line.item_id)
+  )) return 0;
+  return availableUnits(components,remaining);
 }
 const cartFits = !!stock && cart.every(c => get(c) && c.quantity <= limit(c.id,c.kind,cart.filter(other=>other!==c)));
 function add(p:any,kind='item',qty=1){const max=limit(p.id,kind,cart.filter(c=>c.id!==p.id||c.kind!==kind));
@@ -117,119 +159,111 @@ function cards(
         }
         tabIndex={gridMode ? undefined : 0}
       >
-        {items.map(p => (
-          <motion.article
-            key={p.id}
-            initial={{ opacity: 0, y: 18 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.12 }}
-            whileHover={{ y: -5 }}
-            transition={{ duration: 0.35 }}
-            className={`paper stack gear-card ${
-              kind === 'package'
-                ? 'gear-card--package'
-                : 'gear-card--item'
-            }`}
-          >
-            <div className="gear-card-media">
-              <Photo
-                src={p.images?.[0] || p.image}
-                name={p.name}
-                category={p.category}
-              />
-            </div>
+        {items.map(p => {
+          const components = kind === 'package'
+            ? requirements(p.id, kind, data.packages).map(line => ({
+                ...line,
+                item: data.catalog.find((item: any) => item.id === line.item_id)
+              }))
+            : [];
+          const complete = components.length > 0 && components.every(line => line.item);
+          const savings = complete
+            ? components.reduce((total, line) => total + Number(line.item.price) * line.quantity, 0) - p.price
+            : 0;
 
-            <div className="row space gear-card-meta">
-              <span className="badge">
-                {p.category || 'Bundle'}
-              </span>
-
-              <span className="muted">{data.demo ? 'Preview only' : !validDates ? 'Choose valid dates' : stock ? limit(p.id,kind)+' available for '+pickup+' to '+ret : 'Availability pending'}</span>
-            </div>
-
-            <h3 className="gear-card-title">
-              {p.name}
-            </h3>
-
-            <div className="price">
-              {money(p.price)}
-              <small className="muted"> / day</small>
-            </div>
-
-            {kind === 'package' && (
-              <div className="gear-package-info">
-                <p>
-                  {p.items.map((l: any) =>
-                    `${l.quantity} × ${
-                      data.catalog.find(
-                        (i: any) => i.id === l.item_id
-                      )?.name || 'Unavailable'
-                    }`
-                  ).join(' · ')}
-                </p>
-
-                <p className="muted">
-                  Save {money(Math.max(
-                    0,
-                    p.items.reduce(
-                      (n: number, l: any) =>
-                        n +
-                        Number(
-                          data.catalog.find(
-                            (i: any) => i.id === l.item_id
-                          )?.price || 0
-                        ) * l.quantity,
-                      0
-                    ) - p.price
-                  ))} / day
-                </p>
+          return <motion.article
+              key={p.id}
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.12 }}
+              whileHover={{ y: -5 }}
+              transition={{ duration: 0.35 }}
+              className={`paper stack gear-card ${
+                kind === 'package'
+                  ? 'gear-card--package'
+                  : 'gear-card--item'
+              }`}
+            >
+              <div className="gear-card-media">
+                <Photo
+                  src={p.images?.[0] || p.image}
+                  name={p.name}
+                  category={p.category}
+                />
               </div>
-            )}
 
-            <div className="row gear-card-actions">
-              <button
-                type="button"
-                className="btn gold"
-                disabled={!limit(p.id,kind,cart.filter(c=>c.id!==p.id||c.kind!==kind))}
-                onClick={() => add(p, kind)}
-              >
-                Add to cart
-              </button>
+              <div className="row space gear-card-meta">
+                <span className="badge">
+                  {p.category ? categories.get(categoryKey(p.category)) || p.category : 'Bundle'}
+                </span>
 
-              <button
-                type="button"
-                className="btn outline"
-                onClick={() => DT(p)}
-              >
-                Details
-              </button>
+                <span className="muted">{data.demo ? 'Preview only' : !validDates ? 'Choose valid dates' : stock ? limit(p.id,kind)+' available for '+pickup+' to '+ret : 'Availability pending'}</span>
+              </div>
 
-              {kind === 'item' && user && (
+              <h3 className="gear-card-title">
+                {p.name}
+              </h3>
+
+              <div className="price">
+                {money(p.price)}
+                <small className="muted"> / day</small>
+              </div>
+
+              {kind === 'package' && (
+                <div className="gear-package-info">
+                  {complete ? (
+                    <p>{components.map(line => line.quantity + ' × ' + line.item.name).join(' · ')}</p>
+                  ) : (
+                    <p>Temporarily unavailable. Some gear in this package is no longer listed.</p>
+                  )}
+                  {savings > 0 && <p className="muted">Save {money(savings)} / day</p>}
+                </div>
+              )}
+
+              <div className="row gear-card-actions">
                 <button
                   type="button"
-                  className="gear-favorite"
-                  aria-label="Toggle favorite"
-                  onClick={() =>
-                    run(async () => {
-                      await api('favorite', {
-                        id: p.id,
-                        remove: account?.favorites?.some(
-                          (x: any) => x.item_id === p.id
-                        )
-                      });
-
-                      A(await api('account'));
-                    })
-                  }
+                  className="btn gold"
+                  disabled={!limit(p.id,kind,cart.filter(c=>c.id!==p.id||c.kind!==kind))}
+                  onClick={() => add(p, kind)}
                 >
-                  {account?.favorites?.some(
-                    (x: any) => x.item_id === p.id
-                  ) ? '♥' : '♡'}
+                  Add to cart
                 </button>
-              )}
-            </div>
-          </motion.article>
-        ))}
+
+                <button
+                  type="button"
+                  className="btn outline"
+                  onClick={() => DT(p)}
+                >
+                  Details
+                </button>
+
+                {kind === 'item' && user && (
+                  <button
+                    type="button"
+                    className="gear-favorite"
+                    aria-label="Toggle favorite"
+                    onClick={() =>
+                      run(async () => {
+                        await api('favorite', {
+                          id: p.id,
+                          remove: account?.favorites?.some(
+                            (x: any) => x.item_id === p.id
+                          )
+                        });
+
+                        A(await api('account'));
+                      })
+                    }
+                  >
+                    {account?.favorites?.some(
+                      (x: any) => x.item_id === p.id
+                    ) ? '♥' : '♡'}
+                  </button>
+                )}
+              </div>
+          </motion.article>;
+        })}
       </div>
     </div>
   );
@@ -241,7 +275,7 @@ function reviewSection(){return <section className="section stack"><h2>What camp
 function formField(k:string,label:string,type='text',required=true){return <Field name={label} type={type} required={required} value={details[k]} onChange={v=>set(k,v)}/>}
 function contactInfo(){return <VisitSection s={s} wa={wa}/>}
 async function startGoogleSignIn() {
-  if (!auth) return;
+  if (!auth || !googleSignInEnabled) return;
   setAuthError('');
   await run(async () => {
     const { data, error } = await auth.auth.signInWithOAuth({
@@ -280,7 +314,7 @@ async function submitBooking() {
     if (chat && !chat.closed) chat.location.replace(result.url);
   });
 }
-function login(){return <form className="paper fields max-w-lg" onSubmit={e=>{e.preventDefault();run(async()=>{if(!auth)throw Error('Configure Supabase first');let result:any;if(mode==='register')result=await auth.auth.signUp({email:details.email,password,options:{emailRedirectTo:location.origin+'/account'}});else if(mode==='reset')result=await auth.auth.resetPasswordForEmail(details.email,{redirectTo:location.origin+'/account'});else if(mode==='update')result=await auth.auth.updateUser({password});else result=await auth.auth.signInWithPassword({email:details.email,password});if(result.error)throw result.error;if(mode==='login'||mode==='update')location.href=page==='admin'?'/admin':'/account';else N('Check your email for the next step.')})}}><h2>{mode==='register'?'Create account':mode==='reset'?'Reset password':mode==='update'?'New password':'Welcome back'}</h2>{mode!=='update'&&formField('email','Email','email')}{mode!=='reset'&&<Field name="Password (at least 8 characters)" type="password" required value={password} onChange={PW}/>}<button className="btn" disabled={busy}>Continue</button><div className="row">{['login','register','reset'].map(m=><button type="button" key={m} onClick={()=>M(m)}>{m}</button>)}</div><button className="btn outline" type="button" disabled={busy || !auth} onClick={startGoogleSignIn}>Continue with Google</button>{!auth&&<p>Account sign-in is unavailable because Supabase Auth is unconfigured.</p>}</form>}
+function login(){return <form className="paper fields max-w-lg" onSubmit={e=>{e.preventDefault();run(async()=>{if(!auth)throw Error('Configure Supabase first');let result:any;if(mode==='register')result=await auth.auth.signUp({email:details.email,password,options:{emailRedirectTo:location.origin+'/account'}});else if(mode==='reset')result=await auth.auth.resetPasswordForEmail(details.email,{redirectTo:location.origin+'/account'});else if(mode==='update')result=await auth.auth.updateUser({password});else result=await auth.auth.signInWithPassword({email:details.email,password});if(result.error)throw result.error;if(mode==='login'||mode==='update')location.href=page==='admin'?'/admin':'/account';else N('Check your email for the next step.')})}}><h2>{mode==='register'?'Create account':mode==='reset'?'Reset password':mode==='update'?'New password':'Welcome back'}</h2>{mode!=='update'&&formField('email','Email','email')}{mode!=='reset'&&<Field name="Password (at least 8 characters)" type="password" required value={password} onChange={PW}/>}<button className="btn" disabled={busy}>Continue</button><div className="row">{['login','register','reset'].map(m=><button type="button" key={m} onClick={()=>M(m)}>{m}</button>)}</div>{auth && googleSignInEnabled && mode==='login' && <button className="btn outline" type="button" disabled={busy} onClick={startGoogleSignIn}>Continue with Google</button>}{!auth&&<p>Account sign-in is unavailable because Supabase Auth is unconfigured.</p>}</form>}
 const sections=['Overview','Inventory','Categories','Packages','Orders','Customers','Messages','Guides','Subscribers','Settings','Users'];const map:Record<string,string>={Inventory:'catalog',Categories:'categories',Packages:'packages',Orders:'orders',Customers:'profiles',Messages:'messages',Guides:'guides',Subscribers:'subscribers',Users:'roles'};
 const templates:Record<string,any>={Inventory:{name:'',category:'Tents',description:'',price:0,stock:0,images:[],specs:'',active:true,featured:false,sale_price:null},Categories:{name:''},Packages:{name:'',description:'',price:0,items:[],image:'',active:true,featured:false},Guides:{title:'',category:'',content:'',image:'',active:true},Users:{user_id:'',role:'Staff'}};
 async function refresh(){AD(await api('admin'));D(await api('public'))}
@@ -323,7 +357,7 @@ function adminUI(){if(!user)return login();if(!admin)return <p>Admin access requ
     ))}
   </div>
   <p className="muted">Removing a photo here only removes it from the gallery list when you save; it does not delete the stored file.</p>
-</div><button className="btn" disabled={busy}>Save settings</button></form>:<><div className="row"><input className="max-w-xs" placeholder="Search records" value={query} onChange={e=>Q(e.target.value)}/>{templates[section]&&<button className="btn" onClick={()=>E({...templates[section]})}>Add new</button>}{section==='Subscribers'&&<button className="btn" onClick={()=>{const csv=['name,contact,created_at',...rows.map((r:any)=>[r.name,r.contact,r.created_at].map(v=>'"'+String(v).replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"').join(','))].join('\n');const u=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));const a=document.createElement('a');a.href=u;a.download='subscribers.csv';a.click();URL.revokeObjectURL(u)}}>Export CSV</button>}</div>{edit&&<form className="paper fields" onSubmit={e=>{e.preventDefault();run(async()=>{await api('manage',{table:map[section],id:edit.id,data:edit});E(null);await refresh();N('Saved')})}}>{Object.keys(templates[section]||{}).map(k=><Field key={k} name={k} value={Array.isArray(edit[k])?JSON.stringify(edit[k]):edit[k]} type={typeof edit[k]==='boolean'?'checkbox':typeof edit[k]==='number'?'number':['description','content','specs','items','images'].includes(k)?'textarea':'text'} onChange={v=>E({...edit,[k]:v})}/>)}{['Inventory','Packages','Guides'].includes(section)&&<label>Upload images<input type="file" multiple={section==='Inventory'} accept="image/jpeg,image/png,image/webp" onChange={e=>run(async()=>{const urls=[];for(const file of Array.from(e.target.files||[])){const f=new FormData();f.append('file',file);urls.push((await api('upload',f)).url)}E({...edit,...(section==='Inventory'?{images:urls}:{image:urls[0]})})})}/></label>}{section==='Packages'&&<div className="stack"><p>Select gear quantities</p>{admin.catalog.map((i:any)=><div className="row" key={i.id}><span>{i.name}</span><input aria-label={i.name+' quantity'} className="max-w-24" type="number" min="0" value={Array.isArray(edit.items)?edit.items.find((l:any)=>l.item_id===i.id)?.quantity||0:0} onChange={e=>{const q=Number(e.target.value);E({...edit,items:[...(Array.isArray(edit.items)?edit.items:[]).filter((l:any)=>l.item_id!==i.id),...(q>0?[{item_id:i.id,quantity:q}]:[])]})}}/></div>)}</div>}<button className="btn" type="button" onClick={()=>run(async()=>{const clean={...edit};for(const k of ['items','images'])if(typeof clean[k]==='string')clean[k]=JSON.parse(clean[k]);await api('manage',{table:map[section],id:clean.id,data:clean});E(null);await refresh();N('Saved')})}>Save changes</button><button type="button" onClick={()=>E(null)}>Cancel</button></form>}<div className="scroll paper"><table><thead><tr><th>Record</th><th>Details</th><th>Actions</th></tr></thead><tbody>{rows.filter((r:any)=>JSON.stringify(r).toLowerCase().includes(query.toLowerCase())).map((r:any)=><tr key={r.id||r.user_id}><td>{r.name||r.title||r.user_id}</td><td>{section==='Orders'?<div className="stack"><strong>CL-{r.number} · {money(r.total)}</strong><p>{r.pickup} → {r.return_date}</p><p>{r.phone}</p><p>{r.delivery?'Delivery: '+r.address:'Pickup at Camping Lodge'}</p>{r.notes&&<p>Customer notes: {r.notes}</p>}{r.status==='Pending'&&r.hold_until&&<p>Stock hold until {new Date(r.hold_until).toLocaleString('en-LK',{timeZone:'Asia/Colombo'})} (Sri Lanka)</p>}{r.lines.map((l:any,i:number)=><p key={i}>{l.name} × {l.quantity}</p>)}<select aria-label="Order status" value={r.status} onChange={e=>run(async()=>{await api('manage',{table:'orders',id:r.id,data:{status:e.target.value}});await refresh()})}>{['Pending','Confirmed','Picked up','Returned','Cancelled'].map(st=><option key={st}>{st}</option>)}</select></div>:section==='Messages'?<div>{r.subject}<p>{r.message}</p><p>{r.email} · {r.read?'Read':'Unread'}</p></div>:section==='Inventory'?`${money(r.price)} · ${r.stock} in stock`:section==='Subscribers'?r.contact:section==='Customers'?<>{r.phone}<p>{admin.orders.filter((o:any)=>o.user_id===r.id).length} orders</p></>:r.role||r.category||r.description||''}</td><td><div className="row">{templates[section]&&<><button onClick={()=>E({...r})}>Edit</button><button onClick={()=>{if(confirm('Delete this record?'))run(async()=>{await api('manage',{table:map[section],id:r.id||r.user_id,remove:true});await refresh()})}}>Delete</button></>}{section==='Orders'&&<><a href={'https://wa.me/'+r.phone.replace(/\D/g,'').replace(/^0/,'94')}>WhatsApp</a><button onClick={()=>{DT(r);setTimeout(()=>window.print(),300)}}>Print receipt</button></>}{section==='Messages'&&<><a href={'mailto:'+r.email}>Reply</a><button onClick={()=>run(async()=>{await api('manage',{table:'messages',id:r.id,data:{...r,read:!r.read}});await refresh()})}>Toggle read</button></>}</div></td></tr>)}</tbody></table>{!rows.length&&<p>No records yet.</p>}</div></>}</main></div>}
+</div><button className="btn" disabled={busy}>Save settings</button></form>:<><div className="row"><input className="max-w-xs" placeholder="Search records" value={query} onChange={e=>Q(e.target.value)}/>{templates[section]&&<button className="btn" onClick={()=>E({...templates[section]})}>Add new</button>}{section==='Subscribers'&&<button className="btn" onClick={()=>{const csv=['name,contact,created_at',...rows.map((r:any)=>[r.name,r.contact,r.created_at].map(v=>'"'+String(v).replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"').join(','))].join('\n');const u=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));const a=document.createElement('a');a.href=u;a.download='subscribers.csv';a.click();URL.revokeObjectURL(u)}}>Export CSV</button>}</div>{edit&&<form className="paper fields" onSubmit={e=>{e.preventDefault();run(async()=>{await api('manage',{table:map[section],id:edit.id,data:edit});E(null);await refresh();N('Saved')})}}>{Object.keys(templates[section]||{}).map(k=><Field key={k} name={k} value={Array.isArray(edit[k])?JSON.stringify(edit[k]):edit[k]} type={typeof edit[k]==='boolean'?'checkbox':typeof edit[k]==='number'?'number':['description','content','specs','items','images'].includes(k)?'textarea':'text'} onChange={v=>E({...edit,[k]:v})}/>)}{['Inventory','Packages','Guides'].includes(section)&&<label>Upload images<input type="file" multiple={section==='Inventory'} accept="image/jpeg,image/png,image/webp" onChange={e=>run(async()=>{const urls=[];for(const file of Array.from(e.target.files||[])){const f=new FormData();f.append('file',file);urls.push((await api('upload',f)).url)}E({...edit,...(section==='Inventory'?{images:urls}:{image:urls[0]})})})}/></label>}{section==='Packages'&&<div className="stack"><p>Select gear quantities</p><PackageInventoryWarnings items={edit.items} catalog={admin.catalog} onChange={items=>E({...edit,items})}/>{admin.catalog.map((i:any)=><div className="row" key={i.id}><span>{i.name}{!i.active && ' (inactive)'}</span><input aria-label={i.name+' quantity'} className="max-w-24" type="number" min="0" value={Array.isArray(edit.items)?edit.items.find((l:any)=>l.item_id===i.id)?.quantity||0:0} onChange={e=>{const q=Number(e.target.value);E({...edit,items:[...(Array.isArray(edit.items)?edit.items:[]).filter((l:any)=>l.item_id!==i.id),...(q>0?[{item_id:i.id,quantity:q}]:[])]})}}/></div>)}</div>}<button className="btn" type="button" onClick={()=>run(async()=>{const clean={...edit};for(const k of ['items','images'])if(typeof clean[k]==='string')clean[k]=JSON.parse(clean[k]);await api('manage',{table:map[section],id:clean.id,data:clean});E(null);await refresh();N('Saved')})}>Save changes</button><button type="button" onClick={()=>E(null)}>Cancel</button></form>}<div className="scroll paper"><table><thead><tr><th>Record</th><th>Details</th><th>Actions</th></tr></thead><tbody>{rows.filter((r:any)=>JSON.stringify(r).toLowerCase().includes(query.toLowerCase())).map((r:any)=><tr key={r.id||r.user_id}><td>{r.name||r.title||r.user_id}</td><td>{section==='Orders'?<div className="stack"><strong>CL-{r.number} · {money(r.total)}</strong><p>{r.pickup} → {r.return_date}</p><p>{r.phone}</p><p>{r.delivery?'Delivery: '+r.address:'Pickup at Camping Lodge'}</p>{r.notes&&<p>Customer notes: {r.notes}</p>}{r.status==='Pending'&&r.hold_until&&<p>Stock hold until {new Date(r.hold_until).toLocaleString('en-LK',{timeZone:'Asia/Colombo'})} (Sri Lanka)</p>}{r.lines.map((l:any,i:number)=><p key={i}>{l.name} × {l.quantity}</p>)}<select aria-label="Order status" value={r.status} onChange={e=>run(async()=>{await api('manage',{table:'orders',id:r.id,data:{status:e.target.value}});await refresh()})}>{['Pending','Confirmed','Picked up','Returned','Cancelled'].map(st=><option key={st}>{st}</option>)}</select></div>:section==='Messages'?<div>{r.subject}<p>{r.message}</p><p>{r.email} · {r.read?'Read':'Unread'}</p></div>:section==='Inventory'?`${money(r.price)} · ${r.stock} in stock`:section==='Subscribers'?r.contact:section==='Customers'?<>{r.phone}<p>{admin.orders.filter((o:any)=>o.user_id===r.id).length} orders</p></>:r.role||r.category||r.description||''}</td><td><div className="row">{templates[section]&&<><button onClick={()=>E({...r})}>Edit</button><button onClick={()=>{if(confirm('Delete this record?'))run(async()=>{await api('manage',{table:map[section],id:r.id||r.user_id,remove:true});await refresh()})}}>Delete</button></>}{section==='Orders'&&<><a href={'https://wa.me/'+r.phone.replace(/\D/g,'').replace(/^0/,'94')}>WhatsApp</a><button onClick={()=>{DT(r);setTimeout(()=>window.print(),300)}}>Print receipt</button></>}{section==='Messages'&&<><a href={'mailto:'+r.email}>Reply</a><button onClick={()=>run(async()=>{await api('manage',{table:'messages',id:r.id,data:{...r,read:!r.read}});await refresh()})}>Toggle read</button></>}</div></td></tr>)}</tbody></table>{!rows.length&&<p>No records yet.</p>}</div></>}</main></div>}
 return <><header className="nav camping-nav">
   <a className="brand" href="/">
     <img src={s.logo} alt="Camping Lodge logo" />
@@ -365,9 +399,9 @@ return <><header className="nav camping-nav">
       <span className="camping-menu-lines" aria-hidden="true"><span/><span/><span/></span>
     </button>
   </div>
-</header>{authError&&<div className="notice" role="alert">{authError} <a href="/account">Go to account</a> <button onClick={()=>setAuthError('')} aria-label="Dismiss sign-in error">×</button></div>}{notice&&<div className="notice" role="status">{notice} <button onClick={()=>N('')} aria-label="Dismiss">×</button></div>}{data.loading&&<p role="status">Loading catalogue…</p>}{data.unavailable&&<div className="notice"><p role="status">The rental catalogue is temporarily unavailable.</p><button type="button" onClick={()=>retryCatalogue(attempt=>attempt+1)}>Retry catalogue</button></div>}{stockError&&<div className="notice"><p role="status">{stockError}</p><button type="button" onClick={()=>{setStockError('');reloadStock(attempt=>attempt+1)}}>Retry availability</button></div>}{data.demo&&<div className="text-center text-sm p-2 bg-cream">Demo catalogue · connect Supabase to accept real orders.</div>}
+</header>{authError&&<div className="notice" role="alert">{authError} <a href="/account">Go to account</a> <button onClick={()=>setAuthError('')} aria-label="Dismiss sign-in error">×</button></div>}{notice&&<div className="notice" role="status">{notice} <button onClick={()=>N('')} aria-label="Dismiss">×</button></div>}{data.loading&&!cartPage&&<p role="status">Loading catalogue…</p>}{data.unavailable&&<div className="notice"><p role="status">The rental catalogue is temporarily unavailable.</p><button type="button" onClick={()=>retryCatalogue(attempt=>attempt+1)}>Retry catalogue</button></div>}{stockError&&<div className="notice"><p role="status">{stockError}</p><button type="button" onClick={()=>{setStockError('');reloadStock(attempt=>attempt+1)}}>Retry availability</button></div>}{data.demo&&<div className="text-center text-sm p-2 bg-cream">Demo catalogue · connect Supabase to accept real orders.</div>}
 {page===''?<><section className="hero" ><AdventureVisual customHero={s.hero}/><motion.div initial={{opacity:0,y:24}} animate={{opacity:1,y:0}} transition={{duration:.8}} className="wrap stack hero-copy"><p className="eyebrow">Kandy · Sri Lanka · Gear rental</p><h1>Beyond<br/>the <em>ordinary.</em></h1><p className="max-w-md">Premium camping equipment for unforgettable adventures. Rent what you need, wherever the trail takes you.</p><div className="row">{link('/rent','Rent gear','btn gold')}{link('/packages','View packages','btn outline')}</div><div className="hero-meta"><span>01 / EXPLORE</span><span>RENT · EXPLORE · REPEAT</span></div></motion.div><a href="#how-it-works" className="scroll-cue">SCROLL TO EXPLORE <span>↓</span></a></section><div className="wrap"><section id="how-it-works" className="section stack"><p className="eyebrow">Simple adventures</p><h2>How it works</h2><div className="gridcards">{['Choose your gear','Add to your cart','Book via WhatsApp','Pick up or delivery'].map((x,i)=><div className="paper" key={x}><span className="eyebrow">0{i+1}</span><h3>{x}</h3></div>)}</div></section><section className="section stack"><div className="row space"><h2>Featured rental gear</h2>{link('/rent','Explore all','btn outline')}</div>{cards(data.catalog.filter((p:any)=>p.featured))}</section><section className="section stack"><h2>Explore categories</h2><div className="gridcards category-mobile-grid">
-  {data.categories.map((c:any) =><a className="paper" href={'/rent?category='+encodeURIComponent(c.name)} key={c.name}><GearIcon category={c.name} className="category-icon"/><h3>{c.name}</h3></a>)}</div></section><section className="section stack"><h2>Ready-made adventures</h2>{cards(data.packages.filter((p:any)=>p.featured),'package')}</section><section className="section stack"><h2>Why Camping Lodge?</h2><div className="gridcards">{['Quality gear','Affordable daily rentals','Based in Kandy','Easy WhatsApp booking'].map(x=><div className="paper" key={x}>✓ {x}</div>)}</div></section><GoogleReviews /><section className="section stack">
+  {Array.from(categories, ([key, name]) => <a className="paper" href={'/rent?category='+encodeURIComponent(key)} key={key}><GearIcon category={name} className="category-icon"/><h3>{name}</h3></a>)}</div></section><section className="section stack"><h2>Ready-made adventures</h2>{cards(data.packages.filter((p:any)=>p.featured),'package')}</section><section className="section stack"><h2>Why Camping Lodge?</h2><div className="gridcards">{['Quality gear','Affordable daily rentals','Based in Kandy','Easy WhatsApp booking'].map(x=><div className="paper" key={x}>✓ {x}</div>)}</div></section><GoogleReviews /><section className="section stack">
   <div className="row space">
     <div>
       <p className="eyebrow">OUR FIELD JOURNAL</p>
@@ -375,12 +409,12 @@ return <><header className="nav camping-nav">
     </div>
   </div>
   <AdventureGallery images={Array.isArray(s.gallery_images) ? s.gallery_images : []} />
-</section>{contactInfo()}</div></>:<div className="wrap stack">{page==='rent'?<><h2>Rent camping gear</h2>{dates()}<div className="row"><input className="max-w-xs" placeholder="Search gear" value={query} onChange={e=>Q(e.target.value)}/><select className="max-w-xs" value={cat} onChange={e=>K(e.target.value)}><option value="">All categories</option>{data.categories.map((c:any)=><option key={c.name}>{c.name}</option>)}</select><select className="max-w-xs" value={sort} onChange={e=>S(e.target.value)}><option value="newest">Newest</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option><option value="popular">Featured first</option></select></div>
+</section>{contactInfo()}</div></>:<div className="wrap stack">{page==='rent'?<><h2>Rent camping gear</h2>{dates()}<div className="row"><input className="max-w-xs" placeholder="Search gear" value={query} onChange={e=>Q(e.target.value)}/><select aria-label="Gear category" className="max-w-xs" value={categoryKey(cat)} onChange={e=>K(e.target.value)}><option value="">All categories</option>{Array.from(categories, ([key, name]) => <option key={key} value={key}>{name}</option>)}</select><select aria-label="Sort gear" className="max-w-xs" value={sort} onChange={e=>S(e.target.value)}><option value="newest">Newest</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option><option value="popular">Featured first</option></select></div>
 {cards(
   data.catalog
     .filter(
       (p: any) =>
-        (!cat || p.category === cat) &&
+        (!cat || categoryKey(p.category) === categoryKey(cat)) &&
         p.name.toLowerCase().includes(query.toLowerCase())
     )
     .sort((a: any, b: any) =>
@@ -396,7 +430,7 @@ return <><header className="nav camping-nav">
     ),
   'item',
   true
-)}</>:page==='packages'?<><h2>Camping packages</h2>{dates()}{cards(data.packages,'package')}</>:page==='cart'||page==='checkout'?<><h2>Your rental cart</h2>{confirmation?<div className="paper stack"><h3>Order CL-{confirmation.number} saved</h3><p>Pending confirmation · {money(confirmation.total)}</p><p>Send your order on WhatsApp to request confirmation. {confirmation.hold_until && 'Gear is held until '+new Date(confirmation.hold_until).toLocaleTimeString('en-LK',{timeZone:'Asia/Colombo'})+' (Sri Lanka time).'}</p>{link(confirmation.url,'Open WhatsApp','btn gold')}</div>:<>{dates()}{!cart.length?<p>Your cart is empty. <a href="/rent">Browse gear</a></p>:<><div className="paper scroll"><table><thead><tr><th>Item</th><th>Quantity</th><th>Daily price</th><th>Days</th><th>Total</th><th/></tr></thead><tbody>{cart.map(c=><tr key={c.id}><td>{get(c)?.name||'Unavailable'}{stock&&<small className="block">{limit(c.id,c.kind,cart.filter(other=>other!==c))} available with the other items in your cart</small>}</td><td><input aria-label="Quantity" type="number" min="1" max={100} value={c.quantity} onChange={e=>C(cart.map(x=>x===c?{...x,quantity:Math.max(1,Math.min(100,Number(e.target.value)))}:x))}/></td><td>{money(get(c)?.price)}</td><td>{days}</td><td>{money(get(c)?.price*c.quantity*days)}</td><td><button onClick={()=>C(cart.filter(x=>x!==c))}>Remove</button></td></tr>)}</tbody></table></div><form className="paper fields" onSubmit={e=>{e.preventDefault();void submitBooking()}}>{!cartFits&&<p role="status">{!validDates?'Choose a future or current pickup date and a rental of 1 to 90 days.':stock?'Some quantities exceed available stock. Reduce quantities or change dates.':data.demo?'Booking is unavailable in preview mode.':data.unavailable?'Retry the catalogue to check availability.':stockError?'Retry the stock check to continue.':'Waiting for availability.'}</p>}<h3>Customer details</h3>{formField('name','Name')}{formField('phone','Phone','tel')}{formField('delivery','Delivery instead of pickup','checkbox',false)}{details.delivery&&formField('address','Delivery address')}{formField('notes','Notes','textarea',false)}<p>Rental subtotal: {money(total)}</p>{details.delivery&&<p>Delivery: {money(s.delivery_charge)}</p>}{s.deposit_enabled&&<p>Refundable deposit: {money(s.deposit)}</p>}<h3>Total: {money(payable)}</h3><button className="btn gold" disabled={busy || !cartFits}>Order via WhatsApp</button></form></>}</>}</>:page==='buy'?<div className="paper stack"><p className="eyebrow">The next adventure</p><h1>{s.buy_live?'Shop gear':'Coming soon'}</h1><p>{s.buy_live?'Contact us to purchase listed gear.':'Own your adventure. Camping equipment sales are on the way.'}</p>{s.launch_date&&<p>Planned launch: {s.launch_date}</p>}{s.buy_live?data.catalog.filter((p:any)=>p.sale_price!=null).map((p:any)=><div className="row" key={p.id}>{p.name} · {money(p.sale_price)} {link(wa('I would like to buy '+p.name),'Enquire')}</div>):<form className="fields max-w-lg" onSubmit={e=>{e.preventDefault();run(async()=>{await api('subscribe',details);N('You are on the notification list.')})}}>{formField('name','Name')}{formField('contact','Phone or email')}<button className="btn" disabled={busy}>Notify me</button></form>}</div>:
+)}</>:page==='packages'?<><h2>Camping packages</h2>{dates()}{cards(data.packages,'package')}</>:cartPage?<><h2>Your rental cart</h2>{confirmation?<div className="paper stack"><h3>Order CL-{confirmation.number} saved</h3><p>Pending confirmation · {money(confirmation.total)}</p><p>Send your order on WhatsApp to request confirmation. {confirmation.hold_until && 'Gear is held until '+new Date(confirmation.hold_until).toLocaleTimeString('en-LK',{timeZone:'Asia/Colombo'})+' (Sri Lanka time).'}</p>{link(confirmation.url,'Open WhatsApp','btn gold')}</div>:!loaded||data.loading?<p role="status">Loading your rental cart…</p>:data.unavailable?null:<>{dates()}{!cart.length?<p>Your cart is empty. <a href="/rent">Browse gear</a></p>:<><div className="paper scroll"><table><thead><tr><th>Item</th><th>Quantity</th><th>Daily price</th><th>Days</th><th>Total</th><th/></tr></thead><tbody>{cart.map(c=><tr key={c.id}><td>{get(c)?.name||'Unavailable'}{stock&&<small className="block">{limit(c.id,c.kind,cart.filter(other=>other!==c))} available with the other items in your cart</small>}</td><td><input aria-label="Quantity" type="number" min="1" max={100} value={c.quantity} onChange={e=>C(cart.map(x=>x===c?{...x,quantity:Math.max(1,Math.min(100,Number(e.target.value)))}:x))}/></td><td>{get(c) ? money(get(c).price) : '—'}</td><td>{days}</td><td>{get(c) ? money(get(c).price*c.quantity*days) : '—'}</td><td><button onClick={()=>C(cart.filter(x=>x!==c))}>Remove</button></td></tr>)}</tbody></table></div><form className="paper fields" onSubmit={e=>{e.preventDefault();void submitBooking()}}>{!cartFits&&<p role="status">{!validDates?'Choose a future or current pickup date and a rental of 1 to 90 days.':stock?(cart.some(c=>!get(c))?'Remove items that are no longer listed.':'Some quantities exceed available stock. Reduce quantities or change dates.'):data.demo?'Booking is unavailable in preview mode.':data.unavailable?'Retry the catalogue to check availability.':stockError?'Retry the stock check to continue.':'Waiting for availability.'}</p>}<h3>Customer details</h3>{formField('name','Name')}{formField('phone','Phone','tel')}{formField('delivery','Delivery instead of pickup','checkbox',false)}{details.delivery&&formField('address','Delivery address')}{formField('notes','Notes','textarea',false)}<p>Rental subtotal: {money(total)}</p>{details.delivery&&<p>Delivery: {money(s.delivery_charge)}</p>}{s.deposit_enabled&&<p>Refundable deposit: {money(s.deposit)}</p>}<h3>Total: {money(payable)}</h3><button className="btn gold" disabled={busy || !cartFits}>Order via WhatsApp</button></form></>}</>}</>:page==='buy'?<div className="paper stack"><p className="eyebrow">The next adventure</p><h1>{s.buy_live?'Shop gear':'Coming soon'}</h1><p>{s.buy_live?'Contact us to purchase listed gear.':'Own your adventure. Camping equipment sales are on the way.'}</p>{s.launch_date&&<p>Planned launch: {s.launch_date}</p>}{s.buy_live?data.catalog.filter((p:any)=>p.sale_price!=null).map((p:any)=><div className="row" key={p.id}>{p.name} · {money(p.sale_price)} {link(wa('I would like to buy '+p.name),'Enquire')}</div>):<form className="fields max-w-lg" onSubmit={e=>{e.preventDefault();run(async()=>{await api('subscribe',details);N('You are on the notification list.')})}}>{formField('name','Name')}{formField('contact','Phone or email')}<button className="btn" disabled={busy}>Notify me</button></form>}</div>:
 page === 'guide' ? (
   <>
     <h2>Camping guides</h2>

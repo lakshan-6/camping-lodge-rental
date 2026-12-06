@@ -21,7 +21,7 @@ insert into public.roles(user_id, role) values ('REPLACE-WITH-AUTH-USER-UUID','O
 1. Create a Google OAuth **Web application** client. Use the Supabase Google provider's callback URL as the Google client's authorized redirect URI, typically `https://PROJECT-ID.supabase.co/auth/v1/callback`.
 2. Enable Google in Supabase Authentication > Providers and enter the Google client ID and secret there. Keep the secret in the provider settings.
 3. Check that the Google consent screen permits your intended users. If the app is in testing, add the Google accounts you will test with. Publish the app for general customer access.
-4. Verify that the deployment has `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` and redeploy after changing them. Test from `/account` in a private browser window. The flow should return to the same site's `/account` with the customer signed in.
+4. Verify that the deployment has `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`. After enabling the provider in Supabase, set `NEXT_PUBLIC_GOOGLE_SIGN_IN_ENABLED=true` in Vercel and redeploy. Test from `/account` in a private browser window. The flow should return to the same site's `/account` with the customer signed in.
 
 See [Supabase Google sign-in setup](https://supabase.com/docs/guides/auth/social-sign-in/auth-google).
 
