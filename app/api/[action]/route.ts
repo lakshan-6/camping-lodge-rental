@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { ZodError, z } from 'zod';
 import nodemailer from 'nodemailer';
 import type { User } from '@supabase/supabase-js';
-import { db, identity, settings } from '../../../lib/server';
+import { databaseConfigured, db, identity, settings } from '../../../lib/server';
 import seed from '../../../lib/seed.json';
 
 export const dynamic = 'force-dynamic';
@@ -61,6 +61,7 @@ export async function GET(req: Request, { params }: Context) {
   try {
     const { action } = await params;
     if (action === 'availability') {
+      if (!databaseConfigured()) return fail('Rental availability temporarily unavailable', 503);
       const url = new URL(req.url);
       const pickup = url.searchParams.get('pickup') ?? '';
       const end = url.searchParams.get('return') ?? '';
@@ -71,7 +72,7 @@ export async function GET(req: Request, { params }: Context) {
       return ok(Object.fromEntries((rows ?? []).map((row: any) => [row.item_id, row.available])));
     }
     if (action === 'public') {
-      if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      if (!databaseConfigured()) {
         if (process.env.NODE_ENV === 'production') return fail('Rental catalogue temporarily unavailable', 503);
         return ok({ ...seed, demo: true });
       }
@@ -134,7 +135,7 @@ export async function GET(req: Request, { params }: Context) {
 export async function POST(req: Request, { params }: Context) {
   try {
     const { action } = await params;
-    if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    if (!databaseConfigured()) {
       return fail('Connect Supabase to enable submissions', 503);
     }
     const client = db();

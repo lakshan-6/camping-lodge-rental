@@ -3,16 +3,23 @@ import defaults from './defaults.json';
 
 let serverClient: SupabaseClient | undefined;
 
-export function db(): SupabaseClient {
+function databaseConfig() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/+$/, '');
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (!url || !/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url) || !key || key.startsWith('YOUR_')) {
+    return null;
+  }
+  return { url, key };
+}
 
-  if (!url || !/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)) {
-    throw new Error('Invalid NEXT_PUBLIC_SUPABASE_URL: use https://PROJECT-ID.supabase.co (without /rest/v1)');
-  }
-  if (!key || key.startsWith('YOUR_')) {
-    throw new Error('SUPABASE_SERVICE_ROLE_KEY is missing');
-  }
+export function databaseConfigured() {
+  return databaseConfig() !== null;
+}
+
+export function db(): SupabaseClient {
+  const config = databaseConfig();
+  if (!config) throw new Error('Supabase database configuration is missing or invalid');
+  const { url, key } = config;
   if (!serverClient) {
     serverClient = createClient(url, key, {
       auth: { persistSession: false, autoRefreshToken: false },

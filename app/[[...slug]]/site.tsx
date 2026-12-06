@@ -5,7 +5,11 @@ import GoogleReviews from '../../components/GoogleReviews';
 import {useEffect,useState} from 'react';import {createClient} from '@supabase/supabase-js';import {motion} from 'framer-motion';import defaults from '../../lib/defaults.json';
 import { requirements, availableUnits, reorderLines } from '../../lib/rental-stock';
 import {InfoPages} from '../../components/InfoPages';import {AdventureVisual,GearIcon} from '../../components/AdventureVisual';
-const auth=process.env.NEXT_PUBLIC_SUPABASE_URL?createClient(process.env.NEXT_PUBLIC_SUPABASE_URL,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!):null;
+const authUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/+$/, '');
+const authKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
+const auth = authUrl && /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(authUrl) && authKey && !authKey.startsWith('YOUR_')
+  ? createClient(authUrl, authKey)
+  : null;
 const money=(n:any)=>'Rs. '+Number(n||0).toLocaleString('en-LK',{maximumFractionDigits:2});const icons:Record<string,string>={'Tents':'⛺','Sleeping Bags':'🛏','Cooking Gear':'🍳','Lighting':'🔦','Backpacks':'🎒','Furniture':'🪑','Accessories':'🧭'};
 const today=()=>new Date(Date.now()+19800000).toISOString().slice(0,10);const nextday=()=>new Date(Date.now()+19800000+86400000).toISOString().slice(0,10);
 function Field({name,value,onChange,type='text',required=false}:{name:string,value:any,onChange:(v:any)=>void,type?:string,required?:boolean}){return <label>{name}{type==='textarea'?<textarea value={value??''} required={required} onChange={e=>onChange(e.target.value)}/>:<input type={type} required={required} checked={type==='checkbox'?!!value:undefined} value={type==='checkbox'?undefined:value??''} onChange={e=>onChange(type==='checkbox'?e.target.checked:type==='number'?Number(e.target.value):e.target.value)}/>}</label>}
@@ -14,21 +18,47 @@ export default function Site({path}:{path:string}){const page=path.split('/')[0]
 const s=data.settings;const days=Math.max(1,Math.round((Date.parse(ret)-Date.parse(pickup))/86400000)||1);const set=(k:string,v:any)=>F((x:any)=>({...x,[k]:v}));
 async function api(action:string,body?:any,t=token){const res=await fetch('/api/'+action,{method:body===undefined?'GET':'POST',headers:{...(t?{Authorization:'Bearer '+t}:{}),...(body instanceof FormData?{}:{'Content-Type':'application/json'})},...(body===undefined?{}:{body:body instanceof FormData?body:JSON.stringify(body)})});const j=await res.json();if(!res.ok)throw Error(j.error||'Request failed');return j}
 async function run(fn:()=>Promise<any>){if(busy)return;B(true);N('');try{await fn()}catch(e:any){N(e.message)}finally{B(false)}}
-useEffect(()=>{K(new URLSearchParams(location.search).get('category')||'');try{C(JSON.parse(localStorage.getItem('cl-cart')||'[]'));const dates=JSON.parse(localStorage.getItem('cl-dates')||'null');if(dates){P(dates[0]);R(dates[1])}}catch{}L(true);api('public').then(D).catch(()=>{D((v:any)=>({...v,loading:false,unavailable:true}));N('The rental catalogue is temporarily unavailable. Please refresh or contact us on WhatsApp.')});if(['','reviews'].includes(page))api('reviews').then(RV).catch(()=>{});if(auth){const {data:{subscription}}=auth.auth.onAuthStateChange((event,session)=>{T(session?.access_token||'');U(session?.user||null);if(event==='PASSWORD_RECOVERY')M('update')});return ()=>subscription.unsubscribe()}},[]);
+useEffect(()=>{K(new URLSearchParams(location.search).get('category')||'');try{C(JSON.parse(localStorage.getItem('cl-cart')||'[]'));const dates=JSON.parse(localStorage.getItem('cl-dates')||'null');if(dates){P(dates[0]);R(dates[1])}}catch{}L(true);if(['','reviews'].includes(page))api('reviews').then(RV).catch(()=>{});if(auth){const {data:{subscription}}=auth.auth.onAuthStateChange((event,session)=>{T(session?.access_token||'');U(session?.user||null);if(event==='PASSWORD_RECOVERY')M('update')});return ()=>subscription.unsubscribe()}},[]);
+const [catalogueAttempt, retryCatalogue] = useState(0);
+useEffect(() => {
+  let active = true;
+  D((previous: any) => ({...previous, loading: true, unavailable: false}));
+  api('public').then(result => {
+    if (active) D({...result, loading: false, unavailable: false});
+  }).catch(() => {
+    if (active) D((previous: any) => ({...previous, loading: false, unavailable: true}));
+  });
+  return () => { active = false; };
+}, [catalogueAttempt]);
+const [authError, setAuthError] = useState('');
+useEffect(() => {
+  const url = new URL(location.href);
+  const fragment = new URLSearchParams(url.hash.slice(1));
+  const error = fragment.get('error') ?? url.searchParams.get('error');
+  if (!error) return;
+  setAuthError(error === 'access_denied'
+    ? 'Sign-in was declined or cancelled. Try again or sign in with email.'
+    : 'The sign-in link could not be completed. Try signing in again.');
+  for (const key of ['error', 'error_code', 'error_description']) url.searchParams.delete(key);
+  if (fragment.has('error')) url.hash = '';
+  history.replaceState(history.state, '', url);
+}, []);
 useEffect(()=>{if(loaded){localStorage.setItem('cl-cart',JSON.stringify(cart));localStorage.setItem('cl-dates',JSON.stringify([pickup,ret]))}},[cart,pickup,ret,loaded]);
 useEffect(()=>{if(!token){A(null);AD(null);return}api('account',undefined,token).then(x=>{A(x);if(x.profile)F((v:any)=>({...v,...x.profile}))}).catch(e=>N(e.message));if(page==='admin')api('admin',undefined,token).then(AD).catch(e=>N(e.message))},[token,page]);
 const get=(c:any)=>(c.kind==='item'?data.catalog:data.packages).find((p:any)=>p.id===c.id);const total=cart.reduce((n,c)=>n+Number(get(c)?.price||0)*c.quantity*days,0);const payable=total+(details.delivery?Number(s.delivery_charge):0)+(s.deposit_enabled?Number(s.deposit):0);
 const [availability, setAvailability] = useState<{key:string, stock:Record<string,number>} | null>(null);
 const [refreshStock, reloadStock] = useState(0);
+const [stockError, setStockError] = useState('');
 const dateKey = pickup + '/' + ret;
 const validDates = pickup >= today() && ret > pickup && (Date.parse(ret)-Date.parse(pickup))/86400000 <= 90;
 useEffect(() => {
   let active = true;
   setAvailability(null);
+  setStockError('');
   if (!loaded || !validDates || data.loading || data.demo || data.unavailable) return;
   api('availability?pickup='+pickup+'&return='+ret).then(stock => {
     if (active) setAvailability({key:dateKey,stock});
-  }).catch(() => { if (active) N('Availability could not be loaded. Refresh to try again.'); });
+  }).catch(() => { if (active) setStockError('Availability could not be loaded.'); });
   return () => { active = false; };
 }, [dateKey, loaded, data, validDates, refreshStock]);
 const stock = validDates && availability?.key === dateKey ? availability.stock : null;
@@ -210,7 +240,47 @@ function cards(
 function reviewSection(){return <section className="section stack"><h2>What campers say</h2>{reviews.rating&&<p>★ {reviews.rating} / 5 · {reviews.userRatingCount} Google ratings</p>}<div className="gridcards">{reviews.reviews?.map((r:any)=><div className="paper stack" key={r.name}><div className="row">{r.authorAttribution?.photoUri&&<img width="40" height="40" className="rounded-full" src={r.authorAttribution.photoUri} alt=""/>}<a href={r.authorAttribution?.uri}>{r.authorAttribution?.displayName}</a></div><p>★ {r.rating} · {r.relativePublishTimeDescription}</p><p>{r.text?.text}</p></div>)}</div>{!reviews.reviews?.length&&<p className="muted">Google reviews will appear once the business review integration is configured.</p>}{s.place_id&&link('https://search.google.com/local/writereview?placeid='+encodeURIComponent(s.place_id),'Write a Google review')}{link('/reviews','All displayed reviews','btn outline')}</section>}
 function formField(k:string,label:string,type='text',required=true){return <Field name={label} type={type} required={required} value={details[k]} onChange={v=>set(k,v)}/>}
 function contactInfo(){return <VisitSection s={s} wa={wa}/>}
-function login(){return <form className="paper fields max-w-lg" onSubmit={e=>{e.preventDefault();run(async()=>{if(!auth)throw Error('Configure Supabase first');let result:any;if(mode==='register')result=await auth.auth.signUp({email:details.email,password,options:{emailRedirectTo:location.origin+'/account'}});else if(mode==='reset')result=await auth.auth.resetPasswordForEmail(details.email,{redirectTo:location.origin+'/account'});else if(mode==='update')result=await auth.auth.updateUser({password});else result=await auth.auth.signInWithPassword({email:details.email,password});if(result.error)throw result.error;if(mode==='login'||mode==='update')location.href=page==='admin'?'/admin':'/account';else N('Check your email for the next step.')})}}><h2>{mode==='register'?'Create account':mode==='reset'?'Reset password':mode==='update'?'New password':'Welcome back'}</h2>{mode!=='update'&&formField('email','Email','email')}{mode!=='reset'&&<Field name="Password (at least 8 characters)" type="password" required value={password} onChange={PW}/>}<button className="btn" disabled={busy}>Continue</button><div className="row">{['login','register','reset'].map(m=><button type="button" key={m} onClick={()=>M(m)}>{m}</button>)}</div><button className="btn outline" type="button" onClick={()=>run(async()=>{if(!auth)throw Error('Configure Supabase');const {error}=await auth.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+'/account'}});if(error)throw error})}>Continue with Google</button></form>}
+async function startGoogleSignIn() {
+  if (!auth) return;
+  setAuthError('');
+  await run(async () => {
+    const { data, error } = await auth.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: new URL('/account', location.origin).href,
+        skipBrowserRedirect: true,
+      },
+    });
+    if (error || !data.url) {
+      setAuthError('Google sign-in could not start. Try again or sign in with email.');
+      return;
+    }
+    location.assign(data.url);
+  });
+}
+async function submitBooking() {
+  if (busy || !cartFits || !cart.length) return;
+  const chat = window.open('', '_blank');
+  if (chat) {
+    chat.opener = null;
+    chat.document.title = 'Preparing WhatsApp';
+    chat.document.body.textContent = 'Saving your rental request…';
+  }
+  await run(async () => {
+    let result;
+    try {
+      result = await api('checkout', {...details, pickup, return_date: ret, cart});
+    } catch (error) {
+      chat?.close();
+      reloadStock(attempt => attempt + 1);
+      throw error;
+    }
+    CF(result);
+    C([]);
+    if (chat && !chat.closed) chat.location.replace(result.url);
+  });
+}
+function login(){return <form className="paper fields max-w-lg" onSubmit={e=>{e.preventDefault();run(async()=>{if(!auth)throw Error('Configure Supabase first');let result:any;if(mode==='register')result=await auth.auth.signUp({email:details.email,password,options:{emailRedirectTo:location.origin+'/account'}});else if(mode==='reset')result=await auth.auth.resetPasswordForEmail(details.email,{redirectTo:location.origin+'/account'});else if(mode==='update')result=await auth.auth.updateUser({password});else result=await auth.auth.signInWithPassword({email:details.email,password});if(result.error)throw result.error;if(mode==='login'||mode==='update')location.href=page==='admin'?'/admin':'/account';else N('Check your email for the next step.')})}}><h2>{mode==='register'?'Create account':mode==='reset'?'Reset password':mode==='update'?'New password':'Welcome back'}</h2>{mode!=='update'&&formField('email','Email','email')}{mode!=='reset'&&<Field name="Password (at least 8 characters)" type="password" required value={password} onChange={PW}/>}<button className="btn" disabled={busy}>Continue</button><div className="row">{['login','register','reset'].map(m=><button type="button" key={m} onClick={()=>M(m)}>{m}</button>)}</div><button className="btn outline" type="button" disabled={busy || !auth} onClick={startGoogleSignIn}>Continue with Google</button>{!auth&&<p>Account sign-in is unavailable because Supabase Auth is unconfigured.</p>}</form>}
 const sections=['Overview','Inventory','Categories','Packages','Orders','Customers','Messages','Guides','Subscribers','Settings','Users'];const map:Record<string,string>={Inventory:'catalog',Categories:'categories',Packages:'packages',Orders:'orders',Customers:'profiles',Messages:'messages',Guides:'guides',Subscribers:'subscribers',Users:'roles'};
 const templates:Record<string,any>={Inventory:{name:'',category:'Tents',description:'',price:0,stock:0,images:[],specs:'',active:true,featured:false,sale_price:null},Categories:{name:''},Packages:{name:'',description:'',price:0,items:[],image:'',active:true,featured:false},Guides:{title:'',category:'',content:'',image:'',active:true},Users:{user_id:'',role:'Staff'}};
 async function refresh(){AD(await api('admin'));D(await api('public'))}
@@ -295,7 +365,7 @@ return <><header className="nav camping-nav">
       <span className="camping-menu-lines" aria-hidden="true"><span/><span/><span/></span>
     </button>
   </div>
-</header>{notice&&<div className="notice" role="status">{notice} <button onClick={()=>N('')} aria-label="Dismiss">×</button></div>}{data.loading&&<p role="status">Loading catalogue…</p>}{data.demo&&<div className="text-center text-sm p-2 bg-cream">Demo catalogue · connect Supabase to accept real orders.</div>}
+</header>{authError&&<div className="notice" role="alert">{authError} <a href="/account">Go to account</a> <button onClick={()=>setAuthError('')} aria-label="Dismiss sign-in error">×</button></div>}{notice&&<div className="notice" role="status">{notice} <button onClick={()=>N('')} aria-label="Dismiss">×</button></div>}{data.loading&&<p role="status">Loading catalogue…</p>}{data.unavailable&&<div className="notice"><p role="status">The rental catalogue is temporarily unavailable.</p><button type="button" onClick={()=>retryCatalogue(attempt=>attempt+1)}>Retry catalogue</button></div>}{stockError&&<div className="notice"><p role="status">{stockError}</p><button type="button" onClick={()=>{setStockError('');reloadStock(attempt=>attempt+1)}}>Retry availability</button></div>}{data.demo&&<div className="text-center text-sm p-2 bg-cream">Demo catalogue · connect Supabase to accept real orders.</div>}
 {page===''?<><section className="hero" ><AdventureVisual customHero={s.hero}/><motion.div initial={{opacity:0,y:24}} animate={{opacity:1,y:0}} transition={{duration:.8}} className="wrap stack hero-copy"><p className="eyebrow">Kandy · Sri Lanka · Gear rental</p><h1>Beyond<br/>the <em>ordinary.</em></h1><p className="max-w-md">Premium camping equipment for unforgettable adventures. Rent what you need, wherever the trail takes you.</p><div className="row">{link('/rent','Rent gear','btn gold')}{link('/packages','View packages','btn outline')}</div><div className="hero-meta"><span>01 / EXPLORE</span><span>RENT · EXPLORE · REPEAT</span></div></motion.div><a href="#how-it-works" className="scroll-cue">SCROLL TO EXPLORE <span>↓</span></a></section><div className="wrap"><section id="how-it-works" className="section stack"><p className="eyebrow">Simple adventures</p><h2>How it works</h2><div className="gridcards">{['Choose your gear','Add to your cart','Book via WhatsApp','Pick up or delivery'].map((x,i)=><div className="paper" key={x}><span className="eyebrow">0{i+1}</span><h3>{x}</h3></div>)}</div></section><section className="section stack"><div className="row space"><h2>Featured rental gear</h2>{link('/rent','Explore all','btn outline')}</div>{cards(data.catalog.filter((p:any)=>p.featured))}</section><section className="section stack"><h2>Explore categories</h2><div className="gridcards category-mobile-grid">
   {data.categories.map((c:any) =><a className="paper" href={'/rent?category='+encodeURIComponent(c.name)} key={c.name}><GearIcon category={c.name} className="category-icon"/><h3>{c.name}</h3></a>)}</div></section><section className="section stack"><h2>Ready-made adventures</h2>{cards(data.packages.filter((p:any)=>p.featured),'package')}</section><section className="section stack"><h2>Why Camping Lodge?</h2><div className="gridcards">{['Quality gear','Affordable daily rentals','Based in Kandy','Easy WhatsApp booking'].map(x=><div className="paper" key={x}>✓ {x}</div>)}</div></section><GoogleReviews /><section className="section stack">
   <div className="row space">
@@ -326,7 +396,7 @@ return <><header className="nav camping-nav">
     ),
   'item',
   true
-)}</>:page==='packages'?<><h2>Camping packages</h2>{dates()}{cards(data.packages,'package')}</>:page==='cart'||page==='checkout'?<><h2>Your rental cart</h2>{confirmation?<div className="paper stack"><h3>Order CL-{confirmation.number} saved</h3><p>Pending confirmation · {money(confirmation.total)}</p><p>Send your order on WhatsApp to request confirmation. {confirmation.hold_until && 'Gear is held until '+new Date(confirmation.hold_until).toLocaleTimeString('en-LK',{timeZone:'Asia/Colombo'})+' (Sri Lanka time).'}</p>{link(confirmation.url,'Open WhatsApp','btn gold')}</div>:<>{dates()}{!cart.length?<p>Your cart is empty. <a href="/rent">Browse gear</a></p>:<><div className="paper scroll"><table><thead><tr><th>Item</th><th>Quantity</th><th>Daily price</th><th>Days</th><th>Total</th><th/></tr></thead><tbody>{cart.map(c=><tr key={c.id}><td>{get(c)?.name||'Unavailable'}{stock&&<small className="block">{limit(c.id,c.kind,cart.filter(other=>other!==c))} available with the other items in your cart</small>}</td><td><input aria-label="Quantity" type="number" min="1" max={100} value={c.quantity} onChange={e=>C(cart.map(x=>x===c?{...x,quantity:Math.max(1,Math.min(100,Number(e.target.value)))}:x))}/></td><td>{money(get(c)?.price)}</td><td>{days}</td><td>{money(get(c)?.price*c.quantity*days)}</td><td><button onClick={()=>C(cart.filter(x=>x!==c))}>Remove</button></td></tr>)}</tbody></table></div><form className="paper fields" onSubmit={e=>{e.preventDefault();run(async()=>{if(!cartFits)return;const result=await api('checkout',{...details,pickup,return_date:ret,cart}).catch(e=>{reloadStock(n=>n+1);throw e});CF(result);C([]);N('Order saved. Open WhatsApp to send it.')})}}>{!cartFits&&<p role="status">{!validDates?'Choose a future or current pickup date and a rental of 1 to 90 days.':stock?'Some quantities exceed available stock. Reduce quantities or change dates.':data.demo?'Booking is unavailable in preview mode.':'Waiting for availability.'}</p>}<h3>Customer details</h3>{formField('name','Name')}{formField('phone','Phone','tel')}{formField('delivery','Delivery instead of pickup','checkbox',false)}{details.delivery&&formField('address','Delivery address')}{formField('notes','Notes','textarea',false)}<p>Rental subtotal: {money(total)}</p>{details.delivery&&<p>Delivery: {money(s.delivery_charge)}</p>}{s.deposit_enabled&&<p>Refundable deposit: {money(s.deposit)}</p>}<h3>Total: {money(payable)}</h3><button className="btn gold" disabled={busy || !cartFits}>Order via WhatsApp</button></form></>}</>}</>:page==='buy'?<div className="paper stack"><p className="eyebrow">The next adventure</p><h1>{s.buy_live?'Shop gear':'Coming soon'}</h1><p>{s.buy_live?'Contact us to purchase listed gear.':'Own your adventure. Camping equipment sales are on the way.'}</p>{s.launch_date&&<p>Planned launch: {s.launch_date}</p>}{s.buy_live?data.catalog.filter((p:any)=>p.sale_price!=null).map((p:any)=><div className="row" key={p.id}>{p.name} · {money(p.sale_price)} {link(wa('I would like to buy '+p.name),'Enquire')}</div>):<form className="fields max-w-lg" onSubmit={e=>{e.preventDefault();run(async()=>{await api('subscribe',details);N('You are on the notification list.')})}}>{formField('name','Name')}{formField('contact','Phone or email')}<button className="btn" disabled={busy}>Notify me</button></form>}</div>:
+)}</>:page==='packages'?<><h2>Camping packages</h2>{dates()}{cards(data.packages,'package')}</>:page==='cart'||page==='checkout'?<><h2>Your rental cart</h2>{confirmation?<div className="paper stack"><h3>Order CL-{confirmation.number} saved</h3><p>Pending confirmation · {money(confirmation.total)}</p><p>Send your order on WhatsApp to request confirmation. {confirmation.hold_until && 'Gear is held until '+new Date(confirmation.hold_until).toLocaleTimeString('en-LK',{timeZone:'Asia/Colombo'})+' (Sri Lanka time).'}</p>{link(confirmation.url,'Open WhatsApp','btn gold')}</div>:<>{dates()}{!cart.length?<p>Your cart is empty. <a href="/rent">Browse gear</a></p>:<><div className="paper scroll"><table><thead><tr><th>Item</th><th>Quantity</th><th>Daily price</th><th>Days</th><th>Total</th><th/></tr></thead><tbody>{cart.map(c=><tr key={c.id}><td>{get(c)?.name||'Unavailable'}{stock&&<small className="block">{limit(c.id,c.kind,cart.filter(other=>other!==c))} available with the other items in your cart</small>}</td><td><input aria-label="Quantity" type="number" min="1" max={100} value={c.quantity} onChange={e=>C(cart.map(x=>x===c?{...x,quantity:Math.max(1,Math.min(100,Number(e.target.value)))}:x))}/></td><td>{money(get(c)?.price)}</td><td>{days}</td><td>{money(get(c)?.price*c.quantity*days)}</td><td><button onClick={()=>C(cart.filter(x=>x!==c))}>Remove</button></td></tr>)}</tbody></table></div><form className="paper fields" onSubmit={e=>{e.preventDefault();void submitBooking()}}>{!cartFits&&<p role="status">{!validDates?'Choose a future or current pickup date and a rental of 1 to 90 days.':stock?'Some quantities exceed available stock. Reduce quantities or change dates.':data.demo?'Booking is unavailable in preview mode.':data.unavailable?'Retry the catalogue to check availability.':stockError?'Retry the stock check to continue.':'Waiting for availability.'}</p>}<h3>Customer details</h3>{formField('name','Name')}{formField('phone','Phone','tel')}{formField('delivery','Delivery instead of pickup','checkbox',false)}{details.delivery&&formField('address','Delivery address')}{formField('notes','Notes','textarea',false)}<p>Rental subtotal: {money(total)}</p>{details.delivery&&<p>Delivery: {money(s.delivery_charge)}</p>}{s.deposit_enabled&&<p>Refundable deposit: {money(s.deposit)}</p>}<h3>Total: {money(payable)}</h3><button className="btn gold" disabled={busy || !cartFits}>Order via WhatsApp</button></form></>}</>}</>:page==='buy'?<div className="paper stack"><p className="eyebrow">The next adventure</p><h1>{s.buy_live?'Shop gear':'Coming soon'}</h1><p>{s.buy_live?'Contact us to purchase listed gear.':'Own your adventure. Camping equipment sales are on the way.'}</p>{s.launch_date&&<p>Planned launch: {s.launch_date}</p>}{s.buy_live?data.catalog.filter((p:any)=>p.sale_price!=null).map((p:any)=><div className="row" key={p.id}>{p.name} · {money(p.sale_price)} {link(wa('I would like to buy '+p.name),'Enquire')}</div>):<form className="fields max-w-lg" onSubmit={e=>{e.preventDefault();run(async()=>{await api('subscribe',details);N('You are on the notification list.')})}}>{formField('name','Name')}{formField('contact','Phone or email')}<button className="btn" disabled={busy}>Notify me</button></form>}</div>:
 page === 'guide' ? (
   <>
     <h2>Camping guides</h2>

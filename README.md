@@ -14,7 +14,16 @@ insert into public.roles(user_id, role) values ('REPLACE-WITH-AUTH-USER-UUID','O
 ```
 
 7. Sign in at `/account` and open `/admin`. Staff accounts must first exist in Supabase Auth; the Owner can assign their UUID in Users.
-8. Set Auth Site URL and permitted redirect URLs to localhost and production domain `/account`. Optional Google sign-in requires enabling Google provider and entering OAuth client credentials in Supabase.
+8. In Supabase Authentication > URL Configuration, set Site URL to the production HTTPS origin and add the exact account URLs to Redirect URLs, for example `http://localhost:3000/account` and `https://YOUR-DOMAIN/account`.
+
+## Google sign-in
+
+1. Create a Google OAuth **Web application** client. Use the Supabase Google provider's callback URL as the Google client's authorized redirect URI, typically `https://PROJECT-ID.supabase.co/auth/v1/callback`.
+2. Enable Google in Supabase Authentication > Providers and enter the Google client ID and secret there. Keep the secret in the provider settings.
+3. Check that the Google consent screen permits your intended users. If the app is in testing, add the Google accounts you will test with. Publish the app for general customer access.
+4. Verify that the deployment has `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` and redeploy after changing them. Test from `/account` in a private browser window. The flow should return to the same site's `/account` with the customer signed in.
+
+See [Supabase Google sign-in setup](https://supabase.com/docs/guides/auth/social-sign-in/auth-google).
 
 ## Email
 Enable two-step verification on the Gmail sender account and create an app password (if eligible). Set SMTP_USER and SMTP_PASSWORD; set host smtp.gmail.com, port 465. Contact messages are stored before email is attempted; the UI explicitly reports if notification failed. The recipient is read from site settings. Test with a real message.
@@ -23,7 +32,7 @@ Enable two-step verification on the Gmail sender account and create an app passw
 Enable Places API (New) and billing in Google Cloud, restrict the server API key to Places API, set GOOGLE_PLACES_API_KEY in the environment and the business Place ID in Admin Settings. API returns a limited selection of reviews, not all reviews. Review requests have a one-hour Next.js fetch revalidation interval; verify applicable Google Maps Platform terms before enabling caching in production. Hidden reviews are a JSON array of review resource names. For the map use Google Maps Share > Embed a map and paste the iframe src into `map_embed`; the supplied short URL is used for directions. No Place ID or embed source was supplied.
 
 ## Booking behavior
-The server recalculates rates and expands packages into individual stock lines. SQL advisory lock serializes bookings and status changes. Pending, Confirmed and Picked up orders hold stock for half-open date ranges [pickup, return). Same-day rentals are not supported. Pending requests must be cancelled manually if abandoned. Cart dates apply to the whole order. WhatsApp opens from confirmation via explicit click to avoid popup blocking; saving does not send the WhatsApp message automatically. Deposits are included in order totals; returned order value is not accounting revenue. Staff can alter status, not order line details.
+The server recalculates rates and expands packages into individual stock lines. SQL advisory lock serializes bookings and status changes. Pending, Confirmed and Picked up orders hold stock for half-open date ranges [pickup, return). Same-day rentals are not supported. New pending requests hold stock for 30 minutes. Cart dates apply to the whole order. Submitting checkout saves the request and opens WhatsApp in a new tab with the message ready to send. The confirmation page includes a WhatsApp link if the new tab was blocked. Deposits are included in order totals; returned order value is not accounting revenue. Staff can alter status, not order line details.
 
 ## Deploy to Vercel
 Push the extracted folder to a private Git repository, import it in Vercel as Next.js, set all environment variables, and set NEXT_PUBLIC_SITE_URL to your final HTTPS domain. Run `npm run typecheck` and `npm run build` locally before deploying. Update Supabase Auth redirect URLs. Configure production email and reviews. Verify guest and customer checkout, concurrent overlapping bookings, package stock, admin authorization, email failure handling, mobile rendering, storage uploads, and sitemap before launch.
