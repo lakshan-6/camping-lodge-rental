@@ -136,13 +136,14 @@ function cards(
   kind = 'item',
   gridMode = false
 ) {
+  const packageList = kind === 'package' && page === 'packages';
   return (
     <div
       className={`gear-carousel-shell ${
-        gridMode ? 'rent-grid-mode' : ''
+        gridMode ? 'rent-grid-mode' : packageList ? 'package-list-mode' : ''
       }`}
     >
-      {!gridMode && (
+      {!gridMode && !packageList && (
         <div className="gear-swipe-hint" aria-hidden="true">
           <span>SWIPE TO EXPLORE</span>
           <span>→</span>

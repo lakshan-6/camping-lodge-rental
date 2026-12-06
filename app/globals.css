@@ -2085,7 +2085,27 @@ body,button,input,select,textarea{font-family:'Manrope','Segoe UI',Arial,sans-se
   }
 }
 
-/* RENT PAGE ONLY — TWO COLUMN MOBILE GRID */
+@media (max-width: 700px) {
+  .package-list-mode .gear-grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr);
+    overflow: visible !important;
+    scroll-snap-type: none;
+    padding: 0 !important;
+  }
+
+  .package-list-mode .gear-grid > .gear-card {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+  }
+
+  .package-list-mode .gear-card-actions {
+    flex-wrap: wrap;
+  }
+}
+
+/* RENT PAGE ONLY - TWO COLUMN MOBILE GRID */
 
 @media (max-width: 700px) {
   .rent-grid-mode .gear-swipe-hint {
