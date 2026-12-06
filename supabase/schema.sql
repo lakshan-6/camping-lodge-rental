@@ -16,15 +16,45 @@ create policy profile_self on profiles for all to authenticated using(id=auth.ui
 create policy favorites_self on favorites for all to authenticated using(user_id=auth.uid()) with check(user_id=auth.uid());
 create policy orders_self on orders for select to authenticated using(user_id=auth.uid());
 -- Serialize booking and status transitions; all quantities are expanded into item IDs by the server.
-create or replace function public.check_stock(p_lines jsonb,p_pickup date,p_return date,p_exclude uuid default null) returns void language plpgsql set search_path=public as $$
-declare r record; available int; begin
-perform pg_advisory_xact_lock(731921);
-for r in select (x->>'item_id')::uuid item_id,sum((x->>'quantity')::int)::int qty from jsonb_array_elements(p_lines) x group by 1 loop
-select stock into available from catalog where id=r.item_id and active;
-if available is null or r.qty<1 then raise exception 'Invalid item'; end if;
-select available-coalesce(sum((l->>'quantity')::int),0) into available from orders o cross join lateral jsonb_array_elements(o.lines) l where o.status in ('Pending','Confirmed','Picked up') and o.pickup<p_return and o.return_date>p_pickup and o.id is distinct from p_exclude and l->>'item_id'=r.item_id::text;
-if available<r.qty then raise exception 'Insufficient stock for selected dates'; end if;
-end loop; end $$;
+-- New pending requests hold gear for 30 minutes. Existing orders retain their prior reservation.
+alter table public.orders add column if not exists hold_until timestamptz;
+alter table public.orders alter column hold_until set default (now() + interval '30 minutes');
+
+create or replace function public.rental_availability(p_pickup date, p_return date, p_exclude uuid default null)
+returns table(item_id uuid, available int) language sql stable set search_path=public as $$
+  with reservations as (
+    select (line->>'item_id')::uuid id, (line->>'quantity')::int qty,
+           greatest(o.pickup,p_pickup) starts, least(o.return_date,p_return) ends
+    from orders o cross join lateral jsonb_array_elements(o.lines) line
+    where o.pickup < p_return and o.return_date > p_pickup and o.id is distinct from p_exclude
+      and (o.status in ('Confirmed','Picked up') or
+           (o.status='Pending' and (o.hold_until is null or o.hold_until > now())))
+  ), events as (
+    select id, starts as event_date, qty as delta from reservations
+    union all select id, ends, -qty from reservations
+  ), usage as (
+    select id, sum(sum(delta)) over (partition by id order by event_date) as reserved
+    from events group by id,event_date
+  )
+  select c.id, greatest(0,c.stock-coalesce(max(u.reserved),0))::int
+  from catalog c left join usage u on u.id=c.id where c.active group by c.id,c.stock;
+$$;
+
+create or replace function public.check_stock(p_lines jsonb,p_pickup date,p_return date,p_exclude uuid default null)
+returns void language plpgsql set search_path=public as $$
+begin
+  perform pg_advisory_xact_lock(731921);
+  if jsonb_array_length(p_lines)=0 or exists (
+    select 1 from (
+      select (l->>'item_id')::uuid id, sum((l->>'quantity')::int) qty
+      from jsonb_array_elements(p_lines) l group by 1
+    ) requested left join rental_availability(p_pickup,p_return,p_exclude) a on a.item_id=requested.id
+    where a.item_id is null or requested.qty<1 or requested.qty>a.available
+  ) then raise exception 'Insufficient stock for selected dates'; end if;
+end $$;
+
+revoke execute on function public.rental_availability(date,date,uuid) from public,anon,authenticated;
+grant execute on function public.rental_availability(date,date,uuid) to service_role;
 create or replace function public.book(p jsonb) returns orders language plpgsql set search_path=public as $$ declare result orders; begin
 perform check_stock(p->'lines',(p->>'pickup')::date,(p->>'return_date')::date);
 insert into orders(user_id,name,phone,pickup,return_date,delivery,address,notes,lines,total) values ((p->>'user_id')::uuid,p->>'name',p->>'phone',(p->>'pickup')::date,(p->>'return_date')::date,(p->>'delivery')::boolean,p->>'address',p->>'notes',p->'lines',(p->>'total')::numeric) returning * into result; return result; end $$;

@@ -51,6 +51,7 @@ async function role(user: User | null): Promise<AdminRole | null> {
 function responseError(error: unknown) {
   if (error instanceof ZodError) return fail('Invalid submission: ' + error.issues[0]?.message, 400);
   const message = error instanceof Error ? error.message : 'Unexpected request error';
+  if (message.includes('Insufficient stock for selected dates')) return fail('Gear is unavailable for those dates. Change dates or reduce quantities.', 409);
   console.error('[API]', message);
   // Never send provider error internals or credentials to a public browser in production.
   return fail(process.env.NODE_ENV === 'production' ? 'Request failed. Please contact support.' : message, 500);
@@ -59,8 +60,19 @@ function responseError(error: unknown) {
 export async function GET(req: Request, { params }: Context) {
   try {
     const { action } = await params;
+    if (action === 'availability') {
+      const url = new URL(req.url);
+      const pickup = url.searchParams.get('pickup') ?? '';
+      const end = url.searchParams.get('return') ?? '';
+      const days = (Date.parse(end) - Date.parse(pickup)) / 86_400_000;
+      if (![pickup,end].every(d => dateField.safeParse(d).success) || !Number.isInteger(days) || days < 1 || days > 90)
+        return fail('Choose a rental period of 1 to 90 days');
+      const rows = checked(await db().rpc('rental_availability', { p_pickup: pickup, p_return: end }));
+      return ok(Object.fromEntries((rows ?? []).map((row: any) => [row.item_id, row.available])));
+    }
     if (action === 'public') {
       if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+        if (process.env.NODE_ENV === 'production') return fail('Rental catalogue temporarily unavailable', 503);
         return ok({ ...seed, demo: true });
       }
       const client = db();
@@ -207,7 +219,7 @@ const product = (cartItem.kind === 'item' ? items ?? [] : packages ?? [])
         total += lineTotal;
         labels.push(`${labels.length + 1}. ${product.name} x${cartItem.quantity} – Rs.${rate} x ${days} days = Rs.${lineTotal}`);
         const components = cartItem.kind === 'item' ? [{ item_id: product.id, quantity: 1 }] : product.items;
-        if (!Array.isArray(components)) return fail('Invalid package contents');
+        if (!Array.isArray(components) || !components.length) return fail('Invalid package contents');
         for (const component of components) {
           const item = (items ?? []).find(
   (entry: any) => entry.id === component.item_id
@@ -216,7 +228,7 @@ const product = (cartItem.kind === 'item' ? items ?? [] : packages ?? [])
           const quantity = Number(component.quantity) * cartItem.quantity;
           if (!Number.isInteger(quantity) || quantity < 1) return fail('Invalid package quantity');
           lines.push({ item_id: component.item_id, quantity, name: item.name,
-            source: product.name, kind: cartItem.kind, source_id: product.id });
+            source_quantity: cartItem.quantity, source: product.name, kind: cartItem.kind, source_id: product.id });
         }
       }
       const s = await settings();
@@ -233,7 +245,7 @@ const product = (cartItem.kind === 'item' ? items ?? [] : packages ?? [])
         `Refundable deposit: Rs.${s.deposit_enabled ? s.deposit : 0}`,
         `TOTAL: Rs.${total}`, 'Please confirm availability. Thank you!',
       ].join('\n');
-      return ok({ number: order.number, total,
+      return ok({ number: order.number, total, hold_until: order.hold_until,
         url: `https://wa.me/${String(s.whatsapp).replace(/\D/g, '')}?text=${encodeURIComponent(message)}` });
     }
 
@@ -266,13 +278,14 @@ const product = (cartItem.kind === 'item' ? items ?? [] : packages ?? [])
           p_status: z.enum(['Pending', 'Confirmed', 'Picked up', 'Returned', 'Cancelled']).parse(body.data?.status),
         }));
       } else if (table === 'roles') {
-        const id = z.string().uuid().parse(body.id);
         if (body.remove) {
+          const id = z.string().uuid().parse(body.id);
           // Prevent deleting your own last Owner role accidentally.
           if (id === user.id) return fail('You cannot remove your own Owner access', 400);
           checked(await client.from('roles').delete().eq('user_id', id));
         } else {
           const values = z.object({ user_id: z.string().uuid(), role: z.enum(['Owner', 'Staff']) }).parse(body.data);
+          if (values.user_id === user.id && values.role !== 'Owner') return fail('You cannot demote your own Owner account');
           checked(await client.from('roles').upsert(values));
         }
       } else if (body.remove) {
