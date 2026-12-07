@@ -2105,6 +2105,41 @@ body,button,input,select,textarea{font-family:'Manrope','Segoe UI',Arial,sans-se
   }
 }
 
+.btn.cart-add-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+  white-space: nowrap;
+}
+
+.btn.cart-add-button--added {
+  background: #c5d4a8;
+  border-color: #a7bf8c;
+  color: #1d2b1b;
+}
+
+.btn.cart-add-button--added:hover:not(:disabled) {
+  background: #d1dfb8;
+}
+
+.btn.cart-add-button--added:disabled {
+  opacity: 0.85;
+}
+
+.cart-add-count {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: 1.45em;
+  height: 1.45em;
+  padding-inline: 0.25em;
+  border-radius: 999px;
+  background: #263e27;
+  color: #f7faef;
+  font-variant-numeric: tabular-nums;
+}
+
 /* RENT PAGE ONLY - TWO COLUMN MOBILE GRID */
 
 @media (max-width: 700px) {
