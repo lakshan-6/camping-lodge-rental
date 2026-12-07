@@ -46,6 +46,7 @@ const DAY_MS = 86_400_000;
 const today = () => new Date(Date.now() + 19_800_000).toISOString().slice(0, 10);
 const nextDate = (date: string) => new Date(Date.parse(date) + DAY_MS).toISOString().slice(0, 10);
 type RentalDates = [pickup: string, returnDate: string];
+type RentalDateSelection = { dates: RentalDates; selected: [pickup: boolean, returnDate: boolean] };
 
 function isCalendarDate(value: unknown): value is string {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -65,6 +66,13 @@ function restoreRentalDates(saved: unknown, currentDay: string): RentalDates {
   }
   return [currentDay, nextDate(currentDay)];
 }
+
+function restoreRentalDateSelection(saved: unknown, currentDay: string, confirmation: string | null = null): RentalDateSelection {
+  const dates = restoreRentalDates(saved, currentDay);
+  const confirmed = Array.isArray(saved) && validRentalDates(saved[0], saved[1], currentDay) &&
+    confirmation === dates.join('/');
+  return {dates, selected: [confirmed, confirmed]};
+}
 function Field({name,value,onChange,type='text',required=false}:{name:string,value:any,onChange:(v:any)=>void,type?:string,required?:boolean}){return <label>{name}{type==='textarea'?<textarea value={value??''} required={required} onChange={e=>onChange(e.target.value)}/>:<input type={type} required={required} checked={type==='checkbox'?!!value:undefined} value={type==='checkbox'?undefined:value??''} onChange={e=>onChange(type==='checkbox'?e.target.checked:type==='number'?Number(e.target.value):e.target.value)}/>}</label>}
 function CartIcon({size}: {size: number}) {
   return (
@@ -76,7 +84,8 @@ function CartIcon({size}: {size: number}) {
 function Photo({src,name,category}:{src?:string,name:string,category?:string}){return src?<img className="photo" src={src} alt={name} loading="lazy"/>:<div className="placeholder" role="img" aria-label={name}><GearIcon category={category}/><span className="placeholder-label">{category||'Outdoor gear'} / image pending</span></div>}
 export default function Site({path}:{path:string}){const page=path.split('/')[0];const [data,D]=useState<any>({settings:defaults,catalog:[],packages:[],categories:[],guides:[],demo:false,loading:true});const [token,T]=useState('');const [user,U]=useState<any>(null);const [account,A]=useState<any>(null);const [admin,AD]=useState<any>(null);const [cart,C]=useState<any[]>([]);const [loaded,L]=useState(false);const [notice,N]=useState('');const [query,Q]=useState('');const [cat,K]=useState('');const [sort,S]=useState('newest');const [details,F]=useState<any>({name:'',phone:'',address:'',notes:'',delivery:false,website:'',email:'',subject:'',message:'',contact:''});const [confirmation,CF]=useState<any>(null);const [reviews,RV]=useState<any>({reviews:[]});const [mode,M]=useState('login');const [password,PW]=useState('');const [section,SEC]=useState('Overview');const [edit,E]=useState<any>(null);const [detail,DT]=useState<any>(null);const [busy,B]=useState(false);const [mobileMenuOpen,setMobileMenuOpen]=useState(false);
 const [currentDay, setCurrentDay] = useState(today);
-const [[pickup, ret], setRentalDates] = useState<RentalDates>(() => restoreRentalDates(null, currentDay));
+const [rentalDateSelection, setRentalDateSelection] = useState(() => restoreRentalDateSelection(null, currentDay));
+const [pickup, ret] = rentalDateSelection.dates;
 const rentalDateDialog = useRef<HTMLDialogElement>(null);
 const s=data.settings;const days=Math.max(1,Math.round((Date.parse(ret)-Date.parse(pickup))/DAY_MS)||1);const set=(k:string,v:any)=>F((x:any)=>({...x,[k]:v}));
 async function api(action:string,body?:any,t=token){const res=await fetch('/api/'+action,{method:body===undefined?'GET':'POST',headers:{...(t?{Authorization:'Bearer '+t}:{}),...(body instanceof FormData?{}:{'Content-Type':'application/json'})},...(body===undefined?{}:{body:body instanceof FormData?body:JSON.stringify(body)})});const j=await res.json();if(!res.ok)throw Error(j.error||'Request failed');return j}
@@ -86,20 +95,24 @@ const [catalogueAttempt, retryCatalogue] = useState(0);
 useEffect(() => {
   let day = today();
   let saved: unknown;
+  let confirmation: string | null = null;
   try {
     saved = JSON.parse(localStorage.getItem('cl-dates') ?? 'null');
+    confirmation = localStorage.getItem('cl-dates-confirmed');
   } catch {
     saved = null;
   }
   setCurrentDay(day);
-  setRentalDates(restoreRentalDates(saved, day));
+  setRentalDateSelection(restoreRentalDateSelection(saved, day, confirmation));
 
   function refreshDay() {
     const next = today();
     if (next === day) return;
     day = next;
     setCurrentDay(next);
-    setRentalDates(range => range[0] < next ? restoreRentalDates(range, next) : range);
+    setRentalDateSelection(selection => selection.dates[0] < next
+      ? restoreRentalDateSelection(null, next)
+      : selection);
   }
 
   const timer = window.setInterval(refreshDay, 60_000);
@@ -132,7 +145,7 @@ useEffect(() => {
   if (fragment.has('error')) url.hash = '';
   history.replaceState(history.state, '', url);
 }, []);
-useEffect(()=>{if(loaded){localStorage.setItem('cl-cart',JSON.stringify(cart));localStorage.setItem('cl-dates',JSON.stringify([pickup,ret]))}},[cart,pickup,ret,loaded]);
+useEffect(()=>{if(loaded)localStorage.setItem('cl-cart',JSON.stringify(cart))},[cart,loaded]);
 useEffect(()=>{if(!token){A(null);AD(null);return}api('account',undefined,token).then(x=>{A(x);if(x.profile)F((v:any)=>({...v,...x.profile}))}).catch(e=>N(e.message));if(page==='admin')api('admin',undefined,token).then(AD).catch(e=>N(e.message))},[token,page]);
 const categories = new Map<string, string>();
 for (const {name} of data.categories) categories.set(categoryKey(name), name);
@@ -147,8 +160,15 @@ const [refreshStock, reloadStock] = useState(0);
 const [stockError, setStockError] = useState('');
 const dateKey = pickup + '/' + ret;
 const validDates = validRentalDates(pickup, ret, currentDay);
+const datesReady = validDates && rentalDateSelection.selected.every(Boolean);
+useEffect(() => {
+  if (!loaded) return;
+  localStorage.setItem('cl-dates', JSON.stringify([pickup, ret]));
+  if (datesReady) localStorage.setItem('cl-dates-confirmed', dateKey);
+  else localStorage.removeItem('cl-dates-confirmed');
+}, [loaded, pickup, ret, dateKey, datesReady]);
 const dateGuidance = validDates
-  ? 'Choose your pickup and return dates to check availability.'
+  ? 'Choose both rental dates or confirm the suggested dates.'
   : !isCalendarDate(pickup) || !isCalendarDate(ret)
     ? 'Enter a pickup date and a return date.'
     : pickup < currentDay
@@ -179,10 +199,27 @@ function limit(id:string, kind:string, others:any[] = []) {
   )) return 0;
   return availableUnits(components,remaining);
 }
-const cartFits = !!stock && cart.every(c => get(c) && c.quantity <= limit(c.id,c.kind,cart.filter(other=>other!==c)));
-function add(p:any,kind='item',qty=1){const max=limit(p.id,kind,cart.filter(c=>c.id!==p.id||c.kind!==kind));
-if (!max) { N('No units available for these dates and cart quantities.'); return; }
-C(old=>{const existing=old.find(c=>c.id===p.id&&c.kind===kind);return existing?old.map(c=>c===existing?{...c,quantity:Math.min(max,c.quantity+qty)}:c):[...old,{id:p.id,kind,quantity:Math.min(max,qty)}].filter(c=>c.quantity>0)});N('Cart updated. Availability is confirmed when you submit your dates.')}
+const cartFits = datesReady && !!stock && cart.every(c => get(c) && c.quantity <= limit(c.id,c.kind,cart.filter(other=>other!==c)));
+function add(product: {id: string}, kind: string) {
+  if (!datesReady) {
+    rentalDateDialog.current?.showModal();
+    return false;
+  }
+  const matches = (line: {id: string, kind: string}) => line.id === product.id && line.kind === kind;
+  const maximum = limit(product.id, kind, cart.filter(line => !matches(line)));
+  if ((cart.find(matches)?.quantity ?? 0) >= maximum) {
+    N('No units available for these dates and cart quantities.');
+    return false;
+  }
+  C(previous => {
+    const existing = previous.find(matches);
+    if (!existing) return [...previous, {id: product.id, kind, quantity: 1}];
+    if (existing.quantity >= maximum) return previous;
+    return previous.map(line => line === existing ? {...line, quantity: line.quantity + 1} : line);
+  });
+  N('Added to your cart.');
+  return true;
+}
 function addToCartButton(product: {id: string}, kind: string, afterAdd?: () => void) {
   const matches = (line: {id: string, kind: string}) => line.id === product.id && line.kind === kind;
   const quantity = cart.find(matches)?.quantity ?? 0;
@@ -192,18 +229,13 @@ function addToCartButton(product: {id: string}, kind: string, afterAdd?: () => v
     <button
       type="button"
       className={`btn cart-add-button ${quantity ? 'cart-add-button--added' : 'gold'}`}
-      data-needs-dates={!validDates}
+      data-needs-dates={!datesReady}
       aria-label={quantity ? `Add to cart, ${quantity} in cart` : 'Add to cart'}
-      title={validDates ? 'Add to cart' : 'Choose rental dates'}
-      aria-haspopup={validDates ? undefined : 'dialog'}
-      disabled={validDates && quantity >= maximum}
+      title={datesReady ? 'Add to cart' : 'Choose rental dates'}
+      aria-haspopup={datesReady ? undefined : 'dialog'}
+      disabled={datesReady && quantity >= maximum}
       onClick={() => {
-        if (!validDates) {
-          rentalDateDialog.current?.showModal();
-          return;
-        }
-        add(product, kind);
-        afterAdd?.();
+        if (add(product, kind)) afterAdd?.();
       }}
     >
       <CartIcon size={19} />
@@ -212,24 +244,32 @@ function addToCartButton(product: {id: string}, kind: string, afterAdd?: () => v
   );
 }
 const wa=(text='')=>`https://wa.me/${s.whatsapp}?text=${encodeURIComponent(text)}`;const link=(href:string,text:string,cls='btn')=><a href={href} className={cls}>{text}</a>;
-function dates(){
-  function updatePickup(value: string) {
-    setRentalDates(([, returnDate]) => [value, returnDate]);
+function confirmRentalDates() {
+  if (!validDates) return;
+  setRentalDateSelection(selection => ({...selection, selected: [true, true]}));
+  rentalDateDialog.current?.close();
+}
+function dates(inDialog = false){
+  function updateDate(index: 0 | 1, value: string) {
+    setRentalDateSelection(selection => {
+      const dates: RentalDates = [...selection.dates];
+      const selected: RentalDateSelection['selected'] = [...selection.selected];
+      dates[index] = value;
+      selected[index] = isCalendarDate(value);
+      return {dates, selected};
+    });
   }
-
-  function updateReturn(value: string) {
-    setRentalDates(([pickupDate]) => [pickupDate, value]);
-  }
-
   return <div className="rental-date-fields">
     <label>Pickup date<input type="date" min={currentDay} value={pickup}
-      onInput={event => updatePickup(event.currentTarget.value)}
-      onChange={event => updatePickup(event.currentTarget.value)}/></label>
+      onInput={event => updateDate(0, event.currentTarget.value)}
+      onChange={event => updateDate(0, event.currentTarget.value)}/></label>
     <label>Return date<input type="date" min={nextDate(pickup >= currentDay && isCalendarDate(pickup) ? pickup : currentDay)} value={ret}
-      onInput={event => updateReturn(event.currentTarget.value)}
-      onChange={event => updateReturn(event.currentTarget.value)}/></label>
+      onInput={event => updateDate(1, event.currentTarget.value)}
+      onChange={event => updateDate(1, event.currentTarget.value)}/></label>
     {validDates && <span className="rental-date-duration">{days} rental {days === 1 ? 'day' : 'days'}</span>}
-    <p className="rental-date-guidance" data-invalid={!validDates} aria-live="polite">{dateGuidance}</p>
+    <p className="rental-date-guidance" data-invalid={!validDates} aria-live="polite">{!datesReady && dateGuidance}</p>
+    {!inDialog && validDates && !datesReady &&
+      <button className="btn outline rental-date-confirm" type="button" onClick={confirmRentalDates}>Confirm dates</button>}
   </div>
 }
 
@@ -460,10 +500,10 @@ return <>
 <dialog ref={rentalDateDialog} className="paper rental-date-dialog" aria-labelledby="rental-date-dialog-title">
   <form className="fields" onSubmit={event => {
     event.preventDefault();
-    if (validDates) rentalDateDialog.current?.close();
+    confirmRentalDates();
   }}>
-    <h2 id="rental-date-dialog-title">Choose rental dates</h2>
-    {dates()}
+    <h2 id="rental-date-dialog-title">Choose valid rental dates</h2>
+    {dates(true)}
     <div className="row rental-date-dialog-actions">
       <button type="button" className="btn outline" onClick={() => rentalDateDialog.current?.close()}>Close</button>
       <button type="submit" className="btn gold" disabled={!validDates}>Use these dates</button>
@@ -540,7 +580,7 @@ return <>
     ),
   'item',
   true
-)}</>:page==='packages'?<><h2>Camping packages</h2>{dates()}{cards(data.packages,'package')}</>:cartPage?<><h2>Your rental cart</h2>{confirmation?<div className="paper stack"><h3>Order CL-{confirmation.number} saved</h3><p>Pending confirmation · {money(confirmation.total)}</p><p>Send your order on WhatsApp to request confirmation. {confirmation.hold_until && 'Gear is held until '+new Date(confirmation.hold_until).toLocaleTimeString('en-LK',{timeZone:'Asia/Colombo'})+' (Sri Lanka time).'}</p>{link(confirmation.url,'Open WhatsApp','btn gold')}</div>:!loaded||data.loading?<p role="status">Loading your rental cart…</p>:data.unavailable?null:<>{dates()}{!cart.length?<p>Your cart is empty. <a href="/rent">Browse gear</a></p>:<><div className="paper scroll"><table><thead><tr><th>Item</th><th>Quantity</th><th>Daily price</th><th>Days</th><th>Total</th><th/></tr></thead><tbody>{cart.map(c=><tr key={c.id}><td>{get(c)?.name||'Unavailable'}{stock&&<small className="block">{limit(c.id,c.kind,cart.filter(other=>other!==c))} available with the other items in your cart</small>}</td><td><input aria-label="Quantity" type="number" min="1" max={100} value={c.quantity} onChange={e=>C(cart.map(x=>x===c?{...x,quantity:Math.max(1,Math.min(100,Number(e.target.value)))}:x))}/></td><td>{get(c) ? money(get(c).price) : '—'}</td><td>{days}</td><td>{get(c) ? money(get(c).price*c.quantity*days) : '—'}</td><td><button onClick={()=>C(cart.filter(x=>x!==c))}>Remove</button></td></tr>)}</tbody></table></div><form className="paper fields" onSubmit={e=>{e.preventDefault();void submitBooking()}}>{!cartFits&&<p role="status">{!validDates?'Choose a future or current pickup date and a rental of 1 to 90 days.':stock?(cart.some(c=>!get(c))?'Remove items that are no longer listed.':'Some quantities exceed available stock. Reduce quantities or change dates.'):data.demo?'Booking is unavailable in preview mode.':data.unavailable?'Retry the catalogue to check availability.':stockError?'Retry the stock check to continue.':'Waiting for availability.'}</p>}<h3>Customer details</h3>{formField('name','Name')}{formField('phone','Phone','tel')}{formField('delivery','Delivery instead of pickup','checkbox',false)}{details.delivery&&formField('address','Delivery address')}{formField('notes','Notes','textarea',false)}<p>Rental subtotal: {money(total)}</p>{details.delivery&&<p>Delivery: {money(s.delivery_charge)}</p>}{s.deposit_enabled&&<p>Refundable deposit: {money(s.deposit)}</p>}<h3>Total: {money(payable)}</h3><button className="btn gold" disabled={busy || !cartFits}>Order via WhatsApp</button></form></>}</>}</>:page==='buy'?<div className="paper stack"><p className="eyebrow">The next adventure</p><h1>{s.buy_live?'Shop gear':'Coming soon'}</h1><p>{s.buy_live?'Contact us to purchase listed gear.':'Own your adventure. Camping equipment sales are on the way.'}</p>{s.launch_date&&<p>Planned launch: {s.launch_date}</p>}{s.buy_live?data.catalog.filter((p:any)=>p.sale_price!=null).map((p:any)=><div className="row" key={p.id}>{p.name} · {money(p.sale_price)} {link(wa('I would like to buy '+p.name),'Enquire')}</div>):<form className="fields max-w-lg" onSubmit={e=>{e.preventDefault();run(async()=>{await api('subscribe',details);N('You are on the notification list.')})}}>{formField('name','Name')}{formField('contact','Phone or email')}<button className="btn" disabled={busy}>Notify me</button></form>}</div>:
+)}</>:page==='packages'?<><h2>Camping packages</h2>{dates()}{cards(data.packages,'package')}</>:cartPage?<><h2>Your rental cart</h2>{confirmation?<div className="paper stack"><h3>Order CL-{confirmation.number} saved</h3><p>Pending confirmation · {money(confirmation.total)}</p><p>Send your order on WhatsApp to request confirmation. {confirmation.hold_until && 'Gear is held until '+new Date(confirmation.hold_until).toLocaleTimeString('en-LK',{timeZone:'Asia/Colombo'})+' (Sri Lanka time).'}</p>{link(confirmation.url,'Open WhatsApp','btn gold')}</div>:!loaded||data.loading?<p role="status">Loading your rental cart…</p>:data.unavailable?null:<>{dates()}{!cart.length?<p>Your cart is empty. <a href="/rent">Browse gear</a></p>:<><div className="paper scroll"><table><thead><tr><th>Item</th><th>Quantity</th><th>Daily price</th><th>Days</th><th>Total</th><th/></tr></thead><tbody>{cart.map(c=><tr key={c.id}><td>{get(c)?.name||'Unavailable'}{stock&&<small className="block">{limit(c.id,c.kind,cart.filter(other=>other!==c))} available with the other items in your cart</small>}</td><td><input aria-label="Quantity" type="number" min="1" max={100} value={c.quantity} onChange={e=>C(cart.map(x=>x===c?{...x,quantity:Math.max(1,Math.min(100,Number(e.target.value)))}:x))}/></td><td>{get(c) ? money(get(c).price) : '—'}</td><td>{days}</td><td>{get(c) ? money(get(c).price*c.quantity*days) : '—'}</td><td><button onClick={()=>C(cart.filter(x=>x!==c))}>Remove</button></td></tr>)}</tbody></table></div><form className="paper fields" onSubmit={e=>{e.preventDefault();void submitBooking()}}>{!cartFits&&<p role="status">{!datesReady?'Choose or confirm valid rental dates to continue.':stock?(cart.some(c=>!get(c))?'Remove items that are no longer listed.':'Some quantities exceed available stock. Reduce quantities or change dates.'):data.demo?'Booking is unavailable in preview mode.':data.unavailable?'Retry the catalogue to check availability.':stockError?'Retry the stock check to continue.':'Waiting for availability.'}</p>}<h3>Customer details</h3>{formField('name','Name')}{formField('phone','Phone','tel')}{formField('delivery','Delivery instead of pickup','checkbox',false)}{details.delivery&&formField('address','Delivery address')}{formField('notes','Notes','textarea',false)}<p>Rental subtotal: {money(total)}</p>{details.delivery&&<p>Delivery: {money(s.delivery_charge)}</p>}{s.deposit_enabled&&<p>Refundable deposit: {money(s.deposit)}</p>}<h3>Total: {money(payable)}</h3><button className="btn gold" disabled={busy || !cartFits}>Order via WhatsApp</button></form></>}</>}</>:page==='buy'?<div className="paper stack"><p className="eyebrow">The next adventure</p><h1>{s.buy_live?'Shop gear':'Coming soon'}</h1><p>{s.buy_live?'Contact us to purchase listed gear.':'Own your adventure. Camping equipment sales are on the way.'}</p>{s.launch_date&&<p>Planned launch: {s.launch_date}</p>}{s.buy_live?data.catalog.filter((p:any)=>p.sale_price!=null).map((p:any)=><div className="row" key={p.id}>{p.name} · {money(p.sale_price)} {link(wa('I would like to buy '+p.name),'Enquire')}</div>):<form className="fields max-w-lg" onSubmit={e=>{e.preventDefault();run(async()=>{await api('subscribe',details);N('You are on the notification list.')})}}>{formField('name','Name')}{formField('contact','Phone or email')}<button className="btn" disabled={busy}>Notify me</button></form>}</div>:
 page === 'guide' ? (
   <>
     <h2>Camping guides</h2>

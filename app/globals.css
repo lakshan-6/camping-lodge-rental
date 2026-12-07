@@ -2233,6 +2233,7 @@ body,button,input,select,textarea{font-family:'Manrope','Segoe UI',Arial,sans-se
   gap: 8px 12px;
 }
 
+.rental-date-fields label,
 .rental-date-fields input {
   width: 100%;
   min-width: 0;
@@ -2258,6 +2259,15 @@ body,button,input,select,textarea{font-family:'Manrope','Segoe UI',Arial,sans-se
 
 .rental-date-guidance[data-invalid="true"] {
   color: #f0c57b;
+}
+
+.rental-date-guidance:empty {
+  display: none;
+}
+
+.rental-date-confirm {
+  grid-column: 1 / -1;
+  justify-self: start;
 }
 
 .rental-date-dialog {
