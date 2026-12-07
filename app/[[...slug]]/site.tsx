@@ -42,7 +42,29 @@ function PackageInventoryWarnings({items, catalog, onChange}: {
 }
 
 const money=(n:any)=>'Rs. '+Number(n||0).toLocaleString('en-LK',{maximumFractionDigits:2});const icons:Record<string,string>={'Tents':'⛺','Sleeping Bags':'🛏','Cooking Gear':'🍳','Lighting':'🔦','Backpacks':'🎒','Furniture':'🪑','Accessories':'🧭'};
-const today=()=>new Date(Date.now()+19800000).toISOString().slice(0,10);const nextday=()=>new Date(Date.now()+19800000+86400000).toISOString().slice(0,10);
+const DAY_MS = 86_400_000;
+const today = () => new Date(Date.now() + 19_800_000).toISOString().slice(0, 10);
+const nextDate = (date: string) => new Date(Date.parse(date) + DAY_MS).toISOString().slice(0, 10);
+type RentalDates = [pickup: string, returnDate: string];
+
+function isCalendarDate(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const time = Date.parse(value);
+  return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === value;
+}
+
+function validRentalDates(pickup: unknown, returnDate: unknown, currentDay: string) {
+  return isCalendarDate(pickup) && isCalendarDate(returnDate) &&
+    pickup >= currentDay && returnDate > pickup &&
+    Date.parse(returnDate) - Date.parse(pickup) <= 90 * DAY_MS;
+}
+
+function restoreRentalDates(saved: unknown, currentDay: string): RentalDates {
+  if (Array.isArray(saved) && validRentalDates(saved[0], saved[1], currentDay)) {
+    return [saved[0], saved[1]];
+  }
+  return [currentDay, nextDate(currentDay)];
+}
 function Field({name,value,onChange,type='text',required=false}:{name:string,value:any,onChange:(v:any)=>void,type?:string,required?:boolean}){return <label>{name}{type==='textarea'?<textarea value={value??''} required={required} onChange={e=>onChange(e.target.value)}/>:<input type={type} required={required} checked={type==='checkbox'?!!value:undefined} value={type==='checkbox'?undefined:value??''} onChange={e=>onChange(type==='checkbox'?e.target.checked:type==='number'?Number(e.target.value):e.target.value)}/>}</label>}
 function CartIcon({size}: {size: number}) {
   return (
@@ -52,12 +74,40 @@ function CartIcon({size}: {size: number}) {
   );
 }
 function Photo({src,name,category}:{src?:string,name:string,category?:string}){return src?<img className="photo" src={src} alt={name} loading="lazy"/>:<div className="placeholder" role="img" aria-label={name}><GearIcon category={category}/><span className="placeholder-label">{category||'Outdoor gear'} / image pending</span></div>}
-export default function Site({path}:{path:string}){const page=path.split('/')[0];const [data,D]=useState<any>({settings:defaults,catalog:[],packages:[],categories:[],guides:[],demo:false,loading:true});const [token,T]=useState('');const [user,U]=useState<any>(null);const [account,A]=useState<any>(null);const [admin,AD]=useState<any>(null);const [cart,C]=useState<any[]>([]);const [loaded,L]=useState(false);const [notice,N]=useState('');const [query,Q]=useState('');const [cat,K]=useState('');const [sort,S]=useState('newest');const [pickup,P]=useState(today());const [ret,R]=useState(nextday());const [details,F]=useState<any>({name:'',phone:'',address:'',notes:'',delivery:false,website:'',email:'',subject:'',message:'',contact:''});const [confirmation,CF]=useState<any>(null);const [reviews,RV]=useState<any>({reviews:[]});const [mode,M]=useState('login');const [password,PW]=useState('');const [section,SEC]=useState('Overview');const [edit,E]=useState<any>(null);const [detail,DT]=useState<any>(null);const [busy,B]=useState(false);const [mobileMenuOpen,setMobileMenuOpen]=useState(false);
-const s=data.settings;const days=Math.max(1,Math.round((Date.parse(ret)-Date.parse(pickup))/86400000)||1);const set=(k:string,v:any)=>F((x:any)=>({...x,[k]:v}));
+export default function Site({path}:{path:string}){const page=path.split('/')[0];const [data,D]=useState<any>({settings:defaults,catalog:[],packages:[],categories:[],guides:[],demo:false,loading:true});const [token,T]=useState('');const [user,U]=useState<any>(null);const [account,A]=useState<any>(null);const [admin,AD]=useState<any>(null);const [cart,C]=useState<any[]>([]);const [loaded,L]=useState(false);const [notice,N]=useState('');const [query,Q]=useState('');const [cat,K]=useState('');const [sort,S]=useState('newest');const [details,F]=useState<any>({name:'',phone:'',address:'',notes:'',delivery:false,website:'',email:'',subject:'',message:'',contact:''});const [confirmation,CF]=useState<any>(null);const [reviews,RV]=useState<any>({reviews:[]});const [mode,M]=useState('login');const [password,PW]=useState('');const [section,SEC]=useState('Overview');const [edit,E]=useState<any>(null);const [detail,DT]=useState<any>(null);const [busy,B]=useState(false);const [mobileMenuOpen,setMobileMenuOpen]=useState(false);
+const [currentDay, setCurrentDay] = useState(today);
+const [[pickup, ret], setRentalDates] = useState<RentalDates>(() => restoreRentalDates(null, currentDay));
+const s=data.settings;const days=Math.max(1,Math.round((Date.parse(ret)-Date.parse(pickup))/DAY_MS)||1);const set=(k:string,v:any)=>F((x:any)=>({...x,[k]:v}));
 async function api(action:string,body?:any,t=token){const res=await fetch('/api/'+action,{method:body===undefined?'GET':'POST',headers:{...(t?{Authorization:'Bearer '+t}:{}),...(body instanceof FormData?{}:{'Content-Type':'application/json'})},...(body===undefined?{}:{body:body instanceof FormData?body:JSON.stringify(body)})});const j=await res.json();if(!res.ok)throw Error(j.error||'Request failed');return j}
 async function run(fn:()=>Promise<any>){if(busy)return;B(true);N('');try{await fn()}catch(e:any){N(e.message)}finally{B(false)}}
-useEffect(()=>{K(new URLSearchParams(location.search).get('category')||'');try{C(JSON.parse(localStorage.getItem('cl-cart')||'[]'));const dates=JSON.parse(localStorage.getItem('cl-dates')||'null');if(dates){P(dates[0]);R(dates[1])}}catch{}L(true);if(['','reviews'].includes(page))api('reviews').then(RV).catch(()=>{});if(auth){const {data:{subscription}}=auth.auth.onAuthStateChange((event,session)=>{T(session?.access_token||'');U(session?.user||null);if(event==='PASSWORD_RECOVERY')M('update')});return ()=>subscription.unsubscribe()}},[]);
+useEffect(()=>{K(new URLSearchParams(location.search).get('category')||'');try{C(JSON.parse(localStorage.getItem('cl-cart')||'[]'));}catch{}L(true);if(['','reviews'].includes(page))api('reviews').then(RV).catch(()=>{});if(auth){const {data:{subscription}}=auth.auth.onAuthStateChange((event,session)=>{T(session?.access_token||'');U(session?.user||null);if(event==='PASSWORD_RECOVERY')M('update')});return ()=>subscription.unsubscribe()}},[]);
 const [catalogueAttempt, retryCatalogue] = useState(0);
+useEffect(() => {
+  let day = today();
+  let saved: unknown;
+  try {
+    saved = JSON.parse(localStorage.getItem('cl-dates') ?? 'null');
+  } catch {
+    saved = null;
+  }
+  setCurrentDay(day);
+  setRentalDates(restoreRentalDates(saved, day));
+
+  function refreshDay() {
+    const next = today();
+    if (next === day) return;
+    day = next;
+    setCurrentDay(next);
+    setRentalDates(range => range[0] < next ? restoreRentalDates(range, next) : range);
+  }
+
+  const timer = window.setInterval(refreshDay, 60_000);
+  window.addEventListener('focus', refreshDay);
+  return () => {
+    window.clearInterval(timer);
+    window.removeEventListener('focus', refreshDay);
+  };
+}, []);
 useEffect(() => {
   let active = true;
   D((previous: any) => ({...previous, loading: true, unavailable: false}));
@@ -95,7 +145,7 @@ const [availability, setAvailability] = useState<{key:string, stock:Record<strin
 const [refreshStock, reloadStock] = useState(0);
 const [stockError, setStockError] = useState('');
 const dateKey = pickup + '/' + ret;
-const validDates = pickup >= today() && ret > pickup && (Date.parse(ret)-Date.parse(pickup))/86400000 <= 90;
+const validDates = validRentalDates(pickup, ret, currentDay);
 useEffect(() => {
   let active = true;
   setAvailability(null);
@@ -147,13 +197,21 @@ function addToCartButton(product: {id: string}, kind: string, afterAdd?: () => v
 }
 const wa=(text='')=>`https://wa.me/${s.whatsapp}?text=${encodeURIComponent(text)}`;const link=(href:string,text:string,cls='btn')=><a href={href} className={cls}>{text}</a>;
 function dates(){
+  function updatePickup(value: string) {
+    setRentalDates(([, returnDate]) => [value, returnDate]);
+  }
+
+  function updateReturn(value: string) {
+    setRentalDates(([pickupDate]) => [pickupDate, value]);
+  }
+
   return <div className="row">
-    <label>Pickup date<input type="date" value={pickup}
-      onInput={event => P(event.currentTarget.value)}
-      onChange={event => P(event.currentTarget.value)}/></label>
-    <label>Return date<input type="date" value={ret}
-      onInput={event => R(event.currentTarget.value)}
-      onChange={event => R(event.currentTarget.value)}/></label>
+    <label>Pickup date<input type="date" min={currentDay} value={pickup}
+      onInput={event => updatePickup(event.currentTarget.value)}
+      onChange={event => updatePickup(event.currentTarget.value)}/></label>
+    <label>Return date<input type="date" min={nextDate(pickup >= currentDay && isCalendarDate(pickup) ? pickup : currentDay)} value={ret}
+      onInput={event => updateReturn(event.currentTarget.value)}
+      onChange={event => updateReturn(event.currentTarget.value)}/></label>
     <span>{days} rental day(s)</span>
   </div>
 }
