@@ -2265,11 +2265,6 @@ body,button,input,select,textarea{font-family:'Manrope','Segoe UI',Arial,sans-se
   display: none;
 }
 
-.rental-date-confirm {
-  grid-column: 1 / -1;
-  justify-self: start;
-}
-
 .rental-date-dialog {
   position: fixed;
   inset: 0;
