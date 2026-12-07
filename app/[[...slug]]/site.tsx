@@ -273,46 +273,64 @@ function limit(id:string, kind:string, others:any[] = []) {
   return availableUnits(components,remaining);
 }
 const cartFits = datesReady && !!stock && cart.every(c => get(c) && c.quantity <= limit(c.id,c.kind,cart.filter(other=>other!==c)));
-function add(product: {id: string}, kind: string) {
-  if (!datesReady) {
-    rentalDateDialog.current?.showModal();
-    return false;
-  }
-  const matches = (line: {id: string, kind: string}) => line.id === product.id && line.kind === kind;
-  const maximum = limit(product.id, kind, cart.filter(line => !matches(line)));
-  if ((cart.find(matches)?.quantity ?? 0) >= maximum) {
-    N('No units available for these dates and cart quantities.');
-    return false;
-  }
-  C(previous => {
-    const existing = previous.find(matches);
-    if (!existing) return [...previous, {id: product.id, kind, quantity: 1}];
-    if (existing.quantity >= maximum) return previous;
-    return previous.map(line => line === existing ? {...line, quantity: line.quantity + 1} : line);
-  });
-  N('Added to your cart.');
-  return true;
-}
-function addToCartButton(product: {id: string}, kind: string, afterAdd?: () => void) {
+function cartQuantityControl(product: {id: string, name: string}, kind: string) {
   const matches = (line: {id: string, kind: string}) => line.id === product.id && line.kind === kind;
   const quantity = cart.find(matches)?.quantity ?? 0;
-  const maximum = limit(product.id, kind, cart.filter(line => !matches(line)));
+  const maximum = Math.min(100, limit(product.id, kind, cart.filter(line => !matches(line))));
+  const atLimit = datesReady && quantity >= maximum;
+  const datePopup = datesReady ? undefined : 'dialog';
+
+  function increment() {
+    if (!datesReady) {
+      rentalDateDialog.current?.showModal();
+      return;
+    }
+    if (atLimit) return;
+    C(previous => {
+      const existing = previous.find(matches);
+      if (!existing) return [...previous, {id: product.id, kind, quantity: 1}];
+      if (existing.quantity >= maximum) return previous;
+      return previous.map(line => line === existing ? {...line, quantity: line.quantity + 1} : line);
+    });
+    if (!quantity) N('Added to your cart.');
+  }
+
+  function decrement() {
+    C(previous => {
+      const existing = previous.find(matches);
+      if (!existing) return previous;
+      if (existing.quantity <= 1) return previous.filter(line => line !== existing);
+      return previous.map(line => line === existing ? {...line, quantity: line.quantity - 1} : line);
+    });
+  }
+
+  if (quantity > 0) return (
+    <div className="cart-quantity" role="group" aria-label={`Cart quantity for ${product.name}`}>
+      <button type="button" aria-label={`Decrease quantity of ${product.name}`} onClick={decrement}>−</button>
+      <output aria-live="polite" aria-label="Quantity in cart">{quantity}</output>
+      <button
+        type="button"
+        aria-label={`Increase quantity of ${product.name}`}
+        aria-haspopup={datePopup}
+        title={!datesReady ? 'Choose rental dates' : atLimit ? 'Quantity limit reached' : 'Add one'}
+        disabled={atLimit}
+        onClick={increment}
+      >+</button>
+    </div>
+  );
 
   return (
     <button
       type="button"
-      className={`btn cart-add-button ${quantity ? 'cart-add-button--added' : 'gold'}`}
+      className="btn gold cart-add-button"
       data-needs-dates={!datesReady}
-      aria-label={quantity ? `Add to cart, ${quantity} in cart` : 'Add to cart'}
+      aria-label="Add to cart"
       title={datesReady ? 'Add to cart' : 'Choose rental dates'}
-      aria-haspopup={datesReady ? undefined : 'dialog'}
-      disabled={datesReady && quantity >= maximum}
-      onClick={() => {
-        if (add(product, kind)) afterAdd?.();
-      }}
+      aria-haspopup={datePopup}
+      disabled={atLimit}
+      onClick={increment}
     >
       <CartIcon size={19} />
-      <span className="cart-add-count" aria-hidden="true" data-empty={quantity === 0}>{quantity}</span>
     </button>
   );
 }
@@ -485,7 +503,7 @@ function cards(
                     <path d="m6.5 4 4 4-4 4" />
                   </svg>
                 </button>
-                {addToCartButton(p, kind)}
+                {cartQuantityControl(p, kind)}
               </div>
           </motion.article>;
         })}
@@ -784,7 +802,7 @@ page === 'guide' ? (
             {packageContents(detail)}
           </>}
           <p>Rental terms: subject to availability and confirmation. Return equipment on the agreed date.</p>
-          {addToCartButton(detail, detail.items ? 'package' : 'item', () => DT(null))}
+          {cartQuantityControl(detail, detail.items ? 'package' : 'item')}
         </>
       )}
     </article>

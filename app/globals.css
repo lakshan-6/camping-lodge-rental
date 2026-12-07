@@ -444,7 +444,7 @@ body,button,input,select,textarea{font-family:'Manrope','Segoe UI',Arial,sans-se
 
   .gear-card-actions {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 4.75rem;
+    grid-template-columns: minmax(0, 1fr) 5.75rem;
   }
 
   .gear-card-actions .btn {
@@ -1966,7 +1966,7 @@ body,button,input,select,textarea{font-family:'Manrope','Segoe UI',Arial,sans-se
 @media (max-width: 700px) {
   .gear-card .gear-card-actions {
     display: grid !important;
-    grid-template-columns: minmax(0, 1fr) 3.75rem !important;
+    grid-template-columns: minmax(0, 1fr) 5.25rem !important;
     align-items: center;
     gap: 9px !important;
     width: 100%;
@@ -2256,36 +2256,57 @@ body,button,input,select,textarea{font-family:'Manrope','Segoe UI',Arial,sans-se
   flex: none;
 }
 
-.btn.cart-add-button--added {
+.cart-quantity {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: stretch;
+  inline-size: 5.75rem;
+  min-inline-size: 0;
+  min-block-size: 44px;
+  overflow: hidden;
   background: #c5d4a8;
-  border-color: #a7bf8c;
-  color: #1d2b1b;
-}
-
-.btn.cart-add-button--added:hover:not(:disabled) {
-  background: #d1dfb8;
-}
-
-.btn.cart-add-button--added:disabled {
-  opacity: 0.85;
-}
-
-.cart-add-count {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  min-width: calc(3ch + 0.45em);
-  height: 1.45em;
-  padding-inline: 0.25em;
+  border: 1px solid #a7bf8c;
   border-radius: 999px;
-  background: #263e27;
-  color: #f7faef;
-  font-size: 0.85em;
+  color: #1d2b1b;
   font-variant-numeric: tabular-nums;
 }
 
-.cart-add-count[data-empty="true"] {
-  visibility: hidden;
+.gear-card-actions .cart-quantity {
+  inline-size: 100%;
+}
+
+.cart-quantity > button,
+.cart-quantity > output {
+  display: grid;
+  place-items: center;
+  min-inline-size: 0;
+  line-height: 1;
+  font-weight: 700;
+}
+
+.cart-quantity > button {
+  padding: 0;
+  font-size: 1rem;
+}
+
+.cart-quantity > button:hover:not(:disabled) {
+  background: #d1dfb8;
+}
+
+.cart-quantity > button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+
+.cart-quantity > output {
+  padding-inline: 3px;
+  font-size: 0.75rem;
+}
+
+@media (max-width: 700px) {
+  .gear-card-actions .cart-quantity {
+    min-block-size: 38px;
+  }
 }
 
 .cart-add-button[data-needs-dates="true"] {
@@ -2463,7 +2484,7 @@ body,button,input,select,textarea{font-family:'Manrope','Segoe UI',Arial,sans-se
   }
 
   .rent-grid-mode .gear-card .gear-card-actions {
-    grid-template-columns: minmax(0, 1fr) 3rem !important;
+    grid-template-columns: minmax(0, 1fr) max(4rem, 48%) !important;
     gap: 6px !important;
     margin-top: 6px !important;
     width: 100% !important;
@@ -2481,6 +2502,10 @@ body,button,input,select,textarea{font-family:'Manrope','Segoe UI',Arial,sans-se
   .rent-grid-mode .cart-add-button > svg {
     width: 16px;
     height: 16px;
+  }
+
+  .rent-grid-mode .gear-card-actions .cart-quantity {
+    min-block-size: 34px;
   }
 }
 
