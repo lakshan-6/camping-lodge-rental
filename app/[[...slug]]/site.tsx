@@ -133,7 +133,7 @@ function addToCartButton(product: {id: string}, kind: string, afterAdd?: () => v
       }}
     >
       <span>Add to cart</span>
-      {quantity > 0 && <span className="cart-add-count" aria-hidden="true">{quantity}</span>}
+      <span className="cart-add-count" aria-hidden="true" data-empty={quantity === 0}>{quantity}</span>
     </button>
   );
 }
@@ -198,7 +198,6 @@ function cards(
               initial={{ opacity: 0, y: 18 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.12 }}
-              whileHover={{ y: -5 }}
               transition={{ duration: 0.35 }}
               className={`paper stack gear-card ${
                 kind === 'package'
@@ -219,7 +218,11 @@ function cards(
                   {p.category ? categories.get(categoryKey(p.category)) || p.category : 'Bundle'}
                 </span>
 
-                <span className="muted">{data.demo ? 'Preview only' : !validDates ? 'Choose valid dates' : stock ? limit(p.id,kind)+' available for '+pickup+' to '+ret : 'Availability pending'}</span>
+                <span className="muted">
+                  {data.demo ? 'Preview only' : !validDates ? 'Choose valid dates' : stock ? (
+                    <>{limit(p.id, kind)} available for <span className="gear-card-dates">{pickup} to {ret}</span></>
+                  ) : 'Availability pending'}
+                </span>
               </div>
 
               <h3 className="gear-card-title">
