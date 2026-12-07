@@ -1721,6 +1721,21 @@ body,button,input,select,textarea{font-family:'Manrope','Segoe UI',Arial,sans-se
   font-size: 14px;
 }
 
+.cl-visit-location > svg,
+.cl-visit-directions > svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+}
+
+.cl-visit-location > svg {
+  color: #f2c779;
+}
+
+.cl-visit-directions > svg {
+  transform: rotate(-45deg);
+}
+
 .cl-visit-details {
   display: grid;
   gap: 12px;

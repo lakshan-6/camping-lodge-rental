@@ -62,7 +62,7 @@ export function VisitSection({
           </p>
 
           <div className="cl-visit-location">
-            <span aria-hidden="true">📍</span>
+            <BrandIcon name="pin" />
             <span>{location}</span>
           </div>
 
@@ -97,7 +97,7 @@ export function VisitSection({
               rel="noopener noreferrer"
               className="cl-visit-directions"
             >
-              <span>↗</span>
+              <BrandIcon name="arrow" />
               Get directions
             </a>
 
