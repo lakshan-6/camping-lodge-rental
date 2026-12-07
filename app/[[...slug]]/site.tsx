@@ -44,6 +44,13 @@ function PackageInventoryWarnings({items, catalog, onChange}: {
 const money=(n:any)=>'Rs. '+Number(n||0).toLocaleString('en-LK',{maximumFractionDigits:2});const icons:Record<string,string>={'Tents':'⛺','Sleeping Bags':'🛏','Cooking Gear':'🍳','Lighting':'🔦','Backpacks':'🎒','Furniture':'🪑','Accessories':'🧭'};
 const today=()=>new Date(Date.now()+19800000).toISOString().slice(0,10);const nextday=()=>new Date(Date.now()+19800000+86400000).toISOString().slice(0,10);
 function Field({name,value,onChange,type='text',required=false}:{name:string,value:any,onChange:(v:any)=>void,type?:string,required?:boolean}){return <label>{name}{type==='textarea'?<textarea value={value??''} required={required} onChange={e=>onChange(e.target.value)}/>:<input type={type} required={required} checked={type==='checkbox'?!!value:undefined} value={type==='checkbox'?undefined:value??''} onChange={e=>onChange(type==='checkbox'?e.target.checked:type==='number'?Number(e.target.value):e.target.value)}/>}</label>}
+function CartIcon({size}: {size: number}) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" width={size} height={size} aria-hidden="true">
+      <path d="M3 3h2l3 12h11l3-9H6M9 21h.01M18 21h.01" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+  );
+}
 function Photo({src,name,category}:{src?:string,name:string,category?:string}){return src?<img className="photo" src={src} alt={name} loading="lazy"/>:<div className="placeholder" role="img" aria-label={name}><GearIcon category={category}/><span className="placeholder-label">{category||'Outdoor gear'} / image pending</span></div>}
 export default function Site({path}:{path:string}){const page=path.split('/')[0];const [data,D]=useState<any>({settings:defaults,catalog:[],packages:[],categories:[],guides:[],demo:false,loading:true});const [token,T]=useState('');const [user,U]=useState<any>(null);const [account,A]=useState<any>(null);const [admin,AD]=useState<any>(null);const [cart,C]=useState<any[]>([]);const [loaded,L]=useState(false);const [notice,N]=useState('');const [query,Q]=useState('');const [cat,K]=useState('');const [sort,S]=useState('newest');const [pickup,P]=useState(today());const [ret,R]=useState(nextday());const [details,F]=useState<any>({name:'',phone:'',address:'',notes:'',delivery:false,website:'',email:'',subject:'',message:'',contact:''});const [confirmation,CF]=useState<any>(null);const [reviews,RV]=useState<any>({reviews:[]});const [mode,M]=useState('login');const [password,PW]=useState('');const [section,SEC]=useState('Overview');const [edit,E]=useState<any>(null);const [detail,DT]=useState<any>(null);const [busy,B]=useState(false);const [mobileMenuOpen,setMobileMenuOpen]=useState(false);
 const s=data.settings;const days=Math.max(1,Math.round((Date.parse(ret)-Date.parse(pickup))/86400000)||1);const set=(k:string,v:any)=>F((x:any)=>({...x,[k]:v}));
@@ -125,14 +132,15 @@ function addToCartButton(product: {id: string}, kind: string, afterAdd?: () => v
     <button
       type="button"
       className={`btn cart-add-button ${quantity ? 'cart-add-button--added' : 'gold'}`}
-      aria-label={quantity ? `Add to cart, ${quantity} in cart` : undefined}
+      aria-label={quantity ? `Add to cart, ${quantity} in cart` : 'Add to cart'}
+      title="Add to cart"
       disabled={quantity >= maximum}
       onClick={() => {
         add(product, kind);
         afterAdd?.();
       }}
     >
-      <span>Add to cart</span>
+      <CartIcon size={19} />
       <span className="cart-add-count" aria-hidden="true" data-empty={quantity === 0}>{quantity}</span>
     </button>
   );
@@ -193,6 +201,8 @@ function cards(
             ? components.reduce((total, line) => total + Number(line.item.price) * line.quantity, 0) - p.price
             : 0;
 
+          const isFavorite = account?.favorites?.some((favorite: {item_id: string}) => favorite.item_id === p.id) ?? false;
+
           return <motion.article
               key={p.id}
               initial={{ opacity: 0, y: 18 }}
@@ -211,6 +221,23 @@ function cards(
                   name={p.name}
                   category={p.category}
                 />
+                {kind === 'item' && user && (
+                  <button
+                    type="button"
+                    className="gear-favorite"
+                    aria-label="Favorite"
+                    aria-pressed={isFavorite}
+                    title={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+                    onClick={() => run(async () => {
+                      await api('favorite', {id: p.id, remove: isFavorite});
+                      A(await api('account'));
+                    })}
+                  >
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill={isFavorite ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M12 20.5 4.6 13.1a4.7 4.7 0 0 1 6.6-6.7l.8.8.8-.8a4.7 4.7 0 0 1 6.6 6.7Z" />
+                    </svg>
+                  </button>
+                )}
               </div>
 
               <div className="row space gear-card-meta">
@@ -255,30 +282,6 @@ function cards(
                 >
                   Details
                 </button>
-
-                {kind === 'item' && user && (
-                  <button
-                    type="button"
-                    className="gear-favorite"
-                    aria-label="Toggle favorite"
-                    onClick={() =>
-                      run(async () => {
-                        await api('favorite', {
-                          id: p.id,
-                          remove: account?.favorites?.some(
-                            (x: any) => x.item_id === p.id
-                          )
-                        });
-
-                        A(await api('account'));
-                      })
-                    }
-                  >
-                    {account?.favorites?.some(
-                      (x: any) => x.item_id === p.id
-                    ) ? '♥' : '♡'}
-                  </button>
-                )}
               </div>
           </motion.article>;
         })}
@@ -400,9 +403,7 @@ return <><header className="nav camping-nav">
   </nav>
   <div className="row camping-nav-actions">
     <a className="cart-link" href="/cart" aria-label="Shopping cart">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" width="22" height="22" aria-hidden="true">
-        <path d="M3 3h2l3 12h11l3-9H6M9 21h.01M18 21h.01" strokeLinecap="round" strokeLinejoin="round"/>
-      </svg>
+      <CartIcon size={22} />
       <span>{cart.reduce((n,c)=>n+c.quantity,0)}</span>
     </a>
     {link('/account',user?'My Account':'Login')}
