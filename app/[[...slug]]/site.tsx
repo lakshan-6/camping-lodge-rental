@@ -282,7 +282,7 @@ function cards(
   return (
     <div
       className={`gear-carousel-shell ${
-        gridMode ? 'rent-grid-mode' : packageList ? 'package-list-mode' : ''
+        gridMode ? 'rent-grid-mode' : packageList ? 'package-list-mode' : 'gear-swipe-mode'
       }`}
     >
       {!gridMode && !packageList && (

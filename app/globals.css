@@ -2159,6 +2159,45 @@ body,button,input,select,textarea{font-family:'Manrope','Segoe UI',Arial,sans-se
   }
 }
 
+@media (max-width: 700px) {
+  .gear-swipe-mode .gear-grid {
+    align-items: stretch !important;
+  }
+
+  .gear-swipe-mode .gear-grid > .gear-card {
+    align-self: stretch !important;
+  }
+
+  .gear-swipe-mode .gear-card-meta {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+
+  .gear-swipe-mode .gear-card-meta > .badge {
+    max-inline-size: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .gear-swipe-mode .gear-card-meta > .muted {
+    min-block-size: 2lh;
+  }
+
+  .gear-swipe-mode .gear-card-dates {
+    display: block;
+  }
+
+  .gear-swipe-mode .gear-card-title {
+    min-height: 2lh !important;
+  }
+
+  .gear-swipe-mode .gear-card .gear-card-actions {
+    margin-top: auto !important;
+  }
+}
+
 .gear-card .gear-card-actions .gear-details-button {
   display: grid !important;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
