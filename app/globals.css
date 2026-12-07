@@ -2521,6 +2521,48 @@ body,button,input,select,textarea{font-family:'Manrope','Segoe UI',Arial,sans-se
   overflow-wrap: anywhere;
 }
 
+.package-contents-heading,
+.guide-article h4 {
+  font-weight: 700;
+}
+
+.package-contents-list {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0;
+  font-size: 0.875rem;
+}
+
+.package-contents-list li {
+  display: grid;
+  grid-template-columns: 2.3em minmax(0, 1fr);
+  gap: 5px;
+  overflow-wrap: anywhere;
+}
+
+.package-contents-list li > span:first-child {
+  color: #f0c57b;
+  white-space: nowrap;
+}
+
+.guide-article {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.guide-card-details .guide-article p {
+  margin-top: 4px;
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+.guide-source-links {
+  color: #e8bc76;
+  font-size: 0.8rem;
+  text-decoration: underline;
+}
+
 /* Mobile only */
 
 @media (max-width: 700px) {
@@ -2570,7 +2612,17 @@ body,button,input,select,textarea{font-family:'Manrope','Segoe UI',Arial,sans-se
   }
 }
 
-/* CAMPING LODGE — ADVENTURE GALLERY (CLEAN RESPONSIVE VERSION)
+@media (max-width: 480px) {
+  .guide-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .guide-card-media {
+    aspect-ratio: 16 / 9;
+  }
+}
+
+/* CAMPING LODGE - ADVENTURE GALLERY (CLEAN RESPONSIVE VERSION)
    Desktop retains the original rotating collage.
    Mobile uses a separate 2x2 compact gallery, expandable to all photos.
    The dedicated mobile elements avoid conflicts with the legacy collage grid. */

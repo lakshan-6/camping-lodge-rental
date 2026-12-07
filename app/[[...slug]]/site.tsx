@@ -4,6 +4,7 @@ import { AdventureGallery } from '../../components/AdventureGallery';
 import GoogleReviews from '../../components/GoogleReviews';
 import {useEffect,useRef,useState} from 'react';import {createClient} from '@supabase/supabase-js';import {motion} from 'framer-motion';import defaults from '../../lib/defaults.json';
 import { requirements, availableUnits, reorderLines } from '../../lib/rental-stock';
+import { getCampingGuide } from '../../lib/camping-guides';
 import {InfoPages} from '../../components/InfoPages';import {AdventureVisual,GearIcon} from '../../components/AdventureVisual';
 const authUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/+$/, '');
 const authKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
@@ -273,6 +274,37 @@ function dates(){
 
 
 
+function packageContents(bundle: {id: string; price: number}, preview = false) {
+  const quantities = new Map<string, number>();
+  for (const line of requirements(bundle.id, 'package', data.packages)) {
+    quantities.set(line.item_id, (quantities.get(line.item_id) ?? 0) + line.quantity);
+  }
+  const contents = Array.from(quantities, ([id, quantity]) => ({
+    id, quantity, gear: data.catalog.find((item: {id: string}) => item.id === id),
+  }));
+  const complete = contents.length > 0 && contents.every(line => line.gear);
+  const savings = complete
+    ? contents.reduce((sum, line) => sum + Number(line.gear.price) * line.quantity, 0) - bundle.price
+    : 0;
+  const visible = preview ? contents.slice(0, 3) : contents;
+  const remaining = contents.length - visible.length;
+
+  return <div className="gear-package-info">
+    {contents.length > 0 && <>
+      <p className="package-contents-heading">Included gear</p>
+      <ul className="package-contents-list">
+        {visible.map(line => <li key={line.id}>
+          <span>{line.quantity} ×</span>
+          <span>{line.gear?.name ?? 'Unavailable gear'}</span>
+        </li>)}
+      </ul>
+      {remaining > 0 && <p className="muted">+{remaining} more in Details</p>}
+    </>}
+    {!complete && <p>Package unavailable. Check back for updates to the included gear.</p>}
+    {savings > 0 && <p className="muted">Save {money(savings)} / day compared with separate rentals</p>}
+  </div>;
+}
+
 function cards(
   items: any[],
   kind = 'item',
@@ -303,17 +335,6 @@ function cards(
         tabIndex={gridMode ? undefined : 0}
       >
         {items.map(p => {
-          const components = kind === 'package'
-            ? requirements(p.id, kind, data.packages).map(line => ({
-                ...line,
-                item: data.catalog.find((item: any) => item.id === line.item_id)
-              }))
-            : [];
-          const complete = components.length > 0 && components.every(line => line.item);
-          const savings = complete
-            ? components.reduce((total, line) => total + Number(line.item.price) * line.quantity, 0) - p.price
-            : 0;
-
           const isFavorite = account?.favorites?.some((favorite: {item_id: string}) => favorite.item_id === p.id) ?? false;
 
           return <motion.article
@@ -379,16 +400,7 @@ function cards(
                 <small className="muted"> / day</small>
               </div>
 
-              {kind === 'package' && (
-                <div className="gear-package-info">
-                  {complete ? (
-                    <p>{components.map(line => line.quantity + ' × ' + line.item.name).join(' · ')}</p>
-                  ) : (
-                    <p>Temporarily unavailable. Some gear in this package is no longer listed.</p>
-                  )}
-                  {savings > 0 && <p className="muted">Save {money(savings)} / day</p>}
-                </div>
-              )}
+              {kind === 'package' && packageContents(p, true)}
 
               <div className="row gear-card-actions">
                 <button
@@ -593,38 +605,83 @@ page === 'guide' ? (
     <h2>Camping guides</h2>
 
     <div className="gridcards guide-grid">
-      {data.guides.map((g: any, i: number) => (
-        <article
-          key={g.id || i}
-          className="paper stack guide-card"
-        >
-          <div className="guide-card-media">
-            <Photo
-              src={g.image}
-              name={g.title}
-              category={g.category}
-            />
-          </div>
+      {data.guides.map((g: any, i: number) => {
+        const guide = getCampingGuide(g.title, g.content);
+        return (
+          <article
+            key={g.id || i}
+            className="paper stack guide-card"
+          >
+            <div className="guide-card-media">
+              <Photo
+                src={g.image}
+                name={g.title}
+                category={g.category}
+              />
+            </div>
 
-          <span className="badge">
-            {g.category}
-          </span>
+            <span className="badge">
+              {g.category}
+            </span>
 
-          <h3 className="guide-card-title">
-            {g.title}
-          </h3>
+            <h3 className="guide-card-title">
+              {g.title}
+            </h3>
 
-          <details className="guide-card-details">
-            <summary>Read guide</summary>
+            <details className="guide-card-details">
+              <summary>Read guide</summary>
 
-            <p className="whitespace-pre-wrap">
-              {g.content}
-            </p>
-          </details>
-        </article>
-      ))}
+              {guide ? (
+                <div className="guide-article">
+                  {guide.sections.map(([heading, body]) => <section key={heading}>
+                    <h4>{heading}</h4>
+                    <p>{body}</p>
+                  </section>)}
+                  <ul className="guide-source-links">
+                    {guide.sources.map(([label, url]) => <li key={url}><a href={url}>{label}</a></li>)}
+                  </ul>
+                </div>
+              ) : <p className="whitespace-pre-wrap">{g.content}</p>}
+            </details>
+          </article>
+        );
+      })}
     </div>
   </>
 )
 :['about','privacy','refund'].includes(page)?<InfoPages page={page} s={s}/>:page==='contact'?<div className="contact-page stack"><motion.header className="contact-hero" initial={{opacity:0,y:20}} animate={{opacity:1,y:0}}><p className="eyebrow">KANDY · SRI LANKA / CONTACT</p><h1>Contact <em>us.</em></h1><p>Every adventure begins with a conversation. Ask about gear, availability or your next trip.</p><div className="row contact-tags"><span>✦ Rental enquiries</span><span>✦ Gear advice</span><span>✦ Pickup & delivery</span></div></motion.header><div className="contact-layout"><form className="paper fields contact-form" onSubmit={e=>{e.preventDefault();run(async()=>{const x=await api('contact',details);N(x.emailed?'Message saved and emailed.':'Message saved. Email notification is unavailable.')})}}><p className="eyebrow">GET IN TOUCH</p><h2>Send us a <em>message.</em></h2>{formField('name','Name')}{formField('phone','Phone','tel',false)}{formField('email','Email','email')}{formField('subject','Subject')}{formField('message','Message','textarea')}<div className="hiddenfield" aria-hidden="true"><input tabIndex={-1} value={details.website} onChange={e=>set('website',e.target.value)} autoComplete="off"/></div><button className="btn gold" disabled={busy}>Send message</button>{link(wa(`${details.subject}\n${details.name}\n${details.phone}\n${details.message}`),'Send via WhatsApp','btn outline')}</form><aside className="stack"><a className="paper contact-whatsapp" href={wa('Hello Camping Lodge! I have a rental question.')}><span>WHATSAPP / DIRECT</span><h3>Let's plan your adventure ↗</h3><p>Ask about rental availability and packages.</p></a><div className="paper stack contact-card"><p className="eyebrow">BUSINESS CONTACT</p><h3>{s.name}</h3><ContactDetails s={s}/></div><div className="paper stack"><p className="eyebrow">FOLLOW THE JOURNEY</p><SocialBadges s={s}/></div></aside></div><VisitSection s={s} wa={wa}/></div>:page==='reviews'?reviewSection():page==='admin'?adminUI():page==='account'||page==='login'?(!user||mode==='update'?login():<><div className="row space"><h2>My account</h2><button className="btn outline" onClick={()=>run(async()=>{await auth?.auth.signOut();location.href='/'})}>Sign out</button></div>{account?.role&&link('/admin','Admin dashboard')}<form className="paper fields" onSubmit={e=>{e.preventDefault();run(async()=>{await api('profile',details);N('Profile saved')})}}>{formField('name','Name')}{formField('phone','Phone','tel')}{formField('address','Saved address','textarea',false)}<button className="btn">Save profile</button></form><h3>Order history</h3>{account?.orders?.map((o:any)=><div className="paper row space" key={o.id}><span>CL-{o.number} · {o.status} · {money(o.total)}</span><button className="btn" onClick={()=>{try{const lines=reorderLines(o.lines,data.packages);localStorage.setItem('cl-cart',JSON.stringify(lines));location.href='/cart'}catch(e){N(e instanceof Error?e.message:'Could not rebuild your cart.')}}}>Reorder</button></div>)}<h3>Favorites</h3>{cards(data.catalog.filter((p:any)=>account?.favorites?.some((f:any)=>f.item_id===p.id)))}</>):null}</div>}
-<PremiumFooter s={s} wa={wa}/><a className="wa wa-icon" href={wa('Hello Camping Lodge!')} target="_blank" rel="noopener noreferrer" aria-label="Chat with Camping Lodge on WhatsApp" title="Chat on WhatsApp"><BrandIcon name="whatsapp"/></a>{detail&&<div className="fixed inset-0 z-50 bg-black/60 grid place-items-center p-4" onClick={()=>DT(null)}><article className="paper stack max-w-lg w-full max-h-[90vh] overflow-auto" onClick={e=>e.stopPropagation()}><button onClick={()=>DT(null)}>Close ×</button>{detail.number?<><h2>Rental receipt CL-{detail.number}</h2><p>{detail.name} · {detail.phone}</p><p>{detail.pickup} – {detail.return_date}</p>{detail.lines.map((l:any,i:number)=><p key={i}>{l.name} × {l.quantity}</p>)}<h3>{money(detail.total)} · {detail.status}</h3></>:<><h2>{detail.name}</h2>{(detail.images?.length?detail.images:[detail.image]).map((src:string,i:number)=><Photo key={i} src={src} name={detail.name} category={detail.category}/>)}<p>{detail.description}</p><p>{detail.specs}</p><p>Rental terms: subject to availability and confirmation. Return equipment on the agreed date.</p>{addToCartButton(detail, detail.items ? 'package' : 'item', () => DT(null))}</>}</article></div>}</>}
+<PremiumFooter s={s} wa={wa}/>
+<a className="wa wa-icon" href={wa('Hello Camping Lodge!')} target="_blank" rel="noopener noreferrer" aria-label="Chat with Camping Lodge on WhatsApp" title="Chat on WhatsApp"><BrandIcon name="whatsapp"/></a>
+{detail && (
+  <div className="fixed inset-0 z-50 bg-black/60 grid place-items-center p-4" onClick={() => DT(null)}>
+    <article className="paper stack max-w-lg w-full max-h-[90vh] overflow-auto" onClick={event => event.stopPropagation()}>
+      <button type="button" onClick={() => DT(null)}>Close ×</button>
+      {detail.number ? (
+        <>
+          <h2>Rental receipt CL-{detail.number}</h2>
+          <p>{detail.name} · {detail.phone}</p>
+          <p>{detail.pickup} - {detail.return_date}</p>
+          {detail.lines.map((line: any, index: number) => <p key={index}>{line.name} × {line.quantity}</p>)}
+          <h3>{money(detail.total)} · {detail.status}</h3>
+        </>
+      ) : (
+        <>
+          <h2>{detail.name}</h2>
+          {(detail.images?.length ? detail.images : [detail.image]).map((src: string, index: number) =>
+            <Photo key={index} src={src} name={detail.name} category={detail.category}/>
+          )}
+          {detail.description && (!detail.items || detail.description !== 'A convenient gear bundle for your next trip.') && <p>{detail.description}</p>}
+          {detail.specs && <p>{detail.specs}</p>}
+          {Array.isArray(detail.items) && <>
+            <p className="price">{money(detail.price)} <small className="muted">/ day</small></p>
+            {stock && <p>{limit(detail.id, 'package')} available for {pickup} to {ret}</p>}
+            {packageContents(detail)}
+          </>}
+          <p>Rental terms: subject to availability and confirmation. Return equipment on the agreed date.</p>
+          {addToCartButton(detail, detail.items ? 'package' : 'item', () => DT(null))}
+        </>
+      )}
+    </article>
+  </div>
+)}
+</>}
