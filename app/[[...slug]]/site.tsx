@@ -2,7 +2,7 @@
 import {BrandIcon, SocialBadges, ContactDetails, VisitSection, PremiumFooter} from '../../components/BrandSections';
 import { AdventureGallery } from '../../components/AdventureGallery';
 import GoogleReviews from '../../components/GoogleReviews';
-import {useEffect,useState} from 'react';import {createClient} from '@supabase/supabase-js';import {motion} from 'framer-motion';import defaults from '../../lib/defaults.json';
+import {useEffect,useRef,useState} from 'react';import {createClient} from '@supabase/supabase-js';import {motion} from 'framer-motion';import defaults from '../../lib/defaults.json';
 import { requirements, availableUnits, reorderLines } from '../../lib/rental-stock';
 import {InfoPages} from '../../components/InfoPages';import {AdventureVisual,GearIcon} from '../../components/AdventureVisual';
 const authUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/+$/, '');
@@ -77,6 +77,7 @@ function Photo({src,name,category}:{src?:string,name:string,category?:string}){r
 export default function Site({path}:{path:string}){const page=path.split('/')[0];const [data,D]=useState<any>({settings:defaults,catalog:[],packages:[],categories:[],guides:[],demo:false,loading:true});const [token,T]=useState('');const [user,U]=useState<any>(null);const [account,A]=useState<any>(null);const [admin,AD]=useState<any>(null);const [cart,C]=useState<any[]>([]);const [loaded,L]=useState(false);const [notice,N]=useState('');const [query,Q]=useState('');const [cat,K]=useState('');const [sort,S]=useState('newest');const [details,F]=useState<any>({name:'',phone:'',address:'',notes:'',delivery:false,website:'',email:'',subject:'',message:'',contact:''});const [confirmation,CF]=useState<any>(null);const [reviews,RV]=useState<any>({reviews:[]});const [mode,M]=useState('login');const [password,PW]=useState('');const [section,SEC]=useState('Overview');const [edit,E]=useState<any>(null);const [detail,DT]=useState<any>(null);const [busy,B]=useState(false);const [mobileMenuOpen,setMobileMenuOpen]=useState(false);
 const [currentDay, setCurrentDay] = useState(today);
 const [[pickup, ret], setRentalDates] = useState<RentalDates>(() => restoreRentalDates(null, currentDay));
+const rentalDateDialog = useRef<HTMLDialogElement>(null);
 const s=data.settings;const days=Math.max(1,Math.round((Date.parse(ret)-Date.parse(pickup))/DAY_MS)||1);const set=(k:string,v:any)=>F((x:any)=>({...x,[k]:v}));
 async function api(action:string,body?:any,t=token){const res=await fetch('/api/'+action,{method:body===undefined?'GET':'POST',headers:{...(t?{Authorization:'Bearer '+t}:{}),...(body instanceof FormData?{}:{'Content-Type':'application/json'})},...(body===undefined?{}:{body:body instanceof FormData?body:JSON.stringify(body)})});const j=await res.json();if(!res.ok)throw Error(j.error||'Request failed');return j}
 async function run(fn:()=>Promise<any>){if(busy)return;B(true);N('');try{await fn()}catch(e:any){N(e.message)}finally{B(false)}}
@@ -146,6 +147,15 @@ const [refreshStock, reloadStock] = useState(0);
 const [stockError, setStockError] = useState('');
 const dateKey = pickup + '/' + ret;
 const validDates = validRentalDates(pickup, ret, currentDay);
+const dateGuidance = validDates
+  ? 'Choose your pickup and return dates to check availability.'
+  : !isCalendarDate(pickup) || !isCalendarDate(ret)
+    ? 'Enter a pickup date and a return date.'
+    : pickup < currentDay
+      ? 'Choose a pickup date of today or later.'
+      : ret <= pickup
+        ? 'Choose a return date after the pickup date.'
+        : 'Choose a rental period of 90 days or less.';
 useEffect(() => {
   let active = true;
   setAvailability(null);
@@ -182,10 +192,16 @@ function addToCartButton(product: {id: string}, kind: string, afterAdd?: () => v
     <button
       type="button"
       className={`btn cart-add-button ${quantity ? 'cart-add-button--added' : 'gold'}`}
+      data-needs-dates={!validDates}
       aria-label={quantity ? `Add to cart, ${quantity} in cart` : 'Add to cart'}
-      title="Add to cart"
-      disabled={quantity >= maximum}
+      title={validDates ? 'Add to cart' : 'Choose rental dates'}
+      aria-haspopup={validDates ? undefined : 'dialog'}
+      disabled={validDates && quantity >= maximum}
       onClick={() => {
+        if (!validDates) {
+          rentalDateDialog.current?.showModal();
+          return;
+        }
         add(product, kind);
         afterAdd?.();
       }}
@@ -205,14 +221,15 @@ function dates(){
     setRentalDates(([pickupDate]) => [pickupDate, value]);
   }
 
-  return <div className="row">
+  return <div className="rental-date-fields">
     <label>Pickup date<input type="date" min={currentDay} value={pickup}
       onInput={event => updatePickup(event.currentTarget.value)}
       onChange={event => updatePickup(event.currentTarget.value)}/></label>
     <label>Return date<input type="date" min={nextDate(pickup >= currentDay && isCalendarDate(pickup) ? pickup : currentDay)} value={ret}
       onInput={event => updateReturn(event.currentTarget.value)}
       onChange={event => updateReturn(event.currentTarget.value)}/></label>
-    <span>{days} rental day(s)</span>
+    {validDates && <span className="rental-date-duration">{days} rental {days === 1 ? 'day' : 'days'}</span>}
+    <p className="rental-date-guidance" data-invalid={!validDates} aria-live="polite">{dateGuidance}</p>
   </div>
 }
 
@@ -439,7 +456,21 @@ function adminUI(){if(!user)return login();if(!admin)return <p>Admin access requ
   </div>
   <p className="muted">Removing a photo here only removes it from the gallery list when you save; it does not delete the stored file.</p>
 </div><button className="btn" disabled={busy}>Save settings</button></form>:<><div className="row"><input className="max-w-xs" placeholder="Search records" value={query} onChange={e=>Q(e.target.value)}/>{templates[section]&&<button className="btn" onClick={()=>E({...templates[section]})}>Add new</button>}{section==='Subscribers'&&<button className="btn" onClick={()=>{const csv=['name,contact,created_at',...rows.map((r:any)=>[r.name,r.contact,r.created_at].map(v=>'"'+String(v).replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"').join(','))].join('\n');const u=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));const a=document.createElement('a');a.href=u;a.download='subscribers.csv';a.click();URL.revokeObjectURL(u)}}>Export CSV</button>}</div>{edit&&<form className="paper fields" onSubmit={e=>{e.preventDefault();run(async()=>{await api('manage',{table:map[section],id:edit.id,data:edit});E(null);await refresh();N('Saved')})}}>{Object.keys(templates[section]||{}).map(k=><Field key={k} name={k} value={Array.isArray(edit[k])?JSON.stringify(edit[k]):edit[k]} type={typeof edit[k]==='boolean'?'checkbox':typeof edit[k]==='number'?'number':['description','content','specs','items','images'].includes(k)?'textarea':'text'} onChange={v=>E({...edit,[k]:v})}/>)}{['Inventory','Packages','Guides'].includes(section)&&<label>Upload images<input type="file" multiple={section==='Inventory'} accept="image/jpeg,image/png,image/webp" onChange={e=>run(async()=>{const urls=[];for(const file of Array.from(e.target.files||[])){const f=new FormData();f.append('file',file);urls.push((await api('upload',f)).url)}E({...edit,...(section==='Inventory'?{images:urls}:{image:urls[0]})})})}/></label>}{section==='Packages'&&<div className="stack"><p>Select gear quantities</p><PackageInventoryWarnings items={edit.items} catalog={admin.catalog} onChange={items=>E({...edit,items})}/>{admin.catalog.map((i:any)=><div className="row" key={i.id}><span>{i.name}{!i.active && ' (inactive)'}</span><input aria-label={i.name+' quantity'} className="max-w-24" type="number" min="0" value={Array.isArray(edit.items)?edit.items.find((l:any)=>l.item_id===i.id)?.quantity||0:0} onChange={e=>{const q=Number(e.target.value);E({...edit,items:[...(Array.isArray(edit.items)?edit.items:[]).filter((l:any)=>l.item_id!==i.id),...(q>0?[{item_id:i.id,quantity:q}]:[])]})}}/></div>)}</div>}<button className="btn" type="button" onClick={()=>run(async()=>{const clean={...edit};for(const k of ['items','images'])if(typeof clean[k]==='string')clean[k]=JSON.parse(clean[k]);await api('manage',{table:map[section],id:clean.id,data:clean});E(null);await refresh();N('Saved')})}>Save changes</button><button type="button" onClick={()=>E(null)}>Cancel</button></form>}<div className="scroll paper"><table><thead><tr><th>Record</th><th>Details</th><th>Actions</th></tr></thead><tbody>{rows.filter((r:any)=>JSON.stringify(r).toLowerCase().includes(query.toLowerCase())).map((r:any)=><tr key={r.id||r.user_id}><td>{r.name||r.title||r.user_id}</td><td>{section==='Orders'?<div className="stack"><strong>CL-{r.number} · {money(r.total)}</strong><p>{r.pickup} → {r.return_date}</p><p>{r.phone}</p><p>{r.delivery?'Delivery: '+r.address:'Pickup at Camping Lodge'}</p>{r.notes&&<p>Customer notes: {r.notes}</p>}{r.status==='Pending'&&r.hold_until&&<p>Stock hold until {new Date(r.hold_until).toLocaleString('en-LK',{timeZone:'Asia/Colombo'})} (Sri Lanka)</p>}{r.lines.map((l:any,i:number)=><p key={i}>{l.name} × {l.quantity}</p>)}<select aria-label="Order status" value={r.status} onChange={e=>run(async()=>{await api('manage',{table:'orders',id:r.id,data:{status:e.target.value}});await refresh()})}>{['Pending','Confirmed','Picked up','Returned','Cancelled'].map(st=><option key={st}>{st}</option>)}</select></div>:section==='Messages'?<div>{r.subject}<p>{r.message}</p><p>{r.email} · {r.read?'Read':'Unread'}</p></div>:section==='Inventory'?`${money(r.price)} · ${r.stock} in stock`:section==='Subscribers'?r.contact:section==='Customers'?<>{r.phone}<p>{admin.orders.filter((o:any)=>o.user_id===r.id).length} orders</p></>:r.role||r.category||r.description||''}</td><td><div className="row">{templates[section]&&<><button onClick={()=>E({...r})}>Edit</button><button onClick={()=>{if(confirm('Delete this record?'))run(async()=>{await api('manage',{table:map[section],id:r.id||r.user_id,remove:true});await refresh()})}}>Delete</button></>}{section==='Orders'&&<><a href={'https://wa.me/'+r.phone.replace(/\D/g,'').replace(/^0/,'94')}>WhatsApp</a><button onClick={()=>{DT(r);setTimeout(()=>window.print(),300)}}>Print receipt</button></>}{section==='Messages'&&<><a href={'mailto:'+r.email}>Reply</a><button onClick={()=>run(async()=>{await api('manage',{table:'messages',id:r.id,data:{...r,read:!r.read}});await refresh()})}>Toggle read</button></>}</div></td></tr>)}</tbody></table>{!rows.length&&<p>No records yet.</p>}</div></>}</main></div>}
-return <><header className="nav camping-nav">
+return <>
+<dialog ref={rentalDateDialog} className="paper rental-date-dialog" aria-labelledby="rental-date-dialog-title">
+  <form className="fields" onSubmit={event => {
+    event.preventDefault();
+    if (validDates) rentalDateDialog.current?.close();
+  }}>
+    <h2 id="rental-date-dialog-title">Choose rental dates</h2>
+    {dates()}
+    <div className="row rental-date-dialog-actions">
+      <button type="button" className="btn outline" onClick={() => rentalDateDialog.current?.close()}>Close</button>
+      <button type="submit" className="btn gold" disabled={!validDates}>Use these dates</button>
+    </div>
+  </form>
+</dialog>
+<header className="nav camping-nav">
   <a className="brand" href="/">
     <img src={s.logo} alt="Camping Lodge logo" />
     {s.name}

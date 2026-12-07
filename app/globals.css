@@ -2221,6 +2221,79 @@ body,button,input,select,textarea{font-family:'Manrope','Segoe UI',Arial,sans-se
   visibility: hidden;
 }
 
+.cart-add-button[data-needs-dates="true"] {
+  opacity: 0.75;
+}
+
+.rental-date-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 11rem)) auto;
+  align-items: end;
+  justify-content: start;
+  gap: 8px 12px;
+}
+
+.rental-date-fields input {
+  width: 100%;
+  min-width: 0;
+}
+
+.rental-date-duration {
+  justify-self: start;
+  align-self: end;
+  padding: 7px 11px;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  color: #f0c57b;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.rental-date-guidance {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--sub);
+}
+
+.rental-date-guidance[data-invalid="true"] {
+  color: #f0c57b;
+}
+
+.rental-date-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(28rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  margin: auto;
+  overflow: auto;
+  color: var(--ink);
+}
+
+.rental-date-dialog::backdrop {
+  background: #09130dd9;
+}
+
+.rental-date-dialog h2 {
+  font-size: clamp(1.4rem, 5vw, 1.8rem);
+}
+
+.rental-date-dialog-actions {
+  justify-content: flex-end;
+}
+
+.rental-date-dialog .rental-date-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  justify-content: stretch;
+}
+
+@media (max-width: 700px) {
+  .rental-date-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    justify-content: stretch;
+  }
+}
+
 /* RENT PAGE ONLY - TWO COLUMN MOBILE GRID */
 
 @media (max-width: 700px) {
