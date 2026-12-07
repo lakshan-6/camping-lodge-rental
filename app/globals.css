@@ -2170,7 +2170,9 @@ body,button,input,select,textarea{font-family:'Manrope','Segoe UI',Arial,sans-se
 
   .gear-swipe-mode .gear-card-meta {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(1.2rem, auto);
+    align-items: center;
     justify-items: start;
   }
 
@@ -2182,11 +2184,22 @@ body,button,input,select,textarea{font-family:'Manrope','Segoe UI',Arial,sans-se
   }
 
   .gear-swipe-mode .gear-card-meta > .muted {
-    min-block-size: 2lh;
+    display: contents;
+  }
+
+  .gear-swipe-mode .gear-card-stock {
+    grid-column: 2;
+    justify-self: end;
+    white-space: nowrap;
+  }
+
+  .gear-swipe-mode .gear-card-date-connector {
+    display: none;
   }
 
   .gear-swipe-mode .gear-card-dates {
     display: block;
+    grid-column: 1 / -1;
   }
 
   .gear-swipe-mode .gear-card-title {

@@ -359,9 +359,14 @@ function cards(
                 </span>
 
                 <span className="muted">
-                  {data.demo ? 'Preview only' : !validDates ? 'Choose valid dates' : stock ? (
-                    <>{limit(p.id, kind)} available for <span className="gear-card-dates">{pickup} to {ret}</span></>
-                  ) : 'Availability pending'}
+                  <span className="gear-card-stock">
+                    {data.demo ? 'Preview only' : !validDates ? 'Choose valid dates' : stock
+                      ? `${limit(p.id, kind)} available` : 'Availability pending'}
+                  </span>
+                  {stock && !data.demo && <>
+                    <span className="gear-card-date-connector"> for </span>
+                    <span className="gear-card-dates">{pickup} to {ret}</span>
+                  </>}
                 </span>
               </div>
 
