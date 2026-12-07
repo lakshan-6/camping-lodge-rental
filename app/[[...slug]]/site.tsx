@@ -20,6 +20,7 @@ function categoryKey(name: string) {
 
 type PackageLine = {item_id: string, quantity: number};
 type InventoryEntry = {id: string, name: string, active: boolean};
+type PricedInventoryEntry = InventoryEntry & {price: number | string};
 
 function PackageInventoryWarnings({items, catalog, onChange}: {
   items: PackageLine[] | string;
@@ -40,6 +41,77 @@ function PackageInventoryWarnings({items, catalog, onChange}: {
       </div>;
     })}
   </div>;
+}
+
+function parsePackageItems(value: unknown): PackageLine[] | null {
+  try {
+    const items = typeof value === 'string' ? JSON.parse(value) : value;
+    return Array.isArray(items) && items.every(line =>
+      line && typeof line.item_id === 'string' && Number.isInteger(line.quantity) && line.quantity > 0
+    ) ? items : null;
+  } catch {
+    return null;
+  }
+}
+
+function PackagePricingFields({items, catalog, price, onItemsChange, onPriceChange}: {
+  items: unknown;
+  catalog: PricedInventoryEntry[];
+  price: number | string;
+  onItemsChange: (items: PackageLine[]) => void;
+  onPriceChange: (price: string) => void;
+}) {
+  const lines = parsePackageItems(items);
+  const quantities = new Map<string, number>();
+  for (const line of lines ?? []) {
+    quantities.set(line.item_id, (quantities.get(line.item_id) ?? 0) + line.quantity);
+  }
+  const total = catalog.reduce((sum, item) => sum + Number(item.price) * (quantities.get(item.id) ?? 0), 0);
+  const hasMissingGear = lines?.some(line => !catalog.some(item => item.id === line.item_id));
+
+  return <fieldset className="fields min-w-0">
+    <legend className="font-bold">Package items and pricing</legend>
+    {!lines && <p role="alert">Enter a valid items list to calculate the daily total.</p>}
+    <PackageInventoryWarnings items={lines ?? []} catalog={catalog} onChange={onItemsChange} />
+    <p className="row space">
+      <strong>{hasMissingGear ? 'Daily total for listed gear' : 'Daily total if rented separately'}</strong>
+      <output className="price" aria-live="polite">{lines ? `${money(total)} / day` : '—'}</output>
+    </p>
+    <label>
+      Package rental price (Rs. per day)
+      <input type="number" min="0" step="0.01" required value={price ?? ''} onChange={event => onPriceChange(event.target.value)} />
+    </label>
+    <div className="stack max-h-80 overflow-y-auto">
+      {catalog.map(item => {
+        const quantity = quantities.get(item.id) ?? 0;
+        return <div className="row space" key={item.id}>
+          <div className="min-w-0">
+            <p>{item.name}{!item.active && ' (inactive)'}</p>
+            <p className="muted">{quantity
+              ? `${quantity} × ${money(item.price)} = ${money(Number(item.price) * quantity)} / day`
+              : `${money(item.price)} / day`}</p>
+          </div>
+          <input
+            aria-label={item.name + ' quantity'}
+            className="max-w-24"
+            type="number"
+            min="0"
+            step="1"
+            placeholder="0"
+            value={quantity || ''}
+            disabled={!lines}
+            onChange={event => {
+              if (!lines) return;
+              const nextQuantity = Math.max(0, Math.trunc(Number(event.target.value) || 0));
+              const next = lines.filter(line => line.item_id !== item.id);
+              if (nextQuantity) next.push({item_id: item.id, quantity: nextQuantity});
+              onItemsChange(next);
+            }}
+          />
+        </div>;
+      })}
+    </div>
+  </fieldset>;
 }
 
 const money=(n:any)=>'Rs. '+Number(n||0).toLocaleString('en-LK',{maximumFractionDigits:2});const icons:Record<string,string>={'Tents':'⛺','Sleeping Bags':'🛏','Cooking Gear':'🍳','Lighting':'🔦','Backpacks':'🎒','Furniture':'🪑','Accessories':'🧭'};
@@ -475,6 +547,26 @@ function login(){return <form className="paper fields max-w-lg" onSubmit={e=>{e.
 const sections=['Overview','Inventory','Categories','Packages','Orders','Customers','Messages','Guides','Subscribers','Settings','Users'];const map:Record<string,string>={Inventory:'catalog',Categories:'categories',Packages:'packages',Orders:'orders',Customers:'profiles',Messages:'messages',Guides:'guides',Subscribers:'subscribers',Users:'roles'};
 const templates:Record<string,any>={Inventory:{name:'',category:'Tents',description:'',price:0,stock:0,images:[],specs:'',active:true,featured:false,sale_price:null},Categories:{name:''},Packages:{name:'',description:'',price:0,items:[],image:'',active:true,featured:false},Guides:{title:'',category:'',content:'',image:'',active:true},Users:{user_id:'',role:'Staff'}};
 async function refresh(){AD(await api('admin'));D(await api('public'))}
+function saveAdminEdit() {
+  void run(async () => {
+    const values = {...edit};
+    if (section === 'Packages') {
+      const items = parsePackageItems(values.items);
+      if (!items) throw Error('Enter a valid package items list.');
+      const price = Number(values.price);
+      if (!String(values.price ?? '').trim() || !Number.isFinite(price) || price < 0) {
+        throw Error('Enter a package rental price of Rs. 0 or more.');
+      }
+      values.items = items;
+      values.price = price;
+    }
+    if (typeof values.images === 'string') values.images = JSON.parse(values.images);
+    await api('manage', {table: map[section], id: values.id, data: values});
+    E(null);
+    await refresh();
+    N('Saved');
+  });
+}
 function adminUI(){if(!user)return login();if(!admin)return <p>Admin access requires an assigned Owner or Staff role.</p>;const rows=admin[map[section]]||[];return <div className="admin"><aside className="side"><div className="brand"><img src={s.logo} alt=""/>Admin</div>{sections.filter(x=>admin.role==='Owner'||!['Users','Settings'].includes(x)).map(x=><button key={x} style={{fontWeight:section===x?800:400}} onClick={()=>{SEC(x);E(null);Q('')}}>{x}</button>)}</aside><main className="stack min-w-0"><h2>{section}</h2>{section==='Overview'?<><div className="gridcards">{[['Today’s orders',admin.orders.filter((o:any)=>o.created_at.slice(0,10)===today()).length],['Pending',admin.orders.filter((o:any)=>o.status==='Pending').length],['Monthly returned order value',money(admin.orders.filter((o:any)=>o.status==='Returned'&&o.created_at.slice(0,7)===today().slice(0,7)).reduce((n:number,o:any)=>n+Number(o.total),0))],['Low stock',admin.catalog.filter((i:any)=>i.stock<3).length]].map(([k,v])=><div className="paper" key={k}><p>{k}</p><h2>{v}</h2></div>)}</div><div className="paper stack"><h3>Orders by status</h3>{['Pending','Confirmed','Picked up','Returned','Cancelled'].map(st=><div key={st}>{st}: {admin.orders.filter((o:any)=>o.status===st).length}<div className="bar" style={{width:100*admin.orders.filter((o:any)=>o.status===st).length/Math.max(1,admin.orders.length)+'%'}}/></div>)}</div></>:section==='Settings'?<form className="paper fields" onSubmit={e=>{e.preventDefault();run(async()=>{const clean={...(edit || admin.settings)};if(typeof clean.gallery_images==='string')clean.gallery_images=JSON.parse(clean.gallery_images||'[]');if(typeof clean.hidden_reviews==='string')clean.hidden_reviews=JSON.parse(clean.hidden_reviews);await api('settings',clean);await refresh();E(null);N('Settings saved')})}}>{Object.entries(edit||admin.settings).filter(([k])=>k!=='gallery_images').map(([k,v])=><Field key={k} name={k} value={Array.isArray(v)?JSON.stringify(v):v} type={typeof v==='boolean'?'checkbox':typeof v==='number'?'number':'text'} onChange={x=>E({...edit||admin.settings,[k]:x})}/>)}<label>Upload logo<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>run(async()=>{const f=new FormData();f.append('file',e.target.files![0]);E({...edit||admin.settings,logo:(await api('upload',f)).url})})}/></label><div className="gallery-admin-panel">
   <h3>Adventure gallery photos</h3>
   <p className="muted">Upload your adventure photos (JPEG, PNG or WebP, up to 5 MB each). They appear on the homepage after Save settings.</p>
@@ -514,7 +606,21 @@ function adminUI(){if(!user)return login();if(!admin)return <p>Admin access requ
     ))}
   </div>
   <p className="muted">Removing a photo here only removes it from the gallery list when you save; it does not delete the stored file.</p>
-</div><button className="btn" disabled={busy}>Save settings</button></form>:<><div className="row"><input className="max-w-xs" placeholder="Search records" value={query} onChange={e=>Q(e.target.value)}/>{templates[section]&&<button className="btn" onClick={()=>E({...templates[section]})}>Add new</button>}{section==='Subscribers'&&<button className="btn" onClick={()=>{const csv=['name,contact,created_at',...rows.map((r:any)=>[r.name,r.contact,r.created_at].map(v=>'"'+String(v).replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"').join(','))].join('\n');const u=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));const a=document.createElement('a');a.href=u;a.download='subscribers.csv';a.click();URL.revokeObjectURL(u)}}>Export CSV</button>}</div>{edit&&<form className="paper fields" onSubmit={e=>{e.preventDefault();run(async()=>{await api('manage',{table:map[section],id:edit.id,data:edit});E(null);await refresh();N('Saved')})}}>{Object.keys(templates[section]||{}).map(k=><Field key={k} name={k} value={Array.isArray(edit[k])?JSON.stringify(edit[k]):edit[k]} type={typeof edit[k]==='boolean'?'checkbox':typeof edit[k]==='number'?'number':['description','content','specs','items','images'].includes(k)?'textarea':'text'} onChange={v=>E({...edit,[k]:v})}/>)}{['Inventory','Packages','Guides'].includes(section)&&<label>Upload images<input type="file" multiple={section==='Inventory'} accept="image/jpeg,image/png,image/webp" onChange={e=>run(async()=>{const urls=[];for(const file of Array.from(e.target.files||[])){const f=new FormData();f.append('file',file);urls.push((await api('upload',f)).url)}E({...edit,...(section==='Inventory'?{images:urls}:{image:urls[0]})})})}/></label>}{section==='Packages'&&<div className="stack"><p>Select gear quantities</p><PackageInventoryWarnings items={edit.items} catalog={admin.catalog} onChange={items=>E({...edit,items})}/>{admin.catalog.map((i:any)=><div className="row" key={i.id}><span>{i.name}{!i.active && ' (inactive)'}</span><input aria-label={i.name+' quantity'} className="max-w-24" type="number" min="0" value={Array.isArray(edit.items)?edit.items.find((l:any)=>l.item_id===i.id)?.quantity||0:0} onChange={e=>{const q=Number(e.target.value);E({...edit,items:[...(Array.isArray(edit.items)?edit.items:[]).filter((l:any)=>l.item_id!==i.id),...(q>0?[{item_id:i.id,quantity:q}]:[])]})}}/></div>)}</div>}<button className="btn" type="button" onClick={()=>run(async()=>{const clean={...edit};for(const k of ['items','images'])if(typeof clean[k]==='string')clean[k]=JSON.parse(clean[k]);await api('manage',{table:map[section],id:clean.id,data:clean});E(null);await refresh();N('Saved')})}>Save changes</button><button type="button" onClick={()=>E(null)}>Cancel</button></form>}<div className="scroll paper"><table><thead><tr><th>Record</th><th>Details</th><th>Actions</th></tr></thead><tbody>{rows.filter((r:any)=>JSON.stringify(r).toLowerCase().includes(query.toLowerCase())).map((r:any)=><tr key={r.id||r.user_id}><td>{r.name||r.title||r.user_id}</td><td>{section==='Orders'?<div className="stack"><strong>CL-{r.number} · {money(r.total)}</strong><p>{r.pickup} → {r.return_date}</p><p>{r.phone}</p><p>{r.delivery?'Delivery: '+r.address:'Pickup at Camping Lodge'}</p>{r.notes&&<p>Customer notes: {r.notes}</p>}{r.status==='Pending'&&r.hold_until&&<p>Stock hold until {new Date(r.hold_until).toLocaleString('en-LK',{timeZone:'Asia/Colombo'})} (Sri Lanka)</p>}{r.lines.map((l:any,i:number)=><p key={i}>{l.name} × {l.quantity}</p>)}<select aria-label="Order status" value={r.status} onChange={e=>run(async()=>{await api('manage',{table:'orders',id:r.id,data:{status:e.target.value}});await refresh()})}>{['Pending','Confirmed','Picked up','Returned','Cancelled'].map(st=><option key={st}>{st}</option>)}</select></div>:section==='Messages'?<div>{r.subject}<p>{r.message}</p><p>{r.email} · {r.read?'Read':'Unread'}</p></div>:section==='Inventory'?`${money(r.price)} · ${r.stock} in stock`:section==='Subscribers'?r.contact:section==='Customers'?<>{r.phone}<p>{admin.orders.filter((o:any)=>o.user_id===r.id).length} orders</p></>:r.role||r.category||r.description||''}</td><td><div className="row">{templates[section]&&<><button onClick={()=>E({...r})}>Edit</button><button onClick={()=>{if(confirm('Delete this record?'))run(async()=>{await api('manage',{table:map[section],id:r.id||r.user_id,remove:true});await refresh()})}}>Delete</button></>}{section==='Orders'&&<><a href={'https://wa.me/'+r.phone.replace(/\D/g,'').replace(/^0/,'94')}>WhatsApp</a><button onClick={()=>{DT(r);setTimeout(()=>window.print(),300)}}>Print receipt</button></>}{section==='Messages'&&<><a href={'mailto:'+r.email}>Reply</a><button onClick={()=>run(async()=>{await api('manage',{table:'messages',id:r.id,data:{...r,read:!r.read}});await refresh()})}>Toggle read</button></>}</div></td></tr>)}</tbody></table>{!rows.length&&<p>No records yet.</p>}</div></>}</main></div>}
+</div><button className="btn" disabled={busy}>Save settings</button></form>:<><div className="row"><input className="max-w-xs" placeholder="Search records" value={query} onChange={e=>Q(e.target.value)}/>{templates[section]&&<button className="btn" onClick={()=>E({...templates[section]})}>Add new</button>}{section==='Subscribers'&&<button className="btn" onClick={()=>{const csv=['name,contact,created_at',...rows.map((r:any)=>[r.name,r.contact,r.created_at].map(v=>'"'+String(v).replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"').join(','))].join('\n');const u=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));const a=document.createElement('a');a.href=u;a.download='subscribers.csv';a.click();URL.revokeObjectURL(u)}}>Export CSV</button>}</div>{edit&&<form className="paper fields" onSubmit={event=>{event.preventDefault();saveAdminEdit()}}>{Object.keys(templates[section]||{}).filter(key=>section!=='Packages'||key!=='price').map(k=><Field key={k} name={k} value={Array.isArray(edit[k])?JSON.stringify(edit[k]):edit[k]} type={typeof edit[k]==='boolean'?'checkbox':typeof edit[k]==='number'?'number':['description','content','specs','items','images'].includes(k)?'textarea':'text'} onChange={v=>E({...edit,[k]:v})}/>)}{['Inventory','Packages','Guides'].includes(section)&&<label>Upload images<input type="file" multiple={section==='Inventory'} accept="image/jpeg,image/png,image/webp" onChange={e=>run(async()=>{const urls=[];for(const file of Array.from(e.target.files||[])){const f=new FormData();f.append('file',file);urls.push((await api('upload',f)).url)}E({...edit,...(section==='Inventory'?{images:urls}:{image:urls[0]})})})}/></label>}
+{section === 'Packages' && <PackagePricingFields
+  items={edit.items}
+  catalog={admin.catalog}
+  price={edit.price}
+  onItemsChange={items => E((current: any) => ({...current, items}))}
+  onPriceChange={price => E((current: any) => ({...current, price}))}
+/>}
+<button
+  className="btn"
+  type={section === 'Packages' ? 'submit' : 'button'}
+  onClick={section === 'Packages' ? undefined : saveAdminEdit}
+  disabled={busy}
+>Save changes</button>
+<button type="button" onClick={()=>E(null)}>Cancel</button></form>}<div className="scroll paper"><table><thead><tr><th>Record</th><th>Details</th><th>Actions</th></tr></thead><tbody>{rows.filter((r:any)=>JSON.stringify(r).toLowerCase().includes(query.toLowerCase())).map((r:any)=><tr key={r.id||r.user_id}><td>{r.name||r.title||r.user_id}</td><td>{section==='Orders'?<div className="stack"><strong>CL-{r.number} · {money(r.total)}</strong><p>{r.pickup} → {r.return_date}</p><p>{r.phone}</p><p>{r.delivery?'Delivery: '+r.address:'Pickup at Camping Lodge'}</p>{r.notes&&<p>Customer notes: {r.notes}</p>}{r.status==='Pending'&&r.hold_until&&<p>Stock hold until {new Date(r.hold_until).toLocaleString('en-LK',{timeZone:'Asia/Colombo'})} (Sri Lanka)</p>}{r.lines.map((l:any,i:number)=><p key={i}>{l.name} × {l.quantity}</p>)}<select aria-label="Order status" value={r.status} onChange={e=>run(async()=>{await api('manage',{table:'orders',id:r.id,data:{status:e.target.value}});await refresh()})}>{['Pending','Confirmed','Picked up','Returned','Cancelled'].map(st=><option key={st}>{st}</option>)}</select></div>:section==='Messages'?<div>{r.subject}<p>{r.message}</p><p>{r.email} · {r.read?'Read':'Unread'}</p></div>:section==='Inventory'?`${money(r.price)} · ${r.stock} in stock`:section==='Subscribers'?r.contact:section==='Customers'?<>{r.phone}<p>{admin.orders.filter((o:any)=>o.user_id===r.id).length} orders</p></>:r.role||r.category||r.description||''}</td><td><div className="row">{templates[section]&&<><button onClick={()=>E({...r})}>Edit</button><button onClick={()=>{if(confirm('Delete this record?'))run(async()=>{await api('manage',{table:map[section],id:r.id||r.user_id,remove:true});await refresh()})}}>Delete</button></>}{section==='Orders'&&<><a href={'https://wa.me/'+r.phone.replace(/\D/g,'').replace(/^0/,'94')}>WhatsApp</a><button onClick={()=>{DT(r);setTimeout(()=>window.print(),300)}}>Print receipt</button></>}{section==='Messages'&&<><a href={'mailto:'+r.email}>Reply</a><button onClick={()=>run(async()=>{await api('manage',{table:'messages',id:r.id,data:{...r,read:!r.read}});await refresh()})}>Toggle read</button></>}</div></td></tr>)}</tbody></table>{!rows.length&&<p>No records yet.</p>}</div></>}</main></div>}
 return <>
 <dialog ref={rentalDateDialog} className="paper rental-date-dialog" aria-labelledby="rental-date-dialog-title">
   <form className="fields" onSubmit={event => {
