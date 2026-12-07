@@ -273,15 +273,17 @@ function cards(
               )}
 
               <div className="row gear-card-actions">
-                {addToCartButton(p, kind)}
-
                 <button
                   type="button"
-                  className="btn outline"
+                  className="btn outline gear-details-button"
                   onClick={() => DT(p)}
                 >
-                  Details
+                  <span>Details</span>
+                  <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="m6.5 4 4 4-4 4" />
+                  </svg>
                 </button>
+                {addToCartButton(p, kind)}
               </div>
           </motion.article>;
         })}
