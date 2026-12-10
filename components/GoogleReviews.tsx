@@ -47,8 +47,12 @@ export default function GoogleReviews({feed, mapUrl}: {feed?: ReviewFeed; mapUrl
     >
       <p className="eyebrow">REAL CAMPER EXPERIENCES</p>
       <h2 id="google-reviews-heading">What our adventurers say</h2>
-      <div ref={widget} data-repu-inline="d8c1c138e2c17a54" />
-      <Script src="https://business.repu.ai/widget/reviews.js" strategy="afterInteractive" onError={() => setWidgetUnavailable(true)} />
+      <div ref={widget} className="sk-ww-google-reviews" data-embed-id="25735013" />
+      <Script
+        src="https://widgets.sociablekit.com/google-reviews/widget.js"
+        strategy="afterInteractive"
+        onError={() => setWidgetUnavailable(true)}
+      />
       {widgetUnavailable && (reviews.length > 0 ? <>
         <p translate="no">Google Maps</p>
         <div className="gridcards">
