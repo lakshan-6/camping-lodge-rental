@@ -6,6 +6,7 @@ import {useEffect,useRef,useState} from 'react';import {createClient} from '@sup
 import { requirements, availableUnits, reorderLines } from '../../lib/rental-stock';
 import { getCampingGuide } from '../../lib/camping-guides';
 import {InfoPages} from '../../components/InfoPages';import {AdventureVisual,GearIcon} from '../../components/AdventureVisual';
+import authStyles from './auth-panel.module.css';
 const authUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/+$/, '');
 const authKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
 const auth = authUrl && /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(authUrl) && authKey && !authKey.startsWith('YOUR_')
@@ -587,7 +588,77 @@ async function submitBooking() {
     if (chat && !chat.closed) chat.location.replace(result.url);
   });
 }
-function login(){return <form className="paper fields max-w-lg" onSubmit={e=>{e.preventDefault();run(async()=>{if(!auth)throw Error('Configure Supabase first');let result:any;if(mode==='register')result=await auth.auth.signUp({email:details.email,password,options:{emailRedirectTo:location.origin+'/account'}});else if(mode==='reset')result=await auth.auth.resetPasswordForEmail(details.email,{redirectTo:location.origin+'/account'});else if(mode==='update')result=await auth.auth.updateUser({password});else result=await auth.auth.signInWithPassword({email:details.email,password});if(result.error)throw result.error;if(mode==='login'||mode==='update')location.href=page==='admin'?'/admin':'/account';else N('Check your email for the next step.')})}}><h2>{mode==='register'?'Create account':mode==='reset'?'Reset password':mode==='update'?'New password':'Welcome back'}</h2>{mode!=='update'&&formField('email','Email','email')}{mode!=='reset'&&<Field name="Password (at least 8 characters)" type="password" required value={password} onChange={PW}/>}<button className="btn" disabled={busy}>Continue</button><div className="row">{['login','register','reset'].map(m=><button type="button" key={m} onClick={()=>M(m)}>{m}</button>)}</div>{auth && googleSignInEnabled && mode==='login' && <button className="btn outline" type="button" disabled={busy} onClick={startGoogleSignIn}>Continue with Google</button>}{!auth&&<p>Account sign-in is unavailable because Supabase Auth is unconfigured.</p>}</form>}
+function login() {
+  const registering = mode === 'register';
+  const resetting = mode === 'reset';
+  const updating = mode === 'update';
+  const signingIn = mode === 'login';
+  const title = registering ? 'Create an account' : resetting ? 'Reset your password' : updating ? 'Set a new password' : 'Welcome back';
+  const submitLabel = registering ? 'Create account' : resetting ? 'Send reset link' : updating ? 'Save password' : 'Sign in';
+
+  const changeMode = (nextMode: string) => {
+    if (nextMode === mode) return;
+    M(nextMode);
+    PW('');
+    N('');
+    setAuthError('');
+  };
+
+  return <section className={authStyles.panel} aria-labelledby="auth-heading">
+    <div className={authStyles.header}>
+      {!updating && <div className={authStyles.switcher} role="group" aria-label="Account form">
+        <button type="button" aria-pressed={registering} disabled={busy} onClick={() => changeMode('register')}>Sign up</button>
+        <button type="button" aria-pressed={signingIn || resetting} disabled={busy} onClick={() => changeMode('login')}>Sign in</button>
+      </div>}
+      <a className={authStyles.close} href="/" aria-label="Back to home">
+        <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg>
+      </a>
+    </div>
+
+    <h1 id="auth-heading">{title}</h1>
+    {resetting && <p className={authStyles.help}>Enter the email address you use to sign in.</p>}
+    <form className={authStyles.form} onSubmit={event => {
+      event.preventDefault();
+      if (!auth) return;
+      run(async () => {
+        const redirectTo = location.origin + '/account';
+        const email = details.email;
+        const result = registering ? await auth.auth.signUp({email, password, options: {emailRedirectTo: redirectTo}})
+          : resetting ? await auth.auth.resetPasswordForEmail(email, {redirectTo})
+          : updating ? await auth.auth.updateUser({password})
+          : await auth.auth.signInWithPassword({email, password});
+        if (result.error) throw result.error;
+        if (signingIn || updating) location.href = page === 'admin' ? '/admin' : '/account';
+        else N('Check your email for the next step.');
+      });
+    }}>
+      {!updating && <label>Email address
+        <input name="email" type="email" placeholder="you@example.com" autoComplete="email" required value={details.email} onChange={event => set('email', event.target.value)}/>
+      </label>}
+      {!resetting && <label>{updating ? 'New password' : 'Password'}
+        <input name="password" type="password" autoComplete={signingIn ? 'current-password' : 'new-password'} required value={password} onChange={event => PW(event.target.value)}/>
+      </label>}
+      {signingIn && <button className={authStyles.textButton} type="button" disabled={busy} onClick={() => changeMode('reset')}>Forgot password?</button>}
+      <button className={`btn gold ${authStyles.submit}`} disabled={busy || !auth}>{submitLabel}</button>
+      {resetting && <button className={authStyles.textButton} type="button" disabled={busy} onClick={() => changeMode('login')}>Back to sign in</button>}
+    </form>
+
+    {auth && googleSignInEnabled && (signingIn || registering) && <>
+      <div className={authStyles.divider}>or</div>
+      <button className={authStyles.google} type="button" disabled={busy} onClick={startGoogleSignIn}>
+        <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true">
+          <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.2 3.6l6.85-6.85C35.9 2.38 30.45 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"/>
+          <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.25 5.48-4.76 7.16l7.73 6C44.42 38 46.98 31.86 46.98 24.55Z"/>
+          <path fill="#FBBC05" d="M10.53 28.59A14.5 14.5 0 0 1 9.75 24c0-1.59.28-3.14.78-4.59l-7.98-6.19a24 24 0 0 0 0 21.56l7.98-6.19Z"/>
+          <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.91-5.82l-7.73-6c-2.15 1.45-4.92 2.32-8.18 2.32-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z"/>
+        </svg>
+        Continue with Google
+      </button>
+    </>}
+    {registering && <p className={authStyles.privacy}>Read our <a href="/privacy">Privacy policy</a>.</p>}
+    {!auth && <p className={authStyles.help} role="status">Account sign-in is currently unavailable.</p>}
+  </section>;
+}
 const sections=['Overview','Inventory','Categories','Packages','Orders','Customers','Messages','Guides','Subscribers','Settings','Users'];const map:Record<string,string>={Inventory:'catalog',Categories:'categories',Packages:'packages',Orders:'orders',Customers:'profiles',Messages:'messages',Guides:'guides',Subscribers:'subscribers',Users:'roles'};
 const templates:Record<string,any>={Inventory:{name:'',category:'Tents',description:'',price:0,stock:0,images:[],specs:'',active:true,featured:false,sale_price:null},Categories:{name:''},Packages:{name:'',description:'',price:0,items:[],image:'',active:true,featured:false},Guides:{title:'',category:'',content:'',image:'',active:true},Users:{user_id:'',role:'Staff'}};
 async function refresh(){AD(await api('admin'));D(await api('public'))}
