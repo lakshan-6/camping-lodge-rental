@@ -20,10 +20,7 @@ type ReviewFeed = {
 
 export default function GoogleReviews({feed, mapUrl}: {feed?: ReviewFeed; mapUrl?: string}) {
   const widget = useRef<HTMLDivElement>(null);
-  const preview = useRef<HTMLDivElement>(null);
   const [widgetUnavailable, setWidgetUnavailable] = useState(false);
-  const [expanded, setExpanded] = useState(false);
-  const [hasOverflow, setHasOverflow] = useState(false);
   const reviews = feed?.reviews ?? [];
 
   useEffect(() => {
@@ -31,30 +28,17 @@ export default function GoogleReviews({feed, mapUrl}: {feed?: ReviewFeed; mapUrl
     if (!target) return;
 
     const timer = window.setTimeout(() => {
-      if (!target.hasChildNodes()) setWidgetUnavailable(true);
+      if (!target.querySelector('iframe')) setWidgetUnavailable(true);
     }, 8000);
     const observer = new MutationObserver(() => {
-      if (target.hasChildNodes()) setWidgetUnavailable(false);
+      if (target.querySelector('iframe')) setWidgetUnavailable(false);
     });
-    observer.observe(target, {childList: true});
+    observer.observe(target, {childList: true, subtree: true});
     return () => {
       window.clearTimeout(timer);
       observer.disconnect();
     };
   }, []);
-
-  useEffect(() => {
-    const viewport = preview.current;
-    const widgetElement = widget.current;
-    if (!viewport || !widgetElement || expanded) return;
-
-    const update = () => setHasOverflow(viewport.scrollHeight > viewport.clientHeight + 1);
-    const observer = new ResizeObserver(update);
-    observer.observe(viewport);
-    observer.observe(widgetElement);
-    update();
-    return () => observer.disconnect();
-  }, [expanded]);
 
   return (
     <section
@@ -68,32 +52,29 @@ export default function GoogleReviews({feed, mapUrl}: {feed?: ReviewFeed; mapUrl
           Read reviews on Google Maps <BrandIcon name="arrow" />
         </a>
       </header>
-      <div id="google-reviews-preview" ref={preview} className={expanded ? undefined : styles.preview}
-        role="region" aria-label="Customer reviews" tabIndex={hasOverflow && !expanded ? 0 : undefined}>
-        <div ref={widget} className="sk-ww-google-reviews" data-embed-id="25735013" />
-      </div>
-      {(hasOverflow || expanded) && <button className={styles.link} type="button" aria-expanded={expanded}
-        aria-controls="google-reviews-preview" onClick={() => setExpanded(open => !open)}>
-        {expanded ? 'Show fewer reviews' : 'Show full reviews'}
-      </button>}
-      <Script
-        src="https://widgets.sociablekit.com/google-reviews/widget.js"
-        strategy="afterInteractive"
-        onError={() => setWidgetUnavailable(true)}
-      />
-      {widgetUnavailable && (reviews.length > 0 ? <>
-        <p translate="no">Google Maps</p>
-        <div className="gridcards">
-          {reviews.map((review, index) => <article key={review.name ?? index} className="paper stack">
-            <h3>{review.authorAttribution?.uri
-              ? <a href={review.authorAttribution.uri} target="_blank" rel="noopener noreferrer">{review.authorAttribution.displayName || 'Google reviewer'}</a>
-              : review.authorAttribution?.displayName || 'Google reviewer'}</h3>
-            {typeof review.rating === 'number' && <p className="price">{review.rating} / 5</p>}
-            {review.text?.text && <p>{review.text.text}</p>}
-          </article>)}
+      <div className={styles.widget} role="region" aria-label="Customer reviews">
+        <div ref={widget} className="embedsocial-hashtag" data-ref="61597ec2b84df270f1fce8907c75e7de148a3c14">
+          <a className="feed-powered-by-es feed-powered-by-es-feed-img es-widget-branding"
+            href="https://embedsocial.com/google-reviews-widget/" target="_blank" rel="noopener noreferrer" title="Embed Google reviews">
+            <img src="https://embedsocial.com/cdn/icon/embedsocial-logo.webp" alt="EmbedSocial" />
+            <span className="es-widget-branding-text">Embed Google reviews</span>
+          </a>
         </div>
-      </> : <p className="muted">Reviews are temporarily unavailable here. You can read them on Google Maps.</p>)}
-
+        <Script id="EmbedSocialHashtagScript" src="https://embedsocial.com/cdn/ht.js" strategy="afterInteractive"
+          onError={() => setWidgetUnavailable(true)} />
+        {widgetUnavailable && (reviews.length > 0 ? <>
+          <p translate="no">Google Maps</p>
+          <div className="gridcards">
+            {reviews.map((review, index) => <article key={review.name ?? index} className="paper stack">
+              <h3>{review.authorAttribution?.uri
+                ? <a href={review.authorAttribution.uri} target="_blank" rel="noopener noreferrer">{review.authorAttribution.displayName || 'Google reviewer'}</a>
+                : review.authorAttribution?.displayName || 'Google reviewer'}</h3>
+              {typeof review.rating === 'number' && <p className="price">{review.rating} / 5</p>}
+              {review.text?.text && <p>{review.text.text}</p>}
+            </article>)}
+          </div>
+        </> : <p className="muted">Reviews are temporarily unavailable here. You can read them on Google Maps.</p>)}
+      </div>
     </section>
   );
 }
