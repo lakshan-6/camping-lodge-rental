@@ -1,3 +1,127 @@
 'use client';
-import {motion} from 'framer-motion';
-export function InfoPages({page,s}:{page:string,s:any}){const about=page==='about',privacy=page==='privacy';const sections=about?[['Our story',`${s.name} is a camping gear rental business based in ${s.address}. We help travelers prepare for outdoor adventures without having to buy equipment for every trip.`],['Gear for every adventure','Explore tents, sleeping gear, cooking equipment, lighting and ready-made packages. Choose your dates and send a booking request through WhatsApp.'],['Explore responsibly','Prepare for the weather, respect local access rules, leave campsites clean and return equipment as agreed.']]:privacy?[['Information we collect','We collect the contact and rental details you submit, account information when you register, and messages you send to us. The rental cart is stored locally in your browser.'],['How information is used','We use submitted details to manage rental requests, communicate with customers, maintain accounts and respond to inquiries.'],['Services and sharing','The website uses Supabase for data and authentication. WhatsApp, email and Google Maps may process information when you use those services. Their own privacy terms apply.'],['Your choices','You can contact us to ask about access, correction or deletion of your personal information. Retention and deletion depend on operational and applicable legal requirements.']]:[['Booking and cancellation','Rental requests are pending until Camping Lodge confirms them. Contact us as soon as possible if you need to cancel or change your booking.'],['Refunds and deposits','Any refundable deposit, refund eligibility, deductions and processing time must be agreed in the confirmed rental terms before payment.'],['Returns and equipment condition','Return equipment by the agreed date. Report missing or damaged equipment promptly. Any charges should follow the agreed rental terms.'],['Request a refund','Provide your order number, contact details and reason for your request so we can review it.']];return <motion.div className="info-page stack" initial={{opacity:0,y:15}} animate={{opacity:1,y:0}}><div className="info-hero"><p className="eyebrow">Camping Lodge / {about?'Our journey':'Customer information'}</p><h1>{about?'About us':privacy?'Privacy policy':'Refund policy'}</h1><p>{about?'Your next adventure starts in Kandy.':privacy?'How we handle your information.':'Clear expectations for your rental.'}</p></div>{!about&&<p className="policy-draft">Draft policy — confirm business terms and legal requirements before publication.</p>}<div className="info-layout"><aside className="paper stack"><p className="eyebrow">On this page</p>{sections.map(([title],i)=><a key={title} href={'#section-'+i}>{title}</a>)}</aside><div className="stack">{sections.map(([title,body],i)=><section className="paper stack" id={'section-'+i} key={title}><h2>{title}</h2><p>{body}</p></section>)}<section className="paper stack"><h2>Get in touch</h2><p><a href={'mailto:'+s.email}>{s.email}</a> · <a href={'tel:'+s.phone}>{s.phone}</a></p><a className="btn gold" href={about?'/rent':'/contact'}>{about?'Explore rental gear':'Contact us'}</a></section></div></div></motion.div>}
+
+import type { ReactNode } from 'react';
+import { motion } from 'framer-motion';
+import defaults from '../lib/defaults.json';
+
+type Section = {id: string; title: string; body: ReactNode};
+type PageContent = {title: string; intro: string; sections: Section[]};
+
+export function InfoPages({page, s}: {page: string; s: any}) {
+  const name = s.name || defaults.name;
+  const address = s.address || defaults.address;
+  const email = s.email || defaults.email;
+  const phone = s.phone || defaults.phone;
+  const map = s.map_url || s.map || defaults.map;
+  const whatsapp = `https://wa.me/${s.whatsapp || defaults.whatsapp}`;
+  const about = page === 'about';
+
+  const content: Record<string, PageContent> = {
+    about: {
+      title: 'About us',
+      intro: `Camping gear rentals in ${address}.`,
+      sections: [
+        {
+          id: 'rental-gear',
+          title: 'What you can rent',
+          body: <>{name} rents camping gear from its pickup location in {address}. Browse <a href="/rent">individual gear</a> such as tents, sleeping gear, cookware and lighting, or open <a href="/packages">a camping package</a> to see exactly what it includes.</>,
+        },
+        {
+          id: 'how-to-book',
+          title: 'How to book',
+          body: <>Choose your pickup and return dates and add the available gear to your cart. At checkout, the site saves your request and prepares a WhatsApp message with your order number. Send that message to us so we can confirm the booking and arrange pickup or delivery.</>,
+        },
+        {
+          id: 'pickup-and-return',
+          title: 'Pickup and return',
+          body: <>Contact us to arrange collection and return times or ask about delivery to your address. <a href={map} target="_blank" rel="noopener noreferrer">Get directions to our pickup location</a>.</>,
+        },
+      ],
+    },
+    privacy: {
+      title: 'Privacy policy',
+      intro: `How ${name} handles information you share through this website.`,
+      sections: [
+        {
+          id: 'information-you-share',
+          title: 'Information you share',
+          body: <>A rental request includes your name, phone number, rental dates, selected items and any notes you add. We ask for an address when you request delivery. The contact form collects your name, email, subject and message, plus a phone number if you provide one. If you create an account, you can save your contact details and address and view your order history and favorites.</>,
+        },
+        {
+          id: 'how-we-use-it',
+          title: 'How we use your information',
+          body: <>We use rental details to check availability, contact you about your request, arrange pickup or delivery and manage returns. We use contact messages to answer your questions. If you sign up for launch notifications, we save the contact information you submit for those updates. Checkout sends a rental request, and we arrange any payment separately with you.</>,
+        },
+        {
+          id: 'browser-storage',
+          title: 'Browser storage',
+          body: <>The website stores the cart and selected rental dates locally in your browser. It remembers date confirmation in the current browser tab. If you sign in, the authentication service also uses browser storage to keep your session. You can clear the website’s stored data through your browser settings.</>,
+        },
+        {
+          id: 'third-party-services',
+          title: 'Services we use',
+          body: <>Vercel hosts the website, and Supabase provides the database and sign-in service. If you send a checkout message through WhatsApp, the message includes the booking details shown to you. Google Maps loads the location map on the Contact page. If email notifications are enabled, contact form messages can also be forwarded to our business inbox.</>,
+        },
+        {
+          id: 'privacy-requests',
+          title: 'Privacy questions and requests',
+          body: <>Email <a href={`mailto:${email}`}>{email}</a> to ask for a copy of your information, request a correction or deletion, or ask how long we keep a record. Include your order number if your request is about a booking.</>,
+        },
+      ],
+    },
+    refund: {
+      title: 'Refund policy',
+      intro: 'Our rental deposit and equipment damage terms, and how to request a cancellation or refund.',
+      sections: [
+        {
+          id: 'before-paying',
+          title: 'Before paying',
+          body: <>Checkout saves a rental request for confirmation through WhatsApp. Review the payment amount and booking terms we send you before paying.</>,
+        },
+        {
+          id: 'changes-and-cancellations',
+          title: 'Changes and cancellations',
+          body: <>Contact us as soon as you need to change dates or cancel. Share your order number so we can find your booking. We review requests to refund rental payments under the terms provided for your booking and applicable consumer law.</>,
+        },
+        {
+          id: 'deposits-and-returns',
+          title: 'Non-refundable deposit and damage charges',
+          body: <>If your booking includes a deposit, it is <strong>non-refundable</strong>. If rented equipment is damaged, we charge the <strong>actual cost of the damage</strong>. Please tell us if you notice damage and return all equipment and accessories by the agreed time. For a booking that has already been confirmed, refer to the terms you received with your confirmation.</>,
+        },
+        {
+          id: 'refund-requests',
+          title: 'How to request a refund',
+          body: <>Send us your order number, the name used to book, the amount and date paid, and the reason for your request. If you have a payment receipt, include the reference. We use those details to locate the payment and review the request against the terms for your booking.</>,
+        },
+      ],
+    },
+  };
+  const {title, intro, sections} = content[page] || content.refund;
+
+  return <motion.div className="info-page stack" initial={{opacity: 0, y: 15}} animate={{opacity: 1, y: 0}}>
+    <div className="info-hero">
+      <p className="eyebrow">{name}</p>
+      <h1>{title}</h1>
+      <p>{intro}</p>
+    </div>
+    <div className="info-layout">
+      <aside className="paper stack">
+        <p className="eyebrow">On this page</p>
+        {sections.map(section => <a key={section.id} href={`#${section.id}`}>{section.title}</a>)}
+      </aside>
+      <div className="stack">
+        {sections.map(section => <section className="paper stack" id={section.id} key={section.id}>
+          <h2>{section.title}</h2>
+          <p>{section.body}</p>
+        </section>)}
+        <section className="paper stack">
+          <h2>Get in touch</h2>
+          <p><a href={`mailto:${email}`}>{email}</a> · <a href={`tel:${phone.replace(/[^\d+]/g, '')}`}>{phone}</a></p>
+          <a className="btn gold" href={about ? '/rent' : page === 'refund' ? whatsapp : '/contact'}>
+            {about ? 'Explore rental gear' : page === 'refund' ? 'Contact us on WhatsApp' : 'Contact us'}
+          </a>
+        </section>
+      </div>
+    </div>
+  </motion.div>;
+}

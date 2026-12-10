@@ -243,7 +243,7 @@ const product = (cartItem.kind === 'item' ? items ?? [] : packages ?? [])
         `Order: CL-${order.number}`, `Name: ${values.name}`, `Phone: ${values.phone}`,
         `Pickup: ${values.pickup} | Return: ${values.return_date}`, 'Items:', ...labels,
         `Delivery: Rs.${values.delivery ? s.delivery_charge : 0}`,
-        `Refundable deposit: Rs.${s.deposit_enabled ? s.deposit : 0}`,
+        ...(s.deposit_enabled ? [`Non-refundable deposit: Rs.${s.deposit}`] : []),
         `TOTAL: Rs.${total}`, 'Please confirm availability. Thank you!',
       ].join('\n');
       return ok({ number: order.number, total, hold_until: order.hold_until,

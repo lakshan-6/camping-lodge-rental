@@ -1725,6 +1725,12 @@ body,button,input,select,textarea{font-family:'Manrope','Segoe UI',Arial,sans-se
   min-width: 0;
 }
 
+.info-layout section p a {
+  color: #e8bc76;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
 .contact-detail-value {
   color: #f0eadf;
   font-size: 14px;
