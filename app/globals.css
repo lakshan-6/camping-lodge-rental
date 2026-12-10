@@ -1721,11 +1721,18 @@ body,button,input,select,textarea{font-family:'Manrope','Segoe UI',Arial,sans-se
   font-size: 14px;
 }
 
-.cl-visit-map {
+.contact-layout > aside {
+  min-width: 0;
+}
+
+.contact-location-map {
   display: block;
   width: 100%;
-  height: clamp(280px, 55vw, 450px);
-  margin-top: 16px;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  min-height: 240px;
+  max-height: 320px;
   border: 1px solid var(--edge);
   border-radius: 18px;
 }

@@ -7,12 +7,10 @@ export function ContactDetails({s}:{s:any}){return <div className="contact-detai
 
 export function VisitSection({
   s,
-  wa,
-  showMap = false
+  wa
 }: {
   s: any;
   wa: (text?: string) => string;
-  showMap?: boolean;
 }) {
   const mapUrl =
     s?.map_url ||
@@ -21,9 +19,6 @@ export function VisitSection({
   const phone = s?.phone || "0715524499";
   const email = s?.email || "campinglodge7@gmail.com";
   const location = s?.location || "Kandy, Sri Lanka";
-  const mapEmbed = typeof s?.map_embed === 'string' &&
-    s.map_embed.startsWith('https://www.google.com/maps/embed?')
-    ? s.map_embed : defaults.map_embed;
 
   return (
     <section className="cl-visit">
@@ -123,20 +118,24 @@ export function VisitSection({
           </div>
         </div>
       </div>
-      {showMap && (
-        <iframe
-          className="cl-visit-map"
-          src={mapEmbed}
-          title="Camping Lodge location on Google Maps"
-          width={600}
-          height={450}
-          loading="lazy"
-          referrerPolicy="strict-origin-when-cross-origin"
-          allowFullScreen
-        />
-      )}
     </section>
   );
+}
+
+export function ContactLocationMap({embed}: {embed?: unknown}) {
+  const src = typeof embed === 'string' && embed.startsWith('https://www.google.com/maps/embed?')
+    ? embed : defaults.map_embed;
+
+  return <iframe
+    className="contact-location-map"
+    src={src}
+    title="Camping Lodge location on Google Maps"
+    width={600}
+    height={450}
+    loading="lazy"
+    referrerPolicy="strict-origin-when-cross-origin"
+    allowFullScreen
+  />;
 }
 
 export function PremiumFooter({s,wa}:{s:any,wa:(message:string)=>string}){return <footer className="foot premium-footer"><div className="wrap"><div className="footer-cta"><div><p className="eyebrow">THE OUTDOORS ARE CALLING</p><h2>Ready for your next <em>escape?</em></h2></div><a href="/rent" className="btn gold">Explore rental gear <BrandIcon name="arrow"/></a></div><div className="footer-columns"><div className="footer-brand"><a href="/" className="footer-logo"><img src={s.logo} alt={s.name}/><strong>{s.name}</strong></a><p>Gear up. Get outside. Discover more with camping equipment rentals in Sri Lanka.</p><SocialBadges s={s}/></div><div className="footer-links"><h3>Explore</h3><a href="/rent">Rental gear</a><a href="/packages">Packages</a>{s.guide&&<a href="/guide">Camping guides</a>}<a href="/buy">Buy equipment</a></div><div className="footer-links"><h3>Information</h3><a href="/about">About us</a><a href="/contact">Contact us</a><a href="/privacy">Privacy policy</a><a href="/refund">Refund policy</a></div><div className="footer-contact"><h3>Get in touch</h3><ContactDetails s={s}/><a className="footer-chat" href={wa('Hello Camping Lodge!')}><BrandIcon name="whatsapp"/> Chat on WhatsApp <BrandIcon name="arrow"/></a></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} {s.name}. All rights reserved.</span><span>Made for the outdoors · Sri Lanka</span><a href="#" aria-label="Back to top">Back to top <BrandIcon name="up"/></a></div></div></footer>}
