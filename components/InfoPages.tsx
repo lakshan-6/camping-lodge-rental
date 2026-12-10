@@ -45,7 +45,7 @@ export function InfoPages({page, s}: {page: string; s: any}) {
         {
           id: 'information-you-share',
           title: 'Information you share',
-          body: <>A rental request includes your name, phone number, rental dates, selected items and any notes you add. We ask for an address when you request delivery. The contact form collects your name, email, subject and message, plus a phone number if you provide one. If you create an account, you can save your contact details and address and view your order history and favorites.</>,
+          body: <>A rental request includes your name, phone number, rental dates, selected items and any notes you add. We ask for an address when you request delivery. The contact form collects your name, email, subject and message, plus a phone number if you provide one. Email sign-up asks for your email address and contact number. In your account, you can edit your contact details, save an address and view your order history and favorites.</>,
         },
         {
           id: 'how-we-use-it',

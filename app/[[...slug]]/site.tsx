@@ -7,6 +7,7 @@ import { requirements, availableUnits, reorderLines } from '../../lib/rental-sto
 import { getCampingGuide } from '../../lib/camping-guides';
 import {InfoPages} from '../../components/InfoPages';import {AdventureVisual,GearIcon} from '../../components/AdventureVisual';
 import authStyles from './auth-panel.module.css';
+import { normalizeContactPhone } from '../../lib/contact-phone';
 const authUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/+$/, '');
 const authKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
 const auth = authUrl && /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(authUrl) && authKey && !authKey.startsWith('YOUR_')
@@ -233,6 +234,9 @@ useEffect(() => {
   return () => { active = false; };
 }, [catalogueAttempt]);
 const [authError, setAuthError] = useState('');
+const [passwordConfirmation, setPasswordConfirmation] = useState('');
+const [passwordVisible, setPasswordVisible] = useState(false);
+const [signupError, setSignupError] = useState<'phone' | 'confirmPassword' | null>(null);
 useEffect(() => {
   const url = new URL(location.href);
   const fragment = new URLSearchParams(url.hash.slice(1));
@@ -600,6 +604,9 @@ function login() {
     if (nextMode === mode) return;
     M(nextMode);
     PW('');
+    setPasswordConfirmation('');
+    setPasswordVisible(false);
+    setSignupError(null);
     N('');
     setAuthError('');
   };
@@ -616,15 +623,31 @@ function login() {
     </div>
 
     <h1 id="auth-heading">{title}</h1>
-    {resetting && <p className={authStyles.help}>Enter the email address you use to sign in.</p>}
+    <p className={authStyles.help}>{registering ? 'Save your contact details and view your rental history.' : resetting ? 'Enter the email address you use to sign in.' : updating ? 'Choose a new password for your account.' : 'Sign in to manage your rentals and saved gear.'}</p>
     <form className={authStyles.form} onSubmit={event => {
       event.preventDefault();
       if (!auth) return;
+      const contactPhone = registering ? normalizeContactPhone(details.phone) : null;
+      if (registering && (!contactPhone || password !== passwordConfirmation)) {
+        const field = contactPhone ? 'confirmPassword' : 'phone';
+        setSignupError(field);
+        (event.currentTarget.elements.namedItem(field) as HTMLInputElement | null)?.focus();
+        return;
+      }
       run(async () => {
         const redirectTo = location.origin + '/account';
         const email = details.email;
-        const result = registering ? await auth.auth.signUp({email, password, options: {emailRedirectTo: redirectTo}})
-          : resetting ? await auth.auth.resetPasswordForEmail(email, {redirectTo})
+        if (registering) {
+          const {data, error} = await auth.auth.signUp({email, password, options: {
+            emailRedirectTo: redirectTo,
+            data: {contact_phone: contactPhone},
+          }});
+          if (error) throw error;
+          if (data.session) location.href = '/account';
+          else N('Check your email to confirm your account.');
+          return;
+        }
+        const result = resetting ? await auth.auth.resetPasswordForEmail(email, {redirectTo})
           : updating ? await auth.auth.updateUser({password})
           : await auth.auth.signInWithPassword({email, password});
         if (result.error) throw result.error;
@@ -635,9 +658,31 @@ function login() {
       {!updating && <label>Email address
         <input name="email" type="email" placeholder="you@example.com" autoComplete="email" required value={details.email} onChange={event => set('email', event.target.value)}/>
       </label>}
-      {!resetting && <label>{updating ? 'New password' : 'Password'}
-        <input name="password" type="password" autoComplete={signingIn ? 'current-password' : 'new-password'} required value={password} onChange={event => PW(event.target.value)}/>
+      {registering && <label>Contact number
+        <input name="phone" type="tel" autoComplete="tel" placeholder="077 123 4567 or +94 77 123 4567" maxLength={24} required
+          aria-invalid={signupError === 'phone'} aria-describedby={signupError === 'phone' ? 'signup-phone-error' : undefined}
+          value={details.phone} onChange={event => {set('phone', event.target.value); setSignupError(null);}}/>
+        {signupError === 'phone' && <span className={authStyles.error} id="signup-phone-error" role="alert">Enter a valid contact number.</span>}
       </label>}
+      {!resetting && <>
+        <div className={authStyles.passwordField}>
+          <label htmlFor="auth-password">{updating ? 'New password' : 'Password'}</label>
+          <button className={authStyles.passwordToggle} type="button" aria-controls={registering ? 'auth-password auth-confirm-password' : 'auth-password'} onClick={() => setPasswordVisible(visible => !visible)}>
+            {passwordVisible ? 'Hide password' : 'Show password'}
+          </button>
+          <input id="auth-password" name="password" type={passwordVisible ? 'text' : 'password'}
+            autoComplete={signingIn ? 'current-password' : 'new-password'} required minLength={registering ? 8 : undefined}
+            aria-describedby={registering ? 'signup-password-hint' : undefined}
+            value={password} onChange={event => {PW(event.target.value); setSignupError(null);}}/>
+          {registering && <span className={authStyles.help} id="signup-password-hint">Use at least 8 characters.</span>}
+        </div>
+        {registering && <label>Confirm password
+          <input id="auth-confirm-password" name="confirmPassword" type={passwordVisible ? 'text' : 'password'} autoComplete="new-password" required
+            aria-invalid={signupError === 'confirmPassword'} aria-describedby={signupError === 'confirmPassword' ? 'signup-confirm-error' : undefined}
+            value={passwordConfirmation} onChange={event => {setPasswordConfirmation(event.target.value); setSignupError(null);}}/>
+          {signupError === 'confirmPassword' && <span className={authStyles.error} id="signup-confirm-error" role="alert">Passwords don’t match.</span>}
+        </label>}
+      </>}
       {signingIn && <button className={authStyles.textButton} type="button" disabled={busy} onClick={() => changeMode('reset')}>Forgot password?</button>}
       <button className={`btn gold ${authStyles.submit}`} disabled={busy || !auth}>{submitLabel}</button>
       {resetting && <button className={authStyles.textButton} type="button" disabled={busy} onClick={() => changeMode('login')}>Back to sign in</button>}

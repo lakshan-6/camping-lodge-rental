@@ -3,6 +3,7 @@ import { ZodError, z } from 'zod';
 import nodemailer from 'nodemailer';
 import type { User } from '@supabase/supabase-js';
 import { databaseConfigured, db, identity, settings } from '../../../lib/server';
+import { normalizeContactPhone } from '../../../lib/contact-phone';
 import seed from '../../../lib/seed.json';
 
 export const dynamic = 'force-dynamic';
@@ -116,7 +117,21 @@ export async function GET(req: Request, { params }: Context) {
         client.from('orders').select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
         client.from('favorites').select('item_id').eq('user_id', user.id),
       ]);
-      return ok({ profile: checked(profile), orders: checked(orders), favorites: checked(favorites), role: userRole });
+      let savedProfile = checked(profile);
+      const savedOrders = checked(orders);
+      const savedFavorites = checked(favorites);
+      const signupPhone = normalizeContactPhone(user.user_metadata.contact_phone);
+      if (!savedProfile && signupPhone) {
+        // The email confirmation callback already has an authenticated user.
+        // If another request creates the profile first, preserve that row.
+        savedProfile = checked(await client.from('profiles')
+          .upsert({ id: user.id, phone: signupPhone }, { onConflict: 'id', ignoreDuplicates: true })
+          .select('*').maybeSingle());
+        if (!savedProfile) {
+          savedProfile = checked(await client.from('profiles').select('*').eq('id', user.id).maybeSingle());
+        }
+      }
+      return ok({ profile: savedProfile, orders: savedOrders, favorites: savedFavorites, role: userRole });
     }
 
     if (action === 'admin') {

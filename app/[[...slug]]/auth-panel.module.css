@@ -74,6 +74,20 @@
 .form input::placeholder { color: var(--sub); }
 .form .submit { width: 100%; min-height: 46px; margin-top: 4px; border-radius: 12px; }
 
+.passwordField {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 5px 8px;
+  min-width: 0;
+}
+
+.passwordField input, .passwordField .help { grid-column: 1 / -1; }
+.passwordToggle { color: #f1cb83; font-size: .8125rem; min-height: 28px; padding-inline: 4px; }
+.passwordToggle:hover { text-decoration: underline; text-underline-offset: 3px; }
+.form input[aria-invalid='true'] { border-color: #ffb5a3; }
+.error { color: #ffb5a3; font-size: .8125rem; font-weight: 500; }
+
 .textButton {
   justify-self: end;
   min-height: 32px;
