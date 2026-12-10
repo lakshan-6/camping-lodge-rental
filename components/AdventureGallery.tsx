@@ -7,9 +7,9 @@ const TILE_COUNT = 6;
 const SLIDE_DELAY = 4500;
 
 export function AdventureGallery({ images = [] }: AdventureGalleryProps) {
-  const photos = images.filter(
-    (src): src is string => typeof src === 'string' && src.trim().length > 0
-  );
+  const photoUrls = images.map(src => typeof src === 'string' ? src.trim() : '').filter(Boolean);
+  const photos = Array.from(new Set(photoUrls));
+  const tileCount = Math.min(TILE_COUNT, photos.length);
 
   const [tick, setTick] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -29,7 +29,7 @@ export function AdventureGallery({ images = [] }: AdventureGalleryProps) {
     return () => query.removeEventListener('change', update);
   }, []);
 
-  // Preserve the existing independently rotating desktop collage.
+  // Advance the collage independently of the lightbox.
   useEffect(() => {
     if (paused || reduceMotion || lightboxOpen || photos.length <= 1) return;
     const timer = window.setInterval(() => {
@@ -116,14 +116,13 @@ export function AdventureGallery({ images = [] }: AdventureGalleryProps) {
 
   return (
     <div className="adventure-gallery mobile-compact-gallery cl-ag" aria-label="Camping Lodge adventure photo gallery">
-      <div className="adventure-collage">
-        {Array.from({ length: TILE_COUNT }, (_, tile) => {
-          const rotations = Math.floor((tick + TILE_COUNT - 1 - tile) / TILE_COUNT);
-          const photoIndex = (tile + rotations) % photos.length;
+      <div className="adventure-collage" data-tile-count={tileCount}>
+        {Array.from({ length: tileCount }, (_, tile) => {
+          const photoIndex = (tick + tile) % photos.length;
           const src = photos[photoIndex];
           return (
             <div
-              className={`adventure-tile adventure-tile-${tile + 1}${tile >= photos.length ? ' adventure-tile-duplicate' : ''}`}
+              className={`adventure-tile adventure-tile-${tile + 1}`}
               key={tile}
             >
               <img

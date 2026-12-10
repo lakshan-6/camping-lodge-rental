@@ -23,7 +23,7 @@ const images = slides;
  return <div className="photo-stage" role="region" aria-label="Camping inspiration slideshow">
  <div className="photo-layers">{images.map((slide,i)=><div key={slide.src} className={'photo-slide'+(i===active?' is-current':'')} aria-hidden={i!==active}><img src={slide.src} alt={slide.alt} loading="eager" decoding="async" fetchPriority={i===0?'high':'low'}/></div>)}</div>
  <div className="photo-shade"/>
- <div className="photo-caption"><span>FIELD NOTES / {String(active+1).padStart(2,'0')}</span><strong>{images[active].name}</strong></div>
+ <div className="photo-caption"><span>CAMPING INSPIRATION</span><strong>{images[active].name}</strong></div>
  <div className="photo-controls" aria-label="Slideshow controls"><button type="button" onClick={()=>go(active-1)} aria-label="Previous image">‹</button><div className="photo-dots">{images.map((slide,i)=><button type="button" key={slide.src} aria-label={'Show '+slide.name} aria-pressed={i===active} onClick={()=>go(i)} className={i===active?'active':''}/>)}</div><button type="button" onClick={()=>go(active+1)} aria-label="Next image">›</button>{!reduced&&<button type="button" onClick={()=>setPaused(v=>!v)} aria-label={paused?'Play slideshow':'Pause slideshow'}>{paused?'▶':'Ⅱ'}</button>}</div>
  </div>
 }

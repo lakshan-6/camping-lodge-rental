@@ -2868,13 +2868,25 @@ body,button,input,select,textarea{font-family:'Manrope','Segoe UI',Arial,sans-se
 .cl-gallery-counter { color: #f6ecd8; font-size: 13px; font-weight: 800; min-width: 52px; text-align: center; }
 .cl-gallery-hint { text-align: center; color: #aebfb2; font-size: 11px; margin: 0; }
 
+@media (min-width: 701px) {
+  .adventure-collage[data-tile-count="1"] { grid-template-columns: minmax(0, 1fr); }
+  .adventure-collage:is([data-tile-count="2"], [data-tile-count="3"]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .adventure-collage:is([data-tile-count="4"], [data-tile-count="5"]) {
+    grid-template-columns: 1.4fr 1fr 1fr;
+  }
+  .adventure-collage:not([data-tile-count="6"]) { grid-template-rows: repeat(2, minmax(0, 150px)); }
+  .adventure-collage[data-tile-count="2"] .adventure-tile-2,
+  .adventure-collage[data-tile-count="4"] .adventure-tile-4 { grid-row: 1 / 3; }
+}
+
 @media (max-width: 700px) {
-  /* Exactly two short rows of four photos on mobile. */
   .adventure-gallery.cl-ag .adventure-collage {
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    grid-template-rows: repeat(2, 126px) !important;
-    grid-auto-rows: 126px !important;
+    grid-template-rows: none !important;
+    grid-auto-rows: var(--gallery-preview-height, 126px) !important;
     grid-auto-flow: row !important;
     gap: 8px !important;
     width: 100% !important;
@@ -2898,9 +2910,11 @@ body,button,input,select,textarea{font-family:'Manrope','Segoe UI',Arial,sans-se
     border-radius: 12px;
     overflow: hidden;
   }
-  .adventure-gallery.cl-ag .adventure-collage > .adventure-tile:nth-child(n+5),
-  .adventure-gallery.cl-ag .adventure-collage > .adventure-tile-duplicate {
+  .adventure-gallery.cl-ag .adventure-collage > .adventure-tile:nth-child(n+5) {
     display: none !important;
+  }
+  .adventure-gallery.cl-ag .adventure-collage[data-tile-count="1"] {
+    grid-template-columns: minmax(0, 1fr) !important;
   }
   .adventure-gallery.cl-ag .adventure-tile-image {
     position: absolute !important;
@@ -2930,7 +2944,7 @@ body,button,input,select,textarea{font-family:'Manrope','Segoe UI',Arial,sans-se
 }
 
 @media (max-width: 360px) {
-  .adventure-gallery.cl-ag .adventure-collage { grid-template-rows: repeat(2, 110px) !important; }
+  .adventure-gallery.cl-ag .adventure-collage { --gallery-preview-height: 110px; }
   .adventure-gallery.cl-ag .adventure-collage > .adventure-tile { height: 110px !important; max-height: 110px !important; }
 }
 
