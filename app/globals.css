@@ -1725,6 +1725,22 @@ body,button,input,select,textarea{font-family:'Manrope','Segoe UI',Arial,sans-se
   min-width: 0;
 }
 
+.contact-detail-value {
+  color: #f0eadf;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.footer-contact .contact-detail-value {
+  font-size: 12px;
+}
+
+.contact-detail:hover .contact-detail-value,
+.contact-detail:focus-visible .contact-detail-value {
+  color: #efc782;
+  text-decoration: underline;
+}
+
 .contact-location-map {
   display: block;
   width: 100%;
