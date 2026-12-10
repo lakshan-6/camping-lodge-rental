@@ -148,7 +148,10 @@ export function AdventureGallery({ images = [] }: AdventureGalleryProps) {
             className="adventure-gallery-btn cl-ag-view-all"
             onClick={() => openLightbox(0)}
           >
-            View all photos ↗
+            View all photos
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M4 12 12 4M6 4h6v6" />
+            </svg>
           </button>
           {photos.length > 1 && (
             <>

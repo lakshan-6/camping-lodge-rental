@@ -237,6 +237,7 @@ const [authError, setAuthError] = useState('');
 const [passwordConfirmation, setPasswordConfirmation] = useState('');
 const [passwordVisible, setPasswordVisible] = useState(false);
 const [signupError, setSignupError] = useState<'phone' | 'confirmPassword' | null>(null);
+const [emailRateLimited, setEmailRateLimited] = useState(false);
 useEffect(() => {
   const url = new URL(location.href);
   const fragment = new URLSearchParams(url.hash.slice(1));
@@ -607,6 +608,7 @@ function login() {
     setPasswordConfirmation('');
     setPasswordVisible(false);
     setSignupError(null);
+    setEmailRateLimited(false);
     N('');
     setAuthError('');
   };
@@ -627,6 +629,7 @@ function login() {
     <form className={authStyles.form} onSubmit={event => {
       event.preventDefault();
       if (!auth) return;
+      setEmailRateLimited(false);
       const contactPhone = registering ? normalizeContactPhone(details.phone) : null;
       if (registering && (!contactPhone || password !== passwordConfirmation)) {
         const field = contactPhone ? 'confirmPassword' : 'phone';
@@ -637,22 +640,33 @@ function login() {
       run(async () => {
         const redirectTo = location.origin + '/account';
         const email = details.email;
+        const handleEmailError = (error: {code?: string; status?: number} | null) => {
+          if (!error) return false;
+          if (error.code === 'over_email_send_rate_limit' || error.status === 429) {
+            setEmailRateLimited(true);
+            return true;
+          }
+          throw error;
+        };
         if (registering) {
           const {data, error} = await auth.auth.signUp({email, password, options: {
             emailRedirectTo: redirectTo,
             data: {contact_phone: contactPhone},
           }});
-          if (error) throw error;
+          if (handleEmailError(error)) return;
           if (data.session) location.href = '/account';
           else N('Check your email to confirm your account.');
           return;
         }
-        const result = resetting ? await auth.auth.resetPasswordForEmail(email, {redirectTo})
-          : updating ? await auth.auth.updateUser({password})
+        if (resetting) {
+          const {error} = await auth.auth.resetPasswordForEmail(email, {redirectTo});
+          if (!handleEmailError(error)) N('If an account uses this email address, check your inbox for a reset link.');
+          return;
+        }
+        const result = updating ? await auth.auth.updateUser({password})
           : await auth.auth.signInWithPassword({email, password});
         if (result.error) throw result.error;
-        if (signingIn || updating) location.href = page === 'admin' ? '/admin' : '/account';
-        else N('Check your email for the next step.');
+        location.href = page === 'admin' ? '/admin' : '/account';
       });
     }}>
       {!updating && <label>Email address
@@ -684,6 +698,7 @@ function login() {
         </label>}
       </>}
       {signingIn && <button className={authStyles.textButton} type="button" disabled={busy} onClick={() => changeMode('reset')}>Forgot password?</button>}
+      {(resetting || registering) && emailRateLimited && <p className={authStyles.error} role="alert">Too many email requests. Please wait before trying again.</p>}
       <button className={`btn gold ${authStyles.submit}`} disabled={busy || !auth}>{submitLabel}</button>
       {resetting && <button className={authStyles.textButton} type="button" disabled={busy} onClick={() => changeMode('login')}>Back to sign in</button>}
     </form>

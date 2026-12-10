@@ -2930,6 +2930,7 @@ body,button,input,select,textarea{font-family:'Manrope','Segoe UI',Arial,sans-se
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: 6px;
     min-height: 38px;
     padding: 8px 13px;
     font-size: 11px;
