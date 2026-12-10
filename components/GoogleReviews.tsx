@@ -21,11 +21,10 @@ export default function GoogleReviews({feed, mapUrl}: {feed?: ReviewFeed; mapUrl
   const widget = useRef<HTMLDivElement>(null);
   const [widgetUnavailable, setWidgetUnavailable] = useState(false);
   const reviews = feed?.reviews ?? [];
-  const hasReviews = reviews.length > 0;
 
   useEffect(() => {
     const target = widget.current;
-    if (hasReviews || !target) return;
+    if (!target) return;
 
     const timer = window.setTimeout(() => {
       if (!target.hasChildNodes()) setWidgetUnavailable(true);
@@ -38,7 +37,7 @@ export default function GoogleReviews({feed, mapUrl}: {feed?: ReviewFeed; mapUrl
       window.clearTimeout(timer);
       observer.disconnect();
     };
-  }, [hasReviews]);
+  }, []);
 
   return (
     <section
@@ -48,7 +47,9 @@ export default function GoogleReviews({feed, mapUrl}: {feed?: ReviewFeed; mapUrl
     >
       <p className="eyebrow">REAL CAMPER EXPERIENCES</p>
       <h2 id="google-reviews-heading">What our adventurers say</h2>
-      {hasReviews ? <>
+      <div ref={widget} data-repu-inline="d8c1c138e2c17a54" />
+      <Script src="https://business.repu.ai/widget/reviews.js" strategy="afterInteractive" onError={() => setWidgetUnavailable(true)} />
+      {widgetUnavailable && (reviews.length > 0 ? <>
         <p translate="no">Google Maps</p>
         <div className="gridcards">
           {reviews.map((review, index) => <article key={review.name ?? index} className="paper stack">
@@ -59,11 +60,7 @@ export default function GoogleReviews({feed, mapUrl}: {feed?: ReviewFeed; mapUrl
             {review.text?.text && <p>{review.text.text}</p>}
           </article>)}
         </div>
-      </> : <>
-        <div ref={widget} className="elfsight-app-9b762f57-5104-4f71-bcf1-76ed8710a338"/>
-        <Script src="https://elfsightcdn.com/platform.js" strategy="afterInteractive" onError={() => setWidgetUnavailable(true)} />
-        {widgetUnavailable && <p className="muted">Reviews are temporarily unavailable here. You can read them on Google Maps.</p>}
-      </>}
+      </> : <p className="muted">Reviews are temporarily unavailable here. You can read them on Google Maps.</p>)}
 
       <a
         className="btn outline"
