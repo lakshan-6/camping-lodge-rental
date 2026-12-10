@@ -4,6 +4,7 @@ import Script from "next/script";
 import { useEffect, useRef, useState } from "react";
 import { BrandIcon } from "./BrandSections";
 import defaults from "../lib/defaults.json";
+import styles from "./google-reviews.module.css";
 
 type GoogleReview = {
   name?: string;
@@ -19,7 +20,10 @@ type ReviewFeed = {
 
 export default function GoogleReviews({feed, mapUrl}: {feed?: ReviewFeed; mapUrl?: string}) {
   const widget = useRef<HTMLDivElement>(null);
+  const preview = useRef<HTMLDivElement>(null);
   const [widgetUnavailable, setWidgetUnavailable] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [hasOverflow, setHasOverflow] = useState(false);
   const reviews = feed?.reviews ?? [];
 
   useEffect(() => {
@@ -39,15 +43,39 @@ export default function GoogleReviews({feed, mapUrl}: {feed?: ReviewFeed; mapUrl
     };
   }, []);
 
+  useEffect(() => {
+    const viewport = preview.current;
+    const widgetElement = widget.current;
+    if (!viewport || !widgetElement || expanded) return;
+
+    const update = () => setHasOverflow(viewport.scrollHeight > viewport.clientHeight + 1);
+    const observer = new ResizeObserver(update);
+    observer.observe(viewport);
+    observer.observe(widgetElement);
+    update();
+    return () => observer.disconnect();
+  }, [expanded]);
+
   return (
     <section
       id="google-reviews"
       aria-labelledby="google-reviews-heading"
-      className="section stack"
+      className={styles.section}
     >
-      <p className="eyebrow">REAL CAMPER EXPERIENCES</p>
-      <h2 id="google-reviews-heading">What our adventurers say</h2>
-      <div ref={widget} className="sk-ww-google-reviews" data-embed-id="25735013" />
+      <header className={styles.header}>
+        <h2 id="google-reviews-heading">What our adventurers say</h2>
+        <a className={styles.link} href={feed?.googleMapsUri || mapUrl || defaults.map} target="_blank" rel="noopener noreferrer">
+          Read reviews on Google Maps <BrandIcon name="arrow" />
+        </a>
+      </header>
+      <div id="google-reviews-preview" ref={preview} className={expanded ? undefined : styles.preview}
+        role="region" aria-label="Customer reviews" tabIndex={hasOverflow && !expanded ? 0 : undefined}>
+        <div ref={widget} className="sk-ww-google-reviews" data-embed-id="25735013" />
+      </div>
+      {(hasOverflow || expanded) && <button className={styles.link} type="button" aria-expanded={expanded}
+        aria-controls="google-reviews-preview" onClick={() => setExpanded(open => !open)}>
+        {expanded ? 'Show fewer reviews' : 'Show full reviews'}
+      </button>}
       <Script
         src="https://widgets.sociablekit.com/google-reviews/widget.js"
         strategy="afterInteractive"
@@ -66,14 +94,6 @@ export default function GoogleReviews({feed, mapUrl}: {feed?: ReviewFeed; mapUrl
         </div>
       </> : <p className="muted">Reviews are temporarily unavailable here. You can read them on Google Maps.</p>)}
 
-      <a
-        className="btn outline"
-        href={feed?.googleMapsUri || mapUrl || defaults.map}
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        Read reviews on Google Maps <span aria-hidden="true" className="inline-flex h-4 w-4"><BrandIcon name="arrow" /></span>
-      </a>
     </section>
   );
 }
