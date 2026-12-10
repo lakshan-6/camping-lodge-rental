@@ -1,4 +1,5 @@
 import type {ReactNode} from 'react';
+import defaults from '../lib/defaults.json';
 export function BrandIcon({name}:{name:string}){const paths:Record<string,ReactNode>={whatsapp:<path fill="currentColor" stroke="none" d="M12.04 2a9.9 9.9 0 0 0-8.56 14.86L2 22l5.28-1.38A10 10 0 1 0 12.04 2Zm0 18.2a8.3 8.3 0 0 1-4.23-1.16l-.3-.18-3.13.82.84-3.05-.2-.32a8.21 8.21 0 1 1 7.02 3.89Zm4.5-6.16c-.25-.12-1.47-.72-1.7-.8-.23-.08-.39-.12-.56.13-.16.25-.64.8-.79.96-.14.17-.29.19-.54.07-.25-.13-1.05-.39-2-1.24-.74-.66-1.24-1.48-1.39-1.73-.14-.25-.01-.38.11-.5.11-.11.25-.29.37-.43.12-.15.16-.25.25-.42.08-.16.04-.31-.02-.44-.06-.12-.56-1.35-.77-1.85-.2-.49-.41-.42-.56-.43h-.48c-.17 0-.44.06-.67.31-.23.25-.87.85-.87 2.08s.89 2.42 1.02 2.58c.12.17 1.75 2.68 4.24 3.76.59.25 1.06.41 1.42.52.6.19 1.14.16 1.57.1.48-.07 1.47-.6 1.68-1.18.2-.58.2-1.08.14-1.18-.06-.11-.23-.17-.48-.3Z"/>,facebook:<path fill="currentColor" stroke="none" d="M14 21v-8h3l.5-3H14V8c0-.9.3-1.5 1.6-1.5H18V3.7c-.5-.1-1.4-.2-2.6-.2-2.7 0-4.5 1.6-4.5 4.6V10H8v3h2.9v8z"/>,instagram:<><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.7 6.4h.01" strokeWidth="3"/></>,tiktok:<path fill="currentColor" stroke="none" d="M15 3h3c.3 2.4 1.6 3.8 4 4v3a8 8 0 0 1-4-1.2v7a5.7 5.7 0 1 1-5.7-5.7h.8v3h-.8a2.7 2.7 0 1 0 2.7 2.7z"/>,pin:<><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></>,clock:<><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></>,phone:<path d="M8 3H5c-1 0-2 1-2 2 0 9 7 16 16 16 1 0 2-1 2-2v-3l-5-2-2 2a13 13 0 0 1-6-6l2-2Z"/>,mail:<><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></>,arrow:<path d="M5 12h14m-6-6 6 6-6 6"/>,up:<path d="m6 15 6-6 6 6"/>};return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{paths[name]||paths.arrow}</svg>}
 const socials=[['facebook','Facebook'],['instagram','Instagram'],['tiktok','TikTok']];
 export function SocialBadges({s}:{s:any}){return <div className="social-badges">{socials.filter(([k])=>s[k]).map(([k,n])=><a className={'social-badge '+k} key={k} href={s[k]} target="_blank" rel="noopener noreferrer"><BrandIcon name={k}/><span>{n}</span></a>)}</div>}
@@ -6,10 +7,12 @@ export function ContactDetails({s}:{s:any}){return <div className="contact-detai
 
 export function VisitSection({
   s,
-  wa
+  wa,
+  showMap = false
 }: {
   s: any;
   wa: (text?: string) => string;
+  showMap?: boolean;
 }) {
   const mapUrl =
     s?.map_url ||
@@ -18,6 +21,9 @@ export function VisitSection({
   const phone = s?.phone || "0715524499";
   const email = s?.email || "campinglodge7@gmail.com";
   const location = s?.location || "Kandy, Sri Lanka";
+  const mapEmbed = typeof s?.map_embed === 'string' &&
+    s.map_embed.startsWith('https://www.google.com/maps/embed?')
+    ? s.map_embed : defaults.map_embed;
 
   return (
     <section className="cl-visit">
@@ -117,6 +123,18 @@ export function VisitSection({
           </div>
         </div>
       </div>
+      {showMap && (
+        <iframe
+          className="cl-visit-map"
+          src={mapEmbed}
+          title="Camping Lodge location on Google Maps"
+          width={600}
+          height={450}
+          loading="lazy"
+          referrerPolicy="strict-origin-when-cross-origin"
+          allowFullScreen
+        />
+      )}
     </section>
   );
 }

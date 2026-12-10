@@ -1721,6 +1721,15 @@ body,button,input,select,textarea{font-family:'Manrope','Segoe UI',Arial,sans-se
   font-size: 14px;
 }
 
+.cl-visit-map {
+  display: block;
+  width: 100%;
+  height: clamp(280px, 55vw, 450px);
+  margin-top: 16px;
+  border: 1px solid var(--edge);
+  border-radius: 18px;
+}
+
 .cl-visit-location > svg,
 .cl-visit-directions > svg {
   width: 18px;
