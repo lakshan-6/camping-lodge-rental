@@ -5,10 +5,17 @@ import styles from './how-it-works.module.css';
 
 export function HowItWorks({cartIcon}: {cartIcon: ReactNode}) {
   const steps = [
-    {title: 'Choose your gear', detail: 'Pick your rental dates and browse available gear or packages.', icon: <GearIcon category="Tents" />},
+    {
+      title: 'Select your date',
+      detail: 'Choose your pickup and return dates to check availability.',
+      icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="3" y="5" width="18" height="16" rx="2" />
+        <path d="M8 3v4m8-4v4M3 10h18m-12 5 2 2 4-4" />
+      </svg>,
+    },
+    {title: 'Choose your gear', detail: 'Browse available camping gear and packages for your trip.', icon: <GearIcon category="Tents" />},
     {title: 'Add to your cart', detail: 'Choose quantities and review your rental total before checkout.', icon: cartIcon},
     {title: 'Book via WhatsApp', detail: 'Send the booking request from checkout so we can confirm your rental.', icon: <BrandIcon name="whatsapp" />},
-    {title: 'Pick up or get delivery', detail: 'Arrange collection in Kandy or ask about delivery when you book.', icon: <BrandIcon name="pin" />},
   ];
 
   return <section id="how-it-works" className={`section ${styles.section}`} aria-labelledby="how-it-works-heading">
