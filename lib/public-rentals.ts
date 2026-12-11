@@ -25,3 +25,11 @@ export const activeItem = cache(async (id: string) => {
   if (error) throw error;
   return data;
 });
+
+export const activePackages = cache(async () => {
+  if (preview()) return seed.packages.filter(bundle => bundle.active);
+  const { data, error } = await db().from('packages')
+    .select('id,name,description,price,items,image,featured').eq('active', true);
+  if (error) throw error;
+  return data;
+});

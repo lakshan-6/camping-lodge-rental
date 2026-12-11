@@ -3,7 +3,7 @@ import { cache } from 'react';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { settings } from '../../lib/server';
 import defaults from '../../lib/defaults.json';
-import { activeCatalogue, activeItem } from '../../lib/public-rentals';
+import { activeCatalogue, activeItem, activePackages } from '../../lib/public-rentals';
 import { rentalId, rentalPath } from '../../lib/rental-url';
 import { publicPages, siteOrigin } from '../../lib/seo';
 import Site from './site';
@@ -48,7 +48,19 @@ export default async function Page({ params }: Props) {
   const { slug = [] } = await params;
   if (slug.length > 1) {
     const item = await resolveItem(slug);
+    const breadcrumbs = {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Camping Lodge', item: siteOrigin + '/' },
+        { '@type': 'ListItem', position: 2, name: 'Rent gear', item: siteOrigin + '/rent' },
+        { '@type': 'ListItem', position: 3, name: item.name, item: siteOrigin + rentalPath(item) },
+      ],
+    };
     return <main className="wrap section stack">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{
+        __html: JSON.stringify(breadcrumbs).replace(/</g, '\\u003c'),
+      }} />
       <nav aria-label="Breadcrumb"><a href="/">Camping Lodge</a> / <a href="/rent">Rent gear</a></nav>
       <h1>{item.name}</h1>
       {item.images?.[0] && <img src={item.images[0]} alt={item.name} style={{ maxWidth: 'min(100%, 42rem)', height: 'auto' }} />}
@@ -61,7 +73,10 @@ export default async function Page({ params }: Props) {
   const path = slug[0] || '';
   if (!Object.hasOwn(publicPages, path) && !privatePages.has(path)) notFound();
   if (path === 'guide' && !(await siteSettings()).guide) notFound();
-  const catalog = path === 'rent' ? await activeCatalogue().catch(() => []) : [];
+  const [catalog, packages] = await Promise.all([
+    path === 'rent' || path === 'packages' ? activeCatalogue().catch(() => []) : [],
+    path === 'packages' ? activePackages().catch(() => []) : [],
+  ]);
   const site = path === '' ? await siteSettings() : null;
   const business = site && {
     '@context': 'https://schema.org',
@@ -71,11 +86,14 @@ export default async function Page({ params }: Props) {
     url: siteOrigin,
     telephone: site.phone,
     address: site.address,
+    hasMap: site.map_url || site.map || undefined,
+    sameAs: [site.instagram, site.tiktok, site.facebook]
+      .filter((url): url is string => typeof url === 'string' && /^https:\/\//i.test(url) && !url.includes('facebook.com/share/')),
     logo: new URL(site.logo || defaults.logo, siteOrigin).href,
   };
   return <>
     {business && <script type="application/ld+json"
       dangerouslySetInnerHTML={{ __html: JSON.stringify(business).replace(/</g, '\\u003c') }} />}
-    <Site path={path} initialCatalog={catalog} />
+    <Site path={path} initialCatalog={catalog} initialPackages={packages} />
   </>;
 }
