@@ -78,6 +78,10 @@ export default async function Page({ params }: Props) {
     path === 'packages' ? activePackages().catch(() => []) : [],
   ]);
   const site = path === '' ? await siteSettings() : null;
+  const streetAddress = site?.address?.trim()
+    .replace(/(?:^|,\s*)Sri Lanka$/i, '')
+    .replace(/(?:^|,\s*)Kandy$/i, '')
+    .trim();
   const business = site && {
     '@context': 'https://schema.org',
     '@type': 'LocalBusiness',
@@ -85,7 +89,12 @@ export default async function Page({ params }: Props) {
     name: site.name,
     url: siteOrigin,
     telephone: site.phone,
-    address: site.address,
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: streetAddress || undefined,
+      addressLocality: 'Kandy',
+      addressCountry: 'LK',
+    },
     hasMap: site.map_url || site.map || undefined,
     sameAs: [site.instagram, site.tiktok, site.facebook]
       .filter((url): url is string => typeof url === 'string' && /^https:\/\//i.test(url) && !url.includes('facebook.com/share/')),
