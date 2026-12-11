@@ -32,7 +32,9 @@ export function db(): SupabaseClient {
 export const settings = cache(async function settings() {
   const { data, error } = await db().from('settings').select('data').eq('id', 1).single();
   if (error) throw new Error(`Settings database error (${error.code}): ${error.message}`);
-  return { ...defaults, ...(data?.data ?? {}) };
+  const configured = { ...defaults, ...(data?.data ?? {}) };
+  const address = configured.address?.trim();
+  return { ...configured, address: !address || /^Kandy,\s*Sri Lanka$/i.test(address) ? defaults.address : address };
 });
 
 export async function identity(req: Request): Promise<User | null> {

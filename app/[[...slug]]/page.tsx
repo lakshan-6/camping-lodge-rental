@@ -13,6 +13,10 @@ type Props = { params: Promise<{ slug?: string[] }> };
 const privatePages = new Set(['login', 'cart', 'checkout', 'account', 'admin']);
 const siteSettings = cache(() => settings().catch(() => defaults));
 
+function shareImage(...candidates: (string | undefined)[]) {
+  return candidates.find(value => value && /^(?:\/(?![\/\\])|https?:\/\/)/i.test(value)) || '/hero/camp-1.webp';
+}
+
 async function resolveItem(slug: string[]) {
   const id = slug.length === 2 && slug[0] === 'rent' && rentalId(slug[1]);
   if (!id) notFound();
@@ -40,7 +44,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title, description, alternates: { canonical: url },
     robots: path === 'buy' && !site.buy_live ? { index: false } : undefined,
-    openGraph: { title, description, url, images: [item?.images?.[0] || site.hero] },
+    openGraph: { title, description, url, images: [shareImage(item?.images?.[0], site.hero === defaults.hero ? undefined : site.hero)] },
   };
 }
 
@@ -78,10 +82,10 @@ export default async function Page({ params }: Props) {
     path === 'packages' ? activePackages().catch(() => []) : [],
   ]);
   const site = path === '' ? await siteSettings() : null;
-  const streetAddress = site?.address?.trim()
-    .replace(/(?:^|,\s*)Sri Lanka$/i, '')
-    .replace(/(?:^|,\s*)Kandy$/i, '')
-    .trim();
+  const pickupAddress = site?.address?.trim().replace(/(?:^|,\s*)Sri Lanka$/i, '').trim() || '';
+  const locality = /(?:^|,\s*)Kandy(?:\s+(\d{5}))?$/i;
+  const postalCode = pickupAddress.match(locality)?.[1];
+  const streetAddress = pickupAddress.replace(locality, '').trim();
   const business = site && {
     '@context': 'https://schema.org',
     '@type': 'LocalBusiness',
@@ -89,10 +93,12 @@ export default async function Page({ params }: Props) {
     name: site.name,
     url: siteOrigin,
     telephone: site.phone,
+    image: new URL(shareImage(site.hero === defaults.hero ? undefined : site.hero), siteOrigin).href,
     address: {
       '@type': 'PostalAddress',
       streetAddress: streetAddress || undefined,
       addressLocality: 'Kandy',
+      postalCode,
       addressCountry: 'LK',
     },
     hasMap: site.map_url || site.map || undefined,

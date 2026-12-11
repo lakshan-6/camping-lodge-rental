@@ -54,7 +54,7 @@ export function VisitSection({
         {/* Camping photo */}
         <div className="cl-visit-image">
           <img
-            src="/hero/camp-2.jpg"
+            src="/hero/camp-2.webp"
             alt="Camping Lodge outdoor adventure"
             loading="lazy"
           />

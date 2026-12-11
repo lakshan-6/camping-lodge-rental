@@ -1,11 +1,11 @@
 'use client';
 import {useEffect,useState} from 'react';
 const slides = [
- {src:'/hero/camp-1.jpg',name:'Into the forest',alt:'Lantern-lit tent among misty green trees'},
- {src:'/hero/camp-2.jpg',name:'Above the clouds',alt:'Camping tent overlooking forested hills at sunrise'},
- {src:'/hero/camp-3.jpg',name:'Under the stars',alt:'Warm tent and campfire in a woodland at dusk'},
+ {src:'/hero/camp-1.webp',name:'Into the forest',alt:'Lantern-lit tent among misty green trees'},
+ {src:'/hero/camp-2.webp',name:'Above the clouds',alt:'Camping tent overlooking forested hills at sunrise'},
+ {src:'/hero/camp-3.webp',name:'Under the stars',alt:'Warm tent and campfire in a woodland at dusk'},
  {
-    src: '/hero/camp-4.jpg',
+    src: '/hero/camp-4.webp',
     name: 'Beyond the ordinary',
     alt: 'Premium camping experience surrounded by nature'
   }
@@ -21,7 +21,12 @@ const images = slides;
  useEffect(()=>{if(paused||reduced||hidden)return;const timer=window.setTimeout(()=>setIndex((active+1)%count),6500);return()=>window.clearTimeout(timer)},[active,count,paused,reduced,hidden]);
  const go=(i:number)=>setIndex((i+count)%count);
  return <div className="photo-stage" role="region" aria-label="Camping inspiration slideshow">
- <div className="photo-layers">{images.map((slide,i)=><div key={slide.src} className={'photo-slide'+(i===active?' is-current':'')} aria-hidden={i!==active}><img src={slide.src} alt={slide.alt} loading="eager" decoding="async" fetchPriority={i===0?'high':'low'}/></div>)}</div>
+ <div className="photo-layers">{images.map((slide,i)=><div key={slide.src} className={'photo-slide'+(i===active?' is-current':'')} aria-hidden={i!==active}>
+   <picture>
+     {i === 0 && <source media="(max-width: 640px)" srcSet="/hero/camp-1-mobile.webp" />}
+     <img src={slide.src} alt={slide.alt} loading={i === 0 || i === active ? 'eager' : 'lazy'} decoding="async" fetchPriority={i === 0 ? 'high' : i === active ? 'auto' : 'low'} />
+   </picture>
+ </div>)}</div>
  <div className="photo-shade"/>
  <div className="photo-caption"><span>CAMPING INSPIRATION</span><strong>{images[active].name}</strong></div>
  <div className="photo-controls" aria-label="Slideshow controls"><button type="button" onClick={()=>go(active-1)} aria-label="Previous image">‹</button><div className="photo-dots">{images.map((slide,i)=><button type="button" key={slide.src} aria-label={'Show '+slide.name} aria-pressed={i===active} onClick={()=>go(i)} className={i===active?'active':''}/>)}</div><button type="button" onClick={()=>go(active+1)} aria-label="Next image">›</button>{!reduced&&<button type="button" onClick={()=>setPaused(v=>!v)} aria-label={paused?'Play slideshow':'Pause slideshow'}>{paused?'▶':'Ⅱ'}</button>}</div>
