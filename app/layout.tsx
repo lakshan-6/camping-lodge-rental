@@ -2,17 +2,14 @@ import './globals.css';
 import type { Metadata } from 'next';
 import { settings } from '../lib/server';
 import defaults from '../lib/defaults.json';
+import { siteOrigin } from '../lib/seo';
 
 export async function generateMetadata(): Promise<Metadata> {
   const site = await settings().catch(() => defaults);
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim() || 'http://localhost:3000';
-
   return {
-    metadataBase: new URL(siteUrl),
-    title: `${site.name} | Camping Gear Rentals`,
-    description: site.seo,
+    metadataBase: new URL(siteOrigin),
+    title: site.name,
     icons: site.logo,
-    openGraph: { title: site.name, description: site.seo, images: [site.hero] },
   };
 }
 

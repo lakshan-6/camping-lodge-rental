@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
 import defaults from './defaults.json';
 
@@ -28,11 +29,11 @@ export function db(): SupabaseClient {
   return serverClient;
 }
 
-export async function settings() {
+export const settings = cache(async function settings() {
   const { data, error } = await db().from('settings').select('data').eq('id', 1).single();
   if (error) throw new Error(`Settings database error (${error.code}): ${error.message}`);
   return { ...defaults, ...(data?.data ?? {}) };
-}
+});
 
 export async function identity(req: Request): Promise<User | null> {
   const header = req.headers.get('authorization') ?? '';
