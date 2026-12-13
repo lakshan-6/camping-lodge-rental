@@ -53,11 +53,15 @@ export function VisitSection({
 
         {/* Camping photo */}
         <div className="cl-visit-image">
-          <img
-            src="/hero/camp-2.webp"
-            alt="Camping Lodge outdoor adventure"
-            loading="lazy"
-          />
+          <picture>
+            <source media="(max-width: 700px)" srcSet="/hero/location-mobile.webp" />
+            <img
+              src="/hero/camp-2.webp"
+              alt="Camping Lodge outdoor adventure"
+              loading="lazy"
+              decoding="async"
+            />
+          </picture>
           <div className="cl-visit-shade" />
 
           <div className="cl-visit-photo-text">
