@@ -45,7 +45,7 @@ export function InfoPages({page, s}: {page: string; s: any}) {
         {
           id: 'information-you-share',
           title: 'Information you share',
-          body: <>A rental request includes your name, phone number, rental dates, selected items and any notes you add. We ask for an address when you request delivery. The contact form collects your name, email, subject and message, plus a phone number if you provide one. Email sign-up asks for your email address and contact number. In your account, you can edit your contact details, save an address and view your order history and favorites.</>,
+          body: <>A rental request includes your name, phone number, national identity card (NIC) number, rental dates, selected items and any notes you add. You can also provide an email address for the booking. We ask for an address when you request delivery. The contact form collects your name, email, subject and message, plus a phone number if you provide one. Email sign-up asks for your email address and contact number. In your account, you can edit your contact details, save an address and view your order history and favorites.</>,
         },
         {
           id: 'how-we-use-it',
@@ -60,7 +60,7 @@ export function InfoPages({page, s}: {page: string; s: any}) {
         {
           id: 'third-party-services',
           title: 'Services we use',
-          body: <>Vercel hosts the website, and Supabase provides the database and sign-in service. If you send a checkout message through WhatsApp, the message includes the booking details shown to you. Google Maps loads the location map on the Contact page. If email notifications are enabled, contact form messages can also be forwarded to our business inbox.</>,
+          body: <>Provider.lk hosts the website, and Supabase provides the database and sign-in service. Your NIC number and optional email address are saved with your rental request in Supabase. When you choose Order via WhatsApp, the booking message includes your name, phone number, NIC number and any email address you entered, along with a booking summary. Google Maps loads the location map on the Contact page. If email notifications are enabled, contact form messages can also be forwarded to our business inbox.</>,
         },
         {
           id: 'privacy-requests',

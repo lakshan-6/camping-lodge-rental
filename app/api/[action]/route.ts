@@ -121,7 +121,7 @@ export async function GET(req: Request, { params }: Context) {
       const userRole = await role(user);
       const [profile, orders, favorites] = await Promise.all([
         client.from('profiles').select('*').eq('id', user.id).maybeSingle(),
-        client.from('orders').select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
+        client.from('orders').select('id,number,user_id,name,phone,pickup,return_date,delivery,address,notes,lines,total,status,created_at,hold_until').eq('user_id', user.id).order('created_at', { ascending: false }),
         client.from('favorites').select('item_id').eq('user_id', user.id),
       ]);
       let savedProfile = checked(profile);
@@ -214,7 +214,12 @@ export async function POST(req: Request, { params }: Context) {
 
     if (action === 'checkout') {
       const values = z.object({
-        name: textField, phone: phoneField, pickup: dateField, return_date: dateField,
+        name: textField,
+        phone: z.string().trim().max(20).refine(value => normalizeContactPhone(value) !== null, 'Enter a valid phone number.'),
+        nic: z.string({ required_error: 'Enter your NIC number.' }).trim().toUpperCase()
+          .regex(/^(?:[0-9]{9}[VX]|[0-9]{12})$/, 'Enter a valid Sri Lankan NIC number.'),
+        email: z.string().trim().pipe(z.string().max(254).email('Enter a valid email address.').or(z.literal(''))).optional(),
+        pickup: dateField, return_date: dateField,
         delivery: z.boolean(), address: z.string().max(1000), notes: z.string().max(2000),
         cart: z.array(z.object({
           id: z.string().uuid(), kind: z.enum(['item', 'package']), quantity: z.number().int().min(1).max(100),
@@ -257,12 +262,16 @@ const product = (cartItem.kind === 'item' ? items ?? [] : packages ?? [])
       const s = await settings();
       if (values.delivery) total += Number(s.delivery_charge || 0);
       if (s.deposit_enabled) total += Number(s.deposit || 0);
-      const { cart: _cart, ...details } = values;
+      const { cart: _cart, nic, email, ...details } = values;
       // Database RPC performs date-overlap and stock checks atomically.
-      const order = checked(await client.rpc('book', { p: { ...details, user_id: user?.id ?? null, lines, total } }));
+      const order = checked(await client.rpc('book', {
+        p: { ...details, user_id: user?.id ?? null, lines, total },
+        p_customer_details: { nic, email: email || null },
+      }));
       const message = [
         `Hello ${s.name}! I'd like to place a rental order.`,
         `Order: CL-${order.number}`, `Name: ${values.name}`, `Phone: ${values.phone}`,
+        `NIC: ${nic}`, ...(email ? [`Email: ${email}`] : []),
         `Pickup: ${values.pickup} | Return: ${values.return_date}`, 'Items:', ...labels,
         `Delivery: Rs.${values.delivery ? s.delivery_charge : 0}`,
         ...(s.deposit_enabled ? [`Non-refundable deposit: Rs.${s.deposit}`] : []),

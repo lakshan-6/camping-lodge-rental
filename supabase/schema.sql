@@ -7,7 +7,7 @@ create table public.packages(id uuid primary key default gen_random_uuid(), name
 create table public.guides(id uuid primary key default gen_random_uuid(), title text not null, category text not null, content text not null, image text default '', active boolean default true);
 create table public.profiles(id uuid primary key references auth.users on delete cascade, name text default '', phone text default '', address text default '');
 create table public.favorites(user_id uuid references auth.users on delete cascade, item_id uuid references catalog on delete cascade, primary key(user_id,item_id));
-create table public.orders(id uuid primary key default gen_random_uuid(), number bigint generated always as identity unique, user_id uuid references auth.users on delete set null, name text not null, phone text not null, pickup date not null, return_date date not null check(return_date>pickup), delivery boolean default false, address text default '', notes text default '', lines jsonb not null, total numeric(12,2) not null, status text default 'Pending' check(status in ('Pending','Confirmed','Picked up','Returned','Cancelled')), created_at timestamptz default now());
+create table public.orders(id uuid primary key default gen_random_uuid(), number bigint generated always as identity unique, user_id uuid references auth.users on delete set null, name text not null, phone text not null, nic text check (nic ~ '^([0-9]{9}[VX]|[0-9]{12})$'), email text, pickup date not null, return_date date not null check(return_date>pickup), delivery boolean default false, address text default '', notes text default '', lines jsonb not null, total numeric(12,2) not null, status text default 'Pending' check(status in ('Pending','Confirmed','Picked up','Returned','Cancelled')), created_at timestamptz default now());
 create table public.messages(id uuid primary key default gen_random_uuid(), name text not null, phone text, email text not null, subject text not null, message text not null, read boolean default false, created_at timestamptz default now());
 create table public.subscribers(id uuid primary key default gen_random_uuid(), name text not null, contact text not null, created_at timestamptz default now());
 do $$ declare t text; begin foreach t in array array['settings','roles','catalog','categories','packages','guides','profiles','favorites','orders','messages','subscribers'] loop execute format('alter table public.%I enable row level security',t); end loop; end $$;
@@ -55,10 +55,22 @@ end $$;
 
 revoke execute on function public.rental_availability(date,date,uuid) from public,anon,authenticated;
 grant execute on function public.rental_availability(date,date,uuid) to service_role;
-create or replace function public.book(p jsonb) returns orders language plpgsql set search_path=public as $$ declare result orders; begin
-perform check_stock(p->'lines',(p->>'pickup')::date,(p->>'return_date')::date);
-insert into orders(user_id,name,phone,pickup,return_date,delivery,address,notes,lines,total) values ((p->>'user_id')::uuid,p->>'name',p->>'phone',(p->>'pickup')::date,(p->>'return_date')::date,(p->>'delivery')::boolean,p->>'address',p->>'notes',p->'lines',(p->>'total')::numeric) returning * into result; return result; end $$;
+create or replace function public.book(p jsonb, p_customer_details jsonb default null)
+returns orders language plpgsql set search_path=public as $$
+declare result orders;
+begin
+  if p_customer_details is not null and nullif(p_customer_details->>'nic', '') is null then
+    raise exception 'NIC is required for checkout';
+  end if;
+  perform check_stock(p->'lines', (p->>'pickup')::date, (p->>'return_date')::date);
+  insert into orders(user_id, name, phone, nic, email, pickup, return_date, delivery, address, notes, lines, total)
+  values ((p->>'user_id')::uuid, p->>'name', p->>'phone', p_customer_details->>'nic',
+    nullif(p_customer_details->>'email', ''), (p->>'pickup')::date, (p->>'return_date')::date,
+    (p->>'delivery')::boolean, p->>'address', p->>'notes', p->'lines', (p->>'total')::numeric)
+  returning * into result;
+  return result;
+end $$;
 create or replace function public.change_status(p_id uuid,p_status text) returns void language plpgsql set search_path=public as $$ declare o orders; begin perform pg_advisory_xact_lock(731921); select * into strict o from orders where id=p_id; if p_status in ('Pending','Confirmed','Picked up') then perform check_stock(o.lines,o.pickup,o.return_date,o.id); end if; update orders set status=p_status where id=p_id; end $$;
-revoke execute on function public.check_stock(jsonb,date,date,uuid),public.book(jsonb),public.change_status(uuid,text) from public,anon,authenticated;
-grant execute on function public.check_stock(jsonb,date,date,uuid),public.book(jsonb),public.change_status(uuid,text) to service_role;
+revoke execute on function public.check_stock(jsonb,date,date,uuid),public.book(jsonb,jsonb),public.change_status(uuid,text) from public,anon,authenticated;
+grant execute on function public.check_stock(jsonb,date,date,uuid),public.book(jsonb,jsonb),public.change_status(uuid,text) to service_role;
 insert into storage.buckets(id,name,public) values('gear','gear',true) on conflict do nothing;
