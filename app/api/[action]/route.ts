@@ -33,17 +33,26 @@ function checked<T extends { data: any; error: any }>(result: T): T['data'] {
   return result.data;
 }
 
+async function checkoutCustomerDetailsReady(client: ReturnType<typeof db>) {
+  const result = await client.from('orders').select('nic,email').limit(0);
+  // The checkout database migration adds both columns and the new RPC signature atomically.
+  if (result.error?.code === '42703') return false;
+  checked(result);
+  return true;
+}
+
 const readPublicCatalogue = unstable_cache(async () => {
   const client = db();
-  const [site, entries] = await Promise.all([
+  const [site, entries, checkoutCustomerDetails] = await Promise.all([
     settings(),
     Promise.all(publicCatalogueTables.map(async table => {
       const query = client.from(table).select('*');
       const result = table === 'categories' ? await query : await query.eq('active', true);
       return [table, checked(result)] as const;
     })),
+    checkoutCustomerDetailsReady(client).catch(() => null),
   ]);
-  return { settings: site, ...Object.fromEntries(entries), demo: false };
+  return { settings: site, ...Object.fromEntries(entries), demo: false, checkoutCustomerDetails };
 }, [publicCatalogueTag], { revalidate: 60, tags: [publicCatalogueTag] });
 
 // This function only reads roles. It never trusts a role sent from the browser.
@@ -213,12 +222,19 @@ export async function POST(req: Request, { params }: Context) {
     }
 
     if (action === 'checkout') {
-      const values = z.object({
-        name: textField,
-        phone: z.string().trim().max(20).refine(value => normalizeContactPhone(value) !== null, 'Enter a valid phone number.'),
+      const customerDetailsReady = await checkoutCustomerDetailsReady(client);
+      if (customerDetailsReady !== (body.nic !== undefined)) {
+        revalidateTag(publicCatalogueTag);
+        return fail('Checkout details changed. Review the customer details and try again.', 409);
+      }
+      const customerDetails = customerDetailsReady ? z.object({
         nic: z.string({ required_error: 'Enter your NIC number.' }).trim().toUpperCase()
           .regex(/^(?:[0-9]{9}[VX]|[0-9]{12})$/, 'Enter a valid Sri Lankan NIC number.'),
         email: z.string().trim().pipe(z.string().max(254).email('Enter a valid email address.').or(z.literal(''))).optional(),
+      }).parse(body) : null;
+      const values = z.object({
+        name: textField,
+        phone: z.string().trim().max(20).refine(value => normalizeContactPhone(value) !== null, 'Enter a valid phone number.'),
         pickup: dateField, return_date: dateField,
         delivery: z.boolean(), address: z.string().max(1000), notes: z.string().max(2000),
         cart: z.array(z.object({
@@ -262,16 +278,17 @@ const product = (cartItem.kind === 'item' ? items ?? [] : packages ?? [])
       const s = await settings();
       if (values.delivery) total += Number(s.delivery_charge || 0);
       if (s.deposit_enabled) total += Number(s.deposit || 0);
-      const { cart: _cart, nic, email, ...details } = values;
+      const { cart: _cart, ...details } = values;
       // Database RPC performs date-overlap and stock checks atomically.
       const order = checked(await client.rpc('book', {
         p: { ...details, user_id: user?.id ?? null, lines, total },
-        p_customer_details: { nic, email: email || null },
+        ...(customerDetails && { p_customer_details: { nic: customerDetails.nic, email: customerDetails.email || null } }),
       }));
       const message = [
         `Hello ${s.name}! I'd like to place a rental order.`,
         `Order: CL-${order.number}`, `Name: ${values.name}`, `Phone: ${values.phone}`,
-        `NIC: ${nic}`, ...(email ? [`Email: ${email}`] : []),
+        ...(customerDetails ? [`NIC: ${customerDetails.nic}`] : []),
+        ...(customerDetails?.email ? [`Email: ${customerDetails.email}`] : []),
         `Pickup: ${values.pickup} | Return: ${values.return_date}`, 'Items:', ...labels,
         `Delivery: Rs.${values.delivery ? s.delivery_charge : 0}`,
         ...(s.deposit_enabled ? [`Non-refundable deposit: Rs.${s.deposit}`] : []),
