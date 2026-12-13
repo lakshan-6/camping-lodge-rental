@@ -18,10 +18,11 @@ type ReviewFeed = {
   googleMapsUri?: string;
 };
 
-export default function GoogleReviews({feed, mapUrl}: {feed?: ReviewFeed; mapUrl?: string}) {
+export default function GoogleReviews({feed, mapUrl, pageHeading = false}: {feed?: ReviewFeed; mapUrl?: string; pageHeading?: boolean}) {
   const widget = useRef<HTMLDivElement>(null);
   const [widgetUnavailable, setWidgetUnavailable] = useState(false);
   const reviews = feed?.reviews ?? [];
+  const Heading = pageHeading ? 'h1' : 'h2';
 
   useEffect(() => {
     const target = widget.current;
@@ -47,7 +48,7 @@ export default function GoogleReviews({feed, mapUrl}: {feed?: ReviewFeed; mapUrl
       className={styles.section}
     >
       <header className={styles.header}>
-        <h2 id="google-reviews-heading">What our adventurers say</h2>
+        <Heading id="google-reviews-heading">{pageHeading ? 'Camping Lodge customer reviews' : 'What our adventurers say'}</Heading>
         <a className={styles.link} href={feed?.googleMapsUri || mapUrl || defaults.map} target="_blank" rel="noopener noreferrer">
           Read reviews on Google Maps <BrandIcon name="arrow" />
         </a>

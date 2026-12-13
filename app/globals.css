@@ -2598,7 +2598,7 @@ body,button,input,select,textarea{font-family:var(--font-manrope),'Segoe UI',Ari
 }
 
 .package-contents-heading,
-.guide-article h4 {
+.guide-article h3 {
   font-weight: 700;
 }
 
