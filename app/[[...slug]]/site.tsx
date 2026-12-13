@@ -8,7 +8,8 @@ import { requirements, availableUnits, reorderLines } from '../../lib/rental-sto
 import { getCampingGuide } from '../../lib/camping-guides';
 import { GearImage } from '../../components/GearImage';
 import {InfoPages} from '../../components/InfoPages';import {AdventureVisual,GearIcon} from '../../components/AdventureVisual';
-import { ProductGallery, GearSkeleton } from '../../components/RentalDisplay';
+import { RentalCheckout } from '../../components/RentalCheckout';
+import { ProductGallery, GearSkeleton, GearCover } from '../../components/RentalDisplay';
 import { rentalPath } from '../../lib/rental-url';
 import authStyles from './auth-panel.module.css';
 import { normalizeContactPhone } from '../../lib/contact-phone';
@@ -266,7 +267,7 @@ for (const item of data.catalog) {
   if (key && !categories.has(key)) categories.set(key, item.category.trim());
 }
 const cartPage = page === 'cart' || page === 'checkout';
-const get=(c:any)=>(c.kind==='item'?data.catalog:data.packages).find((p:any)=>p.id===c.id);const total=cart.reduce((n,c)=>n+Number(get(c)?.price||0)*c.quantity*days,0);const payable=total+(details.delivery?Number(s.delivery_charge):0)+(s.deposit_enabled?Number(s.deposit):0);
+const get=(c:any)=>(c.kind==='item'?data.catalog:data.packages).find((p:any)=>p.id===c.id);const total=cart.reduce((n,c)=>n+Number(get(c)?.price||0)*c.quantity*days,0);const payable=total+(details.delivery?Number(s.delivery_charge || 0):0)+(s.deposit_enabled?Number(s.deposit):0);
 const [availability, setAvailability] = useState<{key:string, stock:Record<string,number>} | null>(null);
 const [refreshStock, reloadStock] = useState(0);
 const [stockError, setStockError] = useState('');
@@ -589,12 +590,14 @@ function cards(
               }`}
             >
               <div className="gear-card-media">
+                <GearCover images={p.images || []} name={p.name}>
                 {kind === "item" && <a className="gear-photo-link" href={rentalPath(p)} aria-label={"View " + p.name} />}
                 <Photo
                   src={p.images?.[0] || p.image}
                   name={p.name}
                   category={p.category}
                 />
+                </GearCover>
                 {kind === 'item' && user && (
                   <button
                     type="button"
@@ -674,6 +677,36 @@ async function startGoogleSignIn() {
     }
     location.assign(data.url);
   });
+}
+function checkout() {
+  if (confirmation) return <div className="paper stack" role="status"><h2>Order CL-{confirmation.number} saved</h2><p>Pending confirmation · {money(confirmation.total)}</p><p>Send your order on WhatsApp to request confirmation. {confirmation.hold_until && 'Gear is held until '+new Date(confirmation.hold_until).toLocaleTimeString('en-LK',{timeZone:'Asia/Colombo'})+' (Sri Lanka time).'}</p>{link(confirmation.url,'Open WhatsApp','btn gold')}</div>;
+  if (!loaded || data.loading) return <GearSkeleton/>;
+  if (data.unavailable) return null;
+  if (!cart.length) return <main className="shop-empty">
+    <h1>Your cart is empty</h1><a href="/rent" className="btn gold">Browse rental gear →</a>
+  </main>;
+  const blocked = cartFits ? '' : !datesReady?'Choose or confirm valid rental dates to continue.':stock?(cart.some(c=>!get(c))?'Remove items that are no longer listed.':'Some quantities exceed available stock. Reduce quantities or change dates.'):data.demo?'Booking is unavailable in preview mode.':data.unavailable?'Retry the catalogue to check availability.':stockError?'Retry the stock check to continue.':'Waiting for availability.';
+  return <RentalCheckout
+    customer={details} update={set} busy={busy} submit={submitBooking} blocked={blocked} error={notice}
+    extended={data.checkoutCustomerDetails === true} money={money}
+    pickup={pickup} end={ret} dates={dates(true)} days={days}
+    total={total} payable={payable} deliveryFee={Number(s.delivery_charge || 0)}
+    deposit={s.deposit_enabled ? Number(s.deposit) : 0}
+    address={s.address || defaults.address} map={s.map_url || s.map || defaults.map}
+    lines={cart.map(line=>{
+      const item=get(line);
+      return {
+        key:line.kind+':'+line.id, name:item?.name || 'Unavailable item', missing:!item,
+        image:item?.images?.[0] || item?.image, price:Number(item?.price || 0),
+        quantity:line.quantity,
+        limit:stock && item ? limit(line.id,line.kind,cart.filter(other=>other!==line)) : null,
+        remove:()=>C(cart.filter(other=>other!==line)),
+        quantityInput:<CartQuantityInput quantity={line.quantity}
+          onQuantityChange={quantity=>C(previous=>previous.map(other=>
+            other.kind===line.kind && other.id===line.id ? {...other,quantity} : other))}/>
+      };
+    })}
+  />;
 }
 async function submitBooking() {
   if (!datesReady) {
@@ -896,13 +929,25 @@ function adminUI(){if(!user)return login();if(!admin)return <p>Admin access requ
   </div>
   <p className="muted">Removing a photo here only removes it from the gallery list when you save; it does not delete the stored file.</p>
 </div><button className="btn" disabled={busy}>Save settings</button></form>:<><div className="row"><input className="max-w-xs" placeholder="Search records" value={query} onChange={e=>Q(e.target.value)}/>{templates[section]&&<button className="btn" onClick={()=>E({...templates[section]})}>Add new</button>}{section==='Subscribers'&&<button className="btn" onClick={()=>{const csv=['name,contact,created_at',...rows.map((r:any)=>[r.name,r.contact,r.created_at].map(v=>'"'+String(v).replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"').join(','))].join('\n');const u=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));const a=document.createElement('a');a.href=u;a.download='subscribers.csv';a.click();URL.revokeObjectURL(u)}}>Export CSV</button>}</div>{edit&&<form className="paper fields" onSubmit={event=>{event.preventDefault();saveAdminEdit()}}>{Object.keys(templates[section]||{}).filter(key=>section!=='Packages'||key!=='price').map(k=><Field key={k} name={k} value={Array.isArray(edit[k])?JSON.stringify(edit[k]):edit[k]} type={typeof edit[k]==='boolean'?'checkbox':typeof edit[k]==='number'?'number':['description','content','specs','items','images'].includes(k)?'textarea':'text'} onChange={v=>E({...edit,[k]:v})}/>)}{section==='Inventory' && Array.isArray(edit.images) && edit.images.length>1 &&
-  <div><p>Choose a cover photo for the catalogue</p><div className="gallery-options">
-    {edit.images.map((src:string,i:number)=><button key={i} type="button" aria-label={'Use photo '+(i+1)+' as cover'} aria-pressed={i===0}
-      onClick={()=>E({...edit,images:[src,...edit.images.filter((_:string,n:number)=>n!==i)]})}>
-      <GearImage src={src} alt="" sizes="72px"/>
-    </button>)}
-  </div></div>}
-{['Inventory','Packages','Guides'].includes(section)&&<label>Upload images<input type="file" multiple={section==='Inventory'} accept="image/jpeg,image/png,image/webp" onChange={e=>run(async()=>{const urls=[];for(const file of Array.from(e.target.files||[])){const f=new FormData();f.append('file',file);urls.push((await api('upload',f)).url)}E({...edit,...(section==='Inventory'?{images:[...urls,...(Array.isArray(edit.images)?edit.images:JSON.parse(edit.images||'[]'))]}:{image:urls[0]})})})}/></label>}
+  <div className="cover-picker">
+    <p>Use a clean, square product photo first and a photo of the gear in use second. The second photo appears on hover.</p>
+    <div className="gallery-options">
+      {edit.images.map((src:string,i:number)=>{
+        function position(at:number) {
+          const photos = [...edit.images];
+          photos.splice(i,1);
+          photos.splice(at,0,src);
+          E({...edit,images:photos});
+        }
+        return <div key={i}>
+          <GearImage src={src} alt={'Photo '+(i+1)} sizes="128px"/>
+          <button type="button" aria-pressed={i===0} disabled={i===0} onClick={()=>position(0)}>{i===0?'✓ Cover':'Set cover'}</button>
+          {i>0 && <button type="button" aria-pressed={i===1} disabled={i===1} onClick={()=>position(1)}>{i===1?'✓ Hover':'Set hover'}</button>}
+        </div>;
+      })}
+    </div>
+  </div>}
+{['Inventory','Packages','Guides'].includes(section)&&<label>Upload images<input type="file" multiple={section==='Inventory'} accept="image/jpeg,image/png,image/webp" onChange={e=>run(async()=>{const urls=[];for(const file of Array.from(e.target.files||[])){const f=new FormData();f.append('file',file);urls.push((await api('upload',f)).url)}E({...edit,...(section==='Inventory'?{images:[...(Array.isArray(edit.images)?edit.images:JSON.parse(edit.images||'[]')),...urls]}:{image:urls[0]})})})}/></label>}
 {section === 'Packages' && <PackagePricingFields
   items={edit.items}
   catalog={admin.catalog}
@@ -985,31 +1030,7 @@ return <>
     </div>
   </div>
   <AdventureGallery images={Array.isArray(s.gallery_images) ? s.gallery_images : []} />
-</section>{contactInfo()}</div></>:<div className={page==='rent' ? 'wrap shop-page' : 'wrap stack'}>{page==='rent' ? product ? productPage() : cataloguePage() :page==='packages'?<><h1>Camping gear rental packages in Kandy</h1><p>Compare the gear included in each package and its daily rate in LKR. Choose your pickup and return dates to check availability.</p>{dates()}{cards(data.packages,'package')}</>:cartPage?<><h2>Your rental cart</h2>{confirmation?<div className="paper stack"><h3>Order CL-{confirmation.number} saved</h3><p>Pending confirmation · {money(confirmation.total)}</p><p>Send your order on WhatsApp to request confirmation. {confirmation.hold_until && 'Gear is held until '+new Date(confirmation.hold_until).toLocaleTimeString('en-LK',{timeZone:'Asia/Colombo'})+' (Sri Lanka time).'}</p>{link(confirmation.url,'Open WhatsApp','btn gold')}</div>:!loaded||data.loading?<GearSkeleton/>:data.unavailable?null:<>{dates()}{!cart.length?<p>Your cart is empty. <a href="/rent">Browse gear</a></p>:<><div className="paper scroll"><table><thead><tr><th>Item</th><th>Quantity</th><th>Daily price</th><th>Days</th><th>Total</th><th/></tr></thead><tbody>
-{cart.map(line => {
-  const product = get(line);
-  const available = stock && product ? limit(line.id, line.kind) : null;
-  const cartLimit = available === null ? null : limit(line.id, line.kind, cart.filter(other => other !== line));
-  return <tr key={line.kind + ':' + line.id}>
-    <td>{product?.name || 'Unavailable'}</td>
-    <td>
-      <CartQuantityInput
-        quantity={line.quantity}
-        onQuantityChange={quantity => C(previous => previous.map(item =>
-          item.id === line.id && item.kind === line.kind ? {...item, quantity} : item
-        ))}
-      />
-      {available !== null && <small className="block muted mt-1">Available stock: {available}</small>}
-      {cartLimit !== null && available !== null && cartLimit < available &&
-        <small className="block muted">Up to {cartLimit} with the other cart items</small>}
-    </td>
-    <td>{product ? money(product.price) : '-'}</td>
-    <td>{days}</td>
-    <td>{product ? money(product.price * line.quantity * days) : '-'}</td>
-    <td><button onClick={() => C(cart.filter(item => item !== line))}>Remove</button></td>
-  </tr>;
-})}
-</tbody></table></div><form className="paper fields" onSubmit={e=>{e.preventDefault();void submitBooking()}}>{!cartFits&&<p role="status">{!datesReady?'Choose or confirm valid rental dates to continue.':stock?(cart.some(c=>!get(c))?'Remove items that are no longer listed.':'Some quantities exceed available stock. Reduce quantities or change dates.'):data.demo?'Booking is unavailable in preview mode.':data.unavailable?'Retry the catalogue to check availability.':stockError?'Retry the stock check to continue.':'Waiting for availability.'}</p>}<h3>Customer details</h3>{formField('name','Name (required)')}{formField('phone','Phone number (required)','tel')}{data.checkoutCustomerDetails === true && <>{formField('nic','NIC number (required)')}{formField('email','Email (optional)','email',false)}<p className="muted">Your NIC and any email address you enter will be included in your WhatsApp booking message.</p></>}{formField('delivery','Delivery instead of pickup','checkbox',false)}{details.delivery&&formField('address','Delivery address')}{formField('notes','Notes','textarea',false)}<p>Rental subtotal: {money(total)}</p>{details.delivery&&<p>Delivery: {money(s.delivery_charge)}</p>}{s.deposit_enabled&&<p><a href="/refund#deposits-and-returns">Non-refundable deposit</a>: {money(s.deposit)}</p>}<h3>Total: {money(payable)}</h3><button className="btn gold" formNoValidate={!datesReady} disabled={busy || (datesReady && !cartFits)}>Order via WhatsApp</button></form></>}</>}</>:page==='buy'?<div className="paper stack"><p className="eyebrow">The next adventure</p><h1>{s.buy_live?'Shop gear':'Coming soon'}</h1><p>{s.buy_live?'Contact us to purchase listed gear.':'Own your adventure. Camping equipment sales are on the way.'}</p>{s.launch_date&&<p>Planned launch: {s.launch_date}</p>}{s.buy_live?data.catalog.filter((p:any)=>p.sale_price!=null).map((p:any)=><div className="row" key={p.id}>{p.name} · {money(p.sale_price)} {link(wa('I would like to buy '+p.name),'Enquire')}</div>):<form className="fields max-w-lg" onSubmit={e=>{e.preventDefault();run(async()=>{await api('subscribe',details);N('You are on the notification list.')})}}>{formField('name','Name')}{formField('contact','Phone or email')}<button className="btn" disabled={busy}>Notify me</button></form>}</div>:
+</section>{contactInfo()}</div></>:<div className={page==='rent' ? 'wrap shop-page' : 'wrap stack'}>{page==='rent' ? product ? productPage() : cataloguePage() :page==='packages'?<><h1>Camping gear rental packages in Kandy</h1><p>Compare the gear included in each package and its daily rate in LKR. Choose your pickup and return dates to check availability.</p>{dates()}{cards(data.packages,'package')}</>:cartPage?checkout():page==='buy'?<div className="paper stack"><p className="eyebrow">The next adventure</p><h1>{s.buy_live?'Shop gear':'Coming soon'}</h1><p>{s.buy_live?'Contact us to purchase listed gear.':'Own your adventure. Camping equipment sales are on the way.'}</p>{s.launch_date&&<p>Planned launch: {s.launch_date}</p>}{s.buy_live?data.catalog.filter((p:any)=>p.sale_price!=null).map((p:any)=><div className="row" key={p.id}>{p.name} · {money(p.sale_price)} {link(wa('I would like to buy '+p.name),'Enquire')}</div>):<form className="fields max-w-lg" onSubmit={e=>{e.preventDefault();run(async()=>{await api('subscribe',details);N('You are on the notification list.')})}}>{formField('name','Name')}{formField('contact','Phone or email')}<button className="btn" disabled={busy}>Notify me</button></form>}</div>:
 page === 'guide' ? (
   <>
     <h1>Camping guides</h1>
