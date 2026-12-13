@@ -1,4 +1,5 @@
 import './globals.css';
+import './rentals.css';
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 import { settings } from '../lib/server';

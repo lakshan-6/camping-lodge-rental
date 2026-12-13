@@ -1,0 +1,136 @@
+/* Shared storefront controls */
+.nav-chat { display:grid; place-items:center; width:38px; height:38px; color:#86dfac; border-radius:50%; background:#193e2f }
+.nav-chat svg { width:23px; height:23px }
+.hero .hero-copy h1 em { margin-inline-start:.08em }
+.hero .hero-copy p.max-w-md { color:#f5f5ed; text-shadow:0 1px 6px #06150d }
+.hero .photo-caption span { display:none }
+.hero .hero-copy > .row .btn { min-height:46px; padding-inline:22px }
+.shop-page { padding-block:clamp(20px,3vw,44px) 56px; min-width:0 }
+.shop-title,.gear-search,.filter-options,.category-strip,.gallery-options,.unit-picker { display:flex; align-items:center; gap:10px }
+.shop-title { justify-content:space-between; gap:6px 16px; flex-wrap:wrap; margin-bottom:20px }
+.shop-page h1 { font-size:clamp(1.7rem,3.3vw,3.1rem)!important; line-height:1.13; letter-spacing:-.04em; margin:0 }
+.shop-title a,.spec-sheet a,.filter-options button,.date-confirm { color:#f5c577; font-size:14px; font-weight:700 }
+.shop-tools { display:grid; grid-template-columns: 1.3fr 1fr; align-items:start; gap:20px }
+.shop-page .rental-date-fields { grid-template-columns:repeat(2,minmax(0,1fr)) auto; gap:6px 12px; align-items:center }
+.shop-page .rental-date-duration { align-self:end; margin-bottom:5px }
+.shop-page .rental-date-guidance:empty { display:none }
+.date-confirm { grid-column:1/-1; justify-self:start; min-height:30px; text-decoration:underline; text-underline-offset:4px }
+.gear-search { padding-top:25px }
+.gear-search input { min-width:0; flex:1 }
+.gear-search .shop-filter { border:1px solid #62766a; background:#22392d }
+.gear-search .shop-filter[aria-expanded=true] { color:#f5c577; border-color:currentColor }
+.shop-page :is(input:not([type=checkbox]),select),.gear-search .btn { min-height:46px; border-radius:12px; font-size:16px }
+.filter-options { flex-wrap:wrap; background:#192923; padding:14px; border-radius:14px; margin-top:12px; gap:16px }
+.filter-options select { width:min(100%,220px) }
+.filter-options label { display:flex; align-items:center; gap:8px }
+.filter-options input { width:18px; height:18px; accent-color:#eec172 }
+.category-strip,.gallery-options { overflow-x:auto; scrollbar-width:thin; scrollbar-color:#53685d transparent; padding:8px 4px 12px; margin:10px -4px; gap:8px }
+.category-strip button { flex:none; border-radius:30px; padding:9px 17px; min-height:42px; border:1px solid #ffffff29; font-size:14px; color:#dce6db; text-transform:capitalize }
+.category-strip button[aria-pressed=true] { background:#f3c57a; color:#19241c; font-weight:800 }
+.shop-empty { text-align:center; padding:48px 0 }
+.shop-empty h2,.spec-sheet h2 { font-size:1.25rem; margin-bottom:14px }
+.gear-card-media { position:relative; isolation:isolate }
+.gear-photo-link { position:absolute; inset:0; z-index:1; border-radius:inherit }
+.gear-photo-link:focus-visible { outline:3px solid #ffc368; outline-offset:-4px }
+.gear-card-media .gear-favorite { position:absolute; right:7px; top:7px; z-index:2 }
+.gear-grid .gear-card { border-radius:18px; border:1px solid #ffffff14; transition:border-color .2s,background .2s }
+.gear-grid .gear-card .gear-card-media .photo { object-fit:contain!important; transition:transform .35s }
+.gear-grid .gear-card .gear-card-meta { flex-wrap:wrap; gap:5px; align-items:center }
+.gear-card-meta .badge { text-transform:capitalize }
+.stock-note { font-size:12px; font-weight:600; color:#eac594 }
+.stock-note[data-ready=true] { color:#9adaad }
+.stock-note::before { content:""; display:inline-block; width:6px; height:6px; border-radius:100%; background:currentColor; margin-right:5px; vertical-align:middle }
+.rent-grid-mode .gear-grid .gear-card .gear-card-title { font-size:clamp(15px,1.4vw,20px)!important; letter-spacing:-.025em; line-height:1.32; overflow-wrap:anywhere }
+.gear-grid .gear-card .price small { font-size:12px!important }
+.gear-grid .gear-card .gear-card-actions a.gear-details-button { display:flex!important; justify-content:center }
+.gear-card-actions .btn:disabled,.product-add:disabled,.unit-picker button:disabled { opacity:.55; cursor:not-allowed }
+.storefront-header { position:sticky; top:0; z-index:30 }
+.storefront-header .nav.camping-nav { position:relative; top:auto }
+.cart-dock { background:#203c2e; border-bottom:1px solid #ffffff1c; color:#ffda95 }
+.cart-dock a { max-width:1320px; display:flex; margin:auto; align-items:center; gap:10px; padding:11px 4%; font-weight:700; font-size:14px }
+.cart-dock strong { margin-left:auto; white-space:nowrap }
+html:has(.cart-dock) { scroll-padding-top:135px }
+.gear-detail nav { color:#afc1b6; font-size:14px; margin-bottom:20px }
+.detail-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:start; gap:clamp(24px,5vw,80px) }
+.product-gallery { min-width:0 }
+.gallery-main { border-radius:20px; overflow:hidden; aspect-ratio:1; background:#1b3026 }
+.gallery-main img,.gallery-options img,.gallery-main .placeholder { display:block; width:100%; height:100%; object-fit:contain }
+.gallery-options button { width:72px; height:72px; flex:none; border-radius:12px; overflow:hidden; border:2px solid transparent }
+.gallery-options button[aria-pressed=true] { border-color:#f4c577 }
+.detail-info,.rental-panel { display:grid; min-width:0; gap:16px }
+.detail-info>p,.spec-sheet p { line-height:1.65; color:#c8d3cc }
+.detail-info .daily-rate { font-size:1.5rem; font-weight:800; color:#f6c67b }
+.daily-rate small,.rental-panel small { color:#bacabf; font-weight:500; font-size:14px }
+.rental-panel { background:#192b23; border-radius:18px; padding:clamp(14px,2vw,26px); border:1px solid #ffffff1a }
+.rental-panel strong { color:#f8ce87; font-size:1.3rem }
+.rental-panel .cart-quantity { width:128px }
+.unit-picker { border-radius:28px; background:#0f1f18 }
+.unit-picker button { width:42px; height:42px; font-size:21px }
+.product-add { gap:10px }
+.spec-sheet { border-top:1px solid var(--edge); padding-top:20px }
+.spec-sheet dl { display:grid; grid-template-columns:1fr auto; gap:8px; margin-bottom:12px }
+.spec-sheet dt { color:#b6c5ba }
+.spec-sheet a { display:inline-block; margin-top:14px }
+.related-gear { margin-top:48px }
+.related-gear h2 { margin-bottom:18px; font-size:clamp(24px,3vw,36px) }
+.gear-skeleton { display:grid; grid-template-columns:repeat(4,1fr); gap:16px }
+.gear-skeleton div { aspect-ratio:3/4; border-radius:16px; background:linear-gradient(105deg,#1a2922 30%,#2a4035 50%,#1a2922 70%); background-size:220% 100% }
+@media(max-width:980px) {
+  .shop-tools { grid-template-columns:1fr; gap:10px }
+  .gear-search { padding:0 }
+  .hero .photo-caption { display:none!important }
+  .shop-page .rental-date-fields { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .shop-page .rental-date-duration { grid-column:1; grid-row:2; align-self:center; margin:0; font-size:12px; padding:5px 10px }
+  .shop-page .date-confirm { grid-column:2; grid-row:2; justify-self:end }
+}
+@media(max-width:760px) {
+  .detail-layout { grid-template-columns:minmax(0,1fr) }
+  .gallery-main { max-height:44svh; margin:auto }
+  .gear-skeleton { grid-template-columns:repeat(2,1fr) }
+  .shop-title { margin-bottom:14px }
+  .shop-title a { font-size:13px }
+  .category-strip { margin-block:5px }
+  .gear-search .btn { padding:8px 15px; font-size:14px }
+  .cart-dock a { padding:10px 5%; font-size:13px; gap:6px }
+  .rent-grid-mode .gear-grid .gear-card .gear-card-actions .btn { font-size:12px!important; min-height:40px!important }
+  .rent-grid-mode .gear-card .gear-card-actions:has(.cart-quantity) { grid-template-columns:1fr!important }
+  .rent-grid-mode .gear-card .gear-card-actions .cart-quantity { width:100%; min-height:42px }
+  .rent-grid-mode .gear-card-meta .badge { display:none }
+  .stock-note { font-size:11px }
+  .nav.camping-nav .camping-nav-actions { gap:6px!important }
+  .nav-chat { width:32px; height:34px }
+}
+@media(max-width:700px) {
+  .hero .hero-copy > .row { bottom:88px!important; left:5%!important; right:5%!important; width:90%!important; gap:10px!important }
+  .hero .hero-copy > .row .btn { flex:1; padding:10px 4px!important; font-size:13px!important; white-space:nowrap }
+  .hero .photo-controls { bottom:24px!important; right:5%!important; left:5%!important; justify-content:center }
+  .hero .photo-controls > button { width:40px; height:40px }
+  .hero .photo-shade { background:linear-gradient(#08160fc9,#08160f77 45%,transparent 64%,#07140ec9 88%)!important }
+}
+@media(max-width:385px) {
+  .nav.camping-nav .brand { font-size:12px!important; gap:4px!important }
+  .nav.camping-nav .camping-nav-actions { gap:3px!important }
+  .hero .hero-copy > .row .btn { font-size:12px!important }
+}
+@media(max-width:350px) {
+  .nav.camping-nav .brand { font-size:0!important }
+  .rent-grid-mode .gear-grid .gear-card .gear-card-actions { grid-template-columns:1fr!important }
+}
+@media(hover:hover) {
+  .gear-grid .gear-card:hover,.category-strip button:hover { border-color:#e9bd7799 }
+  .gear-photo-link:hover + .photo { transform:scale(1.035) }
+  .shop-title a:hover,.gear-card-title a:hover,.gear-detail nav a:hover { color:#f5c577; text-decoration:underline }
+  .nav-chat:hover { background:#275940 }
+}
+@keyframes shop-enter { from { opacity:.45; transform:translateY(6px) } to {opacity:1; transform:none} }
+@keyframes cart-bump { 50% { transform:scale(1.16) } }
+@keyframes shimmer { to { background-position:-220% 0 } }
+@media(prefers-reduced-motion:no-preference) {
+  .shop-page,.cart-dock a,.gallery-main img,.cart-quantity { animation:shop-enter .24s ease-out }
+  .cart-count { display:inline-block; animation:cart-bump .32s ease-out }
+  .gear-skeleton div { animation:shimmer 1.6s linear infinite }
+  @supports (animation-timeline:view()) {
+    .related-gear,.spec-sheet { animation:shop-enter linear both; animation-timeline:view(); animation-range:entry 0% entry 25% }
+  }
+  @view-transition { navigation:auto }
+}
