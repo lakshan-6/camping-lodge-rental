@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { cache } from 'react';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { settings } from '../../lib/server';
+import { GearImage } from '../../components/GearImage';
 import defaults from '../../lib/defaults.json';
 import { activeCatalogue, activeItem, activePackages } from '../../lib/public-rentals';
 import { rentalId, rentalPath } from '../../lib/rental-url';
@@ -67,7 +68,7 @@ export default async function Page({ params }: Props) {
       }} />
       <nav aria-label="Breadcrumb"><a href="/">Camping Lodge</a> / <a href="/rent">Rent gear</a></nav>
       <h1>{item.name}</h1>
-      {item.images?.[0] && <img src={item.images[0]} alt={item.name} style={{ maxWidth: 'min(100%, 42rem)', height: 'auto' }} />}
+      {item.images?.[0] && <GearImage src={item.images[0]} alt={item.name} loading="eager" sizes="(max-width: 700px) 95vw, 672px" style={{ maxWidth: 'min(100%, 42rem)', height: 'auto' }} />}
       <p>Rental in Kandy, Sri Lanka · LKR {Number(item.price).toLocaleString('en-LK')} per day</p>
       {item.description && <p>{item.description}</p>}
       {item.specs && <section><h2>Specifications</h2><p style={{ whiteSpace: 'pre-line' }}>{item.specs}</p></section>}

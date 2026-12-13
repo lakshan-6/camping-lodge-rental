@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { revalidateTag, unstable_cache } from 'next/cache';
 import { ZodError, z } from 'zod';
 import nodemailer from 'nodemailer';
 import type { User } from '@supabase/supabase-js';
@@ -17,6 +18,8 @@ const adminTables = [
 const textField = z.string().trim().min(1).max(500);
 const phoneField = z.string().regex(/^[+\d ()-]{7,20}$/);
 const dateField = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const publicCatalogueTables = ['catalog', 'categories', 'packages', 'guides'] as const;
+const publicCatalogueTag = 'public-catalogue';
 
 function ok(data: unknown) { return NextResponse.json(data); }
 function fail(message: string, status = 400) {
@@ -29,6 +32,19 @@ function checked<T extends { data: any; error: any }>(result: T): T['data'] {
   }
   return result.data;
 }
+
+const readPublicCatalogue = unstable_cache(async () => {
+  const client = db();
+  const [site, entries] = await Promise.all([
+    settings(),
+    Promise.all(publicCatalogueTables.map(async table => {
+      const query = client.from(table).select('*');
+      const result = table === 'categories' ? await query : await query.eq('active', true);
+      return [table, checked(result)] as const;
+    })),
+  ]);
+  return { settings: site, ...Object.fromEntries(entries), demo: false };
+}, [publicCatalogueTag], { revalidate: 60, tags: [publicCatalogueTag] });
 
 // This function only reads roles. It never trusts a role sent from the browser.
 async function role(user: User | null): Promise<AdminRole | null> {
@@ -77,16 +93,7 @@ export async function GET(req: Request, { params }: Context) {
         if (process.env.NODE_ENV === 'production') return fail('Rental catalogue temporarily unavailable', 503);
         return ok({ ...seed, demo: true });
       }
-      const client = db();
-      const s = await settings();
-      const entries = await Promise.all(
-        (['catalog', 'categories', 'packages', 'guides'] as const).map(async table => {
-          const query = client.from(table).select('*');
-          const result = table === 'categories' ? await query : await query.eq('active', true);
-          return [table, checked(result)] as const;
-        }),
-      );
-      return ok({ settings: s, ...Object.fromEntries(entries), demo: false });
+      return ok(await readPublicCatalogue());
     }
 
     if (action === 'reviews') {
@@ -283,6 +290,7 @@ const product = (cartItem.kind === 'item' ? items ?? [] : packages ?? [])
     if (action === 'settings') {
       if (userRole !== 'Owner') return fail('Owner only', 403);
       checked(await client.from('settings').upsert({ id: 1, data: body }));
+      revalidateTag(publicCatalogueTag);
       return ok({ saved: true });
     }
     if (action === 'manage') {
@@ -309,6 +317,7 @@ const product = (cartItem.kind === 'item' ? items ?? [] : packages ?? [])
       } else {
         checked(await client.from(table).upsert({ ...body.data, ...(body.id ? { id: z.string().uuid().parse(body.id) } : {}) }));
       }
+      if (publicCatalogueTables.some(publicTable => publicTable === table)) revalidateTag(publicCatalogueTag);
       return ok({ saved: true });
     }
     return fail('Not found', 404);

@@ -84,7 +84,7 @@ body,button,input,select,textarea{font-family:'Manrope','Segoe UI',Arial,sans-se
 
   background-color: #0c1713;
 
-  background-image: linear-gradient(90deg, rgba(8, 18, 14, .96) 0%, rgba(8, 18, 14, .88) 45%, rgba(8, 18, 14, .76) 100%), linear-gradient(0deg, rgba(8, 18, 14, .94), transparent 75%), url('/hero/camp-3.webp');
+  background-image: linear-gradient(90deg, rgba(8, 18, 14, .96) 0%, rgba(8, 18, 14, .88) 45%, rgba(8, 18, 14, .76) 100%), linear-gradient(0deg, rgba(8, 18, 14, .94), transparent 75%), url('/hero/footer.webp');
 
   background-size: cover;
 
@@ -106,7 +106,7 @@ body,button,input,select,textarea{font-family:'Manrope','Segoe UI',Arial,sans-se
 
 @media (max-width: 700px) {
 
-  .premium-footer { background-image: linear-gradient(rgba(8,18,14,.85), rgba(8,18,14,.96)), url('/hero/camp-3.webp'); background-position: center, 70% center; }
+  .premium-footer { background-image: linear-gradient(rgba(8,18,14,.85), rgba(8,18,14,.96)), url('/hero/footer.webp'); background-position: center, 70% center; }
 
 }
 

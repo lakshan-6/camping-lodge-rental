@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { GearImage } from './GearImage';
 
 type AdventureGalleryProps = { images?: string[] };
 const TILE_COUNT = 6;
@@ -125,12 +126,12 @@ export function AdventureGallery({ images = [] }: AdventureGalleryProps) {
               className={`adventure-tile adventure-tile-${tile + 1}`}
               key={tile}
             >
-              <img
+              <GearImage
                 key={src}
                 className="adventure-tile-image"
                 src={src}
                 alt={`Camping Lodge adventure photo ${photoIndex + 1}`}
-                loading={tile < 2 ? 'eager' : 'lazy'}
+                sizes="(max-width: 700px) 50vw, (max-width: 1200px) 50vw, 600px"
               />
               <span className="adventure-tile-overlay" aria-hidden="true" />
             </div>
@@ -214,10 +215,11 @@ export function AdventureGallery({ images = [] }: AdventureGalleryProps) {
               <div className={`cl-gallery-four-grid cl-gallery-count-${visibleCount}`}>
                 {visiblePhotos.map(({ src, photoIndex }) => (
                   <div className="cl-gallery-four-tile" key={`${photoIndex}-${src}`}>
-                    <img
+                    <GearImage
                       src={src}
                       alt={`Camping Lodge adventure photo ${photoIndex + 1} of ${photos.length}`}
                       loading="eager"
+                      sizes="(max-width: 700px) 50vw, 600px"
                       draggable={false}
                     />
                   </div>
