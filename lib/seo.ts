@@ -1,4 +1,8 @@
-export const siteOrigin = (process.env.NEXT_PUBLIC_SITE_URL?.trim() || 'https://campinglodgelk.com').replace(/\/+$/, '');
+const configuredOrigin = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/+$/, '');
+// Keep older production environments pointing to the canonical HTTPS host.
+export const siteOrigin = !configuredOrigin || /^https?:\/\/(?:www\.)?campinglodgelk\.com$/i.test(configuredOrigin)
+  ? 'https://www.campinglodgelk.com'
+  : configuredOrigin;
 
 export const publicPages = {
   '': ['Camping Gear Rental in Kandy, Sri Lanka', 'Rent tents, camping equipment and ready-made packages from Camping Lodge in Kandy. Choose your dates and check availability for your trip.'],
