@@ -2163,30 +2163,14 @@ body,button,input,select,textarea{font-family:var(--font-manrope),'Segoe UI',Ari
 }
 
 
-/* Camping Lodge — Compact Mobile Hero */
-
+/* Let the hero grow with text while keeping the actions visible on short phones. */
 @media (max-width: 700px) {
-
-  .hero {
-    height: 620px !important;
-    min-height: 620px !important;
-    max-height: 620px !important;
-    overflow: hidden;
-  }
-
-  .hero .photo-stage,
-  .hero .photo-layers {
-    height: 100% !important;
-  }
-
+  .hero { height:auto !important; min-height:0 !important; max-height:none !important }
   .hero .hero-copy {
-    min-height: 0 !important;
-    height: 100% !important;
-  }
-
-  /* Keep buttons aligned with Field Notes */
-  .hero .hero-copy > .row {
-    bottom: 95px !important;
+    min-height:clamp(460px, calc(100svh - 76px), 620px) !important;
+    height:auto !important;
+    justify-content:flex-start;
+    padding-bottom:150px !important;
   }
 }
 

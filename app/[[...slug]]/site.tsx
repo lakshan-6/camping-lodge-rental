@@ -18,6 +18,57 @@ const authKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
 const authConfigured = authUrl && /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(authUrl) && authKey && !authKey.startsWith('YOUR_');
 const googleSignInEnabled = process.env.NEXT_PUBLIC_GOOGLE_SIGN_IN_ENABLED === 'true';
 
+function FloatingChat({href}: {href:string}) {
+  const link = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    const button = link.current;
+    if (!button || !('IntersectionObserver' in window)) return;
+    // Observe only the corner occupied by chat. No scroll handler or per-frame layout reads.
+    const controls = [
+      '.hero-copy .row a', '.photo-controls', '.gear-search', '.gear-card-actions',
+      '.product-add', '.cart-quantity', '.booking-summary', '.booking-line-actions',
+      '.date-confirm', '.customer-field', '.handover', 'input', 'textarea', 'select', 'form .btn',
+    ].join(',');
+    let observer: IntersectionObserver;
+    const covered = new Set<Element>();
+    const measure = () => {
+      observer?.disconnect();
+      covered.clear();
+      button.removeAttribute('data-covered');
+      const {top, left} = button.getBoundingClientRect();
+      observer = new IntersectionObserver((entries, source) => {
+        if (source !== observer) return;
+        for (const entry of entries) {
+          if (entry.isIntersecting && entry.target.isConnected) covered.add(entry.target);
+          else covered.delete(entry.target);
+        }
+        button.toggleAttribute('data-covered', covered.size > 0);
+      }, {rootMargin: `-${Math.max(0,top-6)}px 0px 0px -${Math.max(0,left-6)}px`});
+      document.querySelectorAll(controls).forEach(el => observer.observe(el));
+    };
+    measure();
+    const changes = new MutationObserver(records => {
+      for (const el of covered) if (!el.isConnected) covered.delete(el);
+      button.toggleAttribute('data-covered', covered.size > 0);
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          if (!(node instanceof Element)) continue;
+          if (node.matches(controls)) observer.observe(node);
+          node.querySelectorAll(controls).forEach(el => observer.observe(el));
+        }
+      }
+    });
+    changes.observe(document.body,{subtree:true,childList:true});
+    window.addEventListener('resize',measure);
+    return () => {
+      changes.disconnect();
+      observer.disconnect();
+      window.removeEventListener('resize',measure);
+    };
+  }, []);
+  return <a ref={link} className="wa wa-icon" href={href} target="_blank" rel="noopener noreferrer" aria-label="Chat with Camping Lodge on WhatsApp" title="Chat on WhatsApp"><BrandIcon name="whatsapp"/></a>;
+}
+
 function categoryKey(name: string) {
   const key = name.trim().toLowerCase();
   return key === 'cooking' ? 'cooking gear' : key;
@@ -1114,7 +1165,7 @@ page === 'guide' ? (
 )
 :['about','privacy','refund'].includes(page)?<InfoPages page={page} s={s}/>:page==='contact'?<div className="contact-page stack"><header className="contact-hero"><p className="eyebrow">KANDY · SRI LANKA / CONTACT</p><h1>Contact <em>us.</em></h1><p>Every adventure begins with a conversation. Ask about gear, availability or your next trip.</p><div className="row contact-tags"><span>✦ Rental enquiries</span><span>✦ Gear advice</span><span>✦ Pickup & delivery</span></div></header><div className="contact-layout"><form className="paper fields contact-form" onSubmit={e=>{e.preventDefault();run(async()=>{const x=await api('contact',details);N(x.emailed?'Message saved and emailed.':'Message saved. Email notification is unavailable.')})}}><p className="eyebrow">GET IN TOUCH</p><h2>Send us a <em>message.</em></h2>{formField('name','Name')}{formField('phone','Phone','tel',false)}{formField('email','Email','email')}{formField('subject','Subject')}{formField('message','Message','textarea')}<div className="hiddenfield" aria-hidden="true"><input tabIndex={-1} value={details.website} onChange={e=>set('website',e.target.value)} autoComplete="off"/></div><button className="btn gold" disabled={busy}>Send message</button>{link(wa(`${details.subject}\n${details.name}\n${details.phone}\n${details.message}`),'Send via WhatsApp','btn outline')}</form><aside className="stack"><a className="paper contact-whatsapp" href={wa('Hello Camping Lodge! I have a rental question.')}><span>WHATSAPP / DIRECT</span><h3>Let's plan your adventure ↗</h3><p>Ask about rental availability and packages.</p></a><div className="paper stack contact-card"><p className="eyebrow">BUSINESS CONTACT</p><h3>{s.name}</h3><ContactDetails s={s} wa={wa}/></div><div className="paper stack"><p className="eyebrow">FOLLOW THE JOURNEY</p><SocialBadges s={s}/></div><ContactLocationMap embed={s.map_embed}/></aside></div><VisitSection s={s} wa={wa}/></div>:page==='reviews'?<><GoogleReviews feed={reviews} mapUrl={s.map_url || s.map} pageHeading />{s.place_id && link('https://search.google.com/local/writereview?placeid='+encodeURIComponent(s.place_id),'Write a Google review')}</>:page==='admin'?adminUI():page==='account'||page==='login'?(!user||mode==='update'?login():<><div className="row space"><h2>My account</h2><button className="btn outline" onClick={()=>run(async()=>{await auth?.auth.signOut();location.href='/'})}>Sign out</button></div>{account?.role&&link('/admin','Admin dashboard')}<form className="paper fields" onSubmit={e=>{e.preventDefault();run(async()=>{await api('profile',details);N('Profile saved')})}}>{formField('name','Name')}{formField('phone','Phone','tel')}{formField('address','Saved address','textarea',false)}<button className="btn">Save profile</button></form><h3>Order history</h3>{account?.orders?.map((o:any)=><div className="paper row space" key={o.id}><span>CL-{o.number} · {o.status} · {money(o.total)}</span><button className="btn" onClick={()=>{try{const lines=reorderLines(o.lines,data.packages);localStorage.setItem('cl-cart',JSON.stringify(lines));location.href='/cart'}catch(e){N(e instanceof Error?e.message:'Could not rebuild your cart.')}}}>Reorder</button></div>)}<h3>Favorites</h3>{cards(data.catalog.filter((p:any)=>account?.favorites?.some((f:any)=>f.item_id===p.id)))}</>):null}</div>}
 <PremiumFooter s={s} wa={wa}/>
-<a className="wa wa-icon" href={wa('Hello Camping Lodge!')} target="_blank" rel="noopener noreferrer" aria-label="Chat with Camping Lodge on WhatsApp" title="Chat on WhatsApp"><BrandIcon name="whatsapp"/></a>
+<FloatingChat href={wa('Hello Camping Lodge!')}/>
 
 {detail && (
   <div className="fixed inset-0 z-50 bg-black/60 grid place-items-center p-4" onClick={() => DT(null)}>
