@@ -1,6 +1,4 @@
 /* Shared storefront controls */
-.nav-chat { display:grid; place-items:center; width:38px; height:38px; color:#86dfac; border-radius:50%; background:#193e2f }
-.nav-chat svg { width:23px; height:23px }
 .hero .hero-copy h1 em { margin-inline-start:.08em }
 .hero .hero-copy p.max-w-md { color:#f5f5ed; text-shadow:0 1px 6px #06150d }
 .hero .photo-caption span { display:none }
@@ -98,7 +96,6 @@ html:has(.cart-dock) { scroll-padding-top:135px }
   .rent-grid-mode .gear-card-meta .badge { display:none }
   .stock-note { font-size:11px }
   .nav.camping-nav .camping-nav-actions { gap:6px!important }
-  .nav-chat { width:32px; height:34px }
 }
 @media(max-width:700px) {
   .hero .hero-copy > .row { bottom:88px!important; left:5%!important; right:5%!important; width:90%!important; gap:10px!important }
@@ -120,7 +117,6 @@ html:has(.cart-dock) { scroll-padding-top:135px }
   .gear-grid .gear-card:hover,.category-strip button:hover { border-color:#e9bd7799 }
   .gear-photo-link:hover + .photo { transform:scale(1.035) }
   .shop-title a:hover,.gear-card-title a:hover,.gear-detail nav a:hover { color:#f5c577; text-decoration:underline }
-  .nav-chat:hover { background:#275940 }
 }
 @keyframes shop-enter { from { opacity:.45; transform:translateY(6px) } to {opacity:1; transform:none} }
 @keyframes cart-bump { 50% { transform:scale(1.16) } }
