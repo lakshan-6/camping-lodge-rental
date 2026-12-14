@@ -1089,11 +1089,11 @@ return <>
       <span className="cart-count" key={unitCount}>{unitCount}</span>
     </a>
     {user ? link('/account','My Account') : (
-      <a href="/account" className="btn nav-login">
+      <a href="/account" className="btn nav-login" aria-label="Login">
         <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
           <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M3 12h12m-5-5 5 5-5 5"/>
         </svg>
-        Login
+        <span>Login</span>
       </a>
     )}
     <button
