@@ -1088,7 +1088,14 @@ return <>
       <CartIcon size={22} />
       <span className="cart-count" key={unitCount}>{unitCount}</span>
     </a>
-    {link('/account',user?'My Account':'Login')}
+    {user ? link('/account','My Account') : (
+      <a href="/account" className="btn nav-login">
+        <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M3 12h12m-5-5 5 5-5 5"/>
+        </svg>
+        Login
+      </a>
+    )}
     <button
       type="button"
       className="camping-menu-toggle"

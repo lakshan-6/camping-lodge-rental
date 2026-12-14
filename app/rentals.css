@@ -1,4 +1,9 @@
 /* Shared storefront controls */
+.camping-nav-actions .btn.nav-login { display:inline-flex; align-items:center; gap:6px; white-space:nowrap }
+@media(max-width:760px) {
+  .camping-nav-actions .btn.nav-login { gap:4px }
+  .nav-login svg { width:15px; height:15px }
+}
 @media (prefers-reduced-motion:no-preference) {
   @keyframes storefront-enter { from { opacity:0; transform:translateY(15px) } }
   .hero .hero-copy,.info-page,.contact-hero,.gear-swipe-mode .gear-card,.package-list-mode .gear-card {
