@@ -1,4 +1,10 @@
 /* Shared storefront controls */
+@media (prefers-reduced-motion:no-preference) {
+  @keyframes storefront-enter { from { opacity:0; transform:translateY(15px) } }
+  .hero .hero-copy,.info-page,.contact-hero,.gear-swipe-mode .gear-card,.package-list-mode .gear-card {
+    animation:storefront-enter .35s ease-out;
+  }
+}
 .hero .hero-copy h1 em { margin-inline-start:.08em }
 .hero .hero-copy p.max-w-md { color:#f5f5ed; text-shadow:0 1px 6px #06150d }
 .hero .photo-caption span { display:none }

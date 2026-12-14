@@ -1,7 +1,6 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { motion } from 'framer-motion';
 import defaults from '../lib/defaults.json';
 
 type Section = {id: string; title: string; body: ReactNode};
@@ -98,7 +97,7 @@ export function InfoPages({page, s}: {page: string; s: any}) {
   };
   const {title, intro, sections} = content[page] || content.refund;
 
-  return <motion.div className="info-page stack" initial={{opacity: 0, y: 15}} animate={{opacity: 1, y: 0}}>
+  return <div className="info-page stack">
     <div className="info-hero">
       <p className="eyebrow">{name}</p>
       <h1>{title}</h1>
@@ -123,5 +122,5 @@ export function InfoPages({page, s}: {page: string; s: any}) {
         </section>
       </div>
     </div>
-  </motion.div>;
+  </div>;
 }

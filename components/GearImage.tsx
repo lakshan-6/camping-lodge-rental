@@ -3,7 +3,7 @@ import type { ComponentPropsWithoutRef } from 'react';
 
 const storageOrigin = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/+$/, '').toLowerCase();
 
-type GearImageProps = Pick<ComponentPropsWithoutRef<'img'>, 'className' | 'draggable' | 'loading' | 'style' | 'onLoad'> & {
+type GearImageProps = Pick<ComponentPropsWithoutRef<'img'>, 'className' | 'draggable' | 'loading' | 'fetchPriority' | 'style' | 'onLoad'> & {
   src: string;
   alt: string;
   sizes: string;
