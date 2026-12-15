@@ -438,10 +438,10 @@ const showCartBar = page === 'rent' || page === 'packages';
 const unitCount = cart.reduce((count, line) => count + line.quantity, 0);
 const accountName = [
   account?.profile?.id === user?.id ? account?.profile?.name : null,
+  user?.user_metadata?.given_name,
   user?.user_metadata?.full_name,
   user?.user_metadata?.name,
-  user?.user_metadata?.given_name,
-].find(value => typeof value === 'string' && value.trim())?.trim();
+].find(value => typeof value === 'string' && value.trim())?.trim().split(/\s+/, 1)[0];
 const accountLabel = user ? accountName || 'My Account' : 'Login';
 const cartFits = datesReady && !!stock && cart.every(c => get(c) && c.quantity <= limit(c.id,c.kind,cart.filter(other=>other!==c)));
 function cartQuantityControl(product: {id: string, name: string}, kind: string, full = false) {
