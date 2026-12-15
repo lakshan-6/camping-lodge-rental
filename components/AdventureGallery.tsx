@@ -12,6 +12,20 @@ export function AdventureGallery({ images = [] }: AdventureGalleryProps) {
   const photos = Array.from(new Set(photoUrls));
   const tileCount = Math.min(TILE_COUNT, photos.length);
 
+  const gallery = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const target = gallery.current;
+    if (!target) return;
+    if (!('IntersectionObserver' in window)) {
+      setVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting));
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [tileCount]);
+
   const [tick, setTick] = useState(0);
   const [paused, setPaused] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(true);
@@ -32,12 +46,12 @@ export function AdventureGallery({ images = [] }: AdventureGalleryProps) {
 
   // Advance the collage independently of the lightbox.
   useEffect(() => {
-    if (paused || reduceMotion || lightboxOpen || photos.length <= 1) return;
+    if (!visible || paused || reduceMotion || lightboxOpen || photos.length <= 1) return;
     const timer = window.setInterval(() => {
       if (!document.hidden) setTick(old => old + 1);
     }, 4200);
     return () => window.clearInterval(timer);
-  }, [paused, reduceMotion, lightboxOpen, photos.length]);
+  }, [visible, paused, reduceMotion, lightboxOpen, photos.length]);
 
   // Automatically advance the lightbox, unless paused or reduced motion is on.
   useEffect(() => {
@@ -116,7 +130,7 @@ export function AdventureGallery({ images = [] }: AdventureGalleryProps) {
   }
 
   return (
-    <div className="adventure-gallery mobile-compact-gallery cl-ag" aria-label="Camping Lodge adventure photo gallery">
+    <div ref={gallery} className="adventure-gallery mobile-compact-gallery cl-ag" aria-label="Camping Lodge adventure photo gallery">
       <div className="adventure-collage" data-tile-count={tileCount}>
         {Array.from({ length: tileCount }, (_, tile) => {
           const photoIndex = (tick + tile) % photos.length;

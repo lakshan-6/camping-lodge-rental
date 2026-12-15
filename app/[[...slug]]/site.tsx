@@ -1,13 +1,15 @@
 'use client';
-import {BrandIcon, SocialBadges, ContactDetails, VisitSection, ContactLocationMap, PremiumFooter} from '../../components/BrandSections';
-import { AdventureGallery } from '../../components/AdventureGallery';
+import {BrandLogo, BrandIcon, SocialBadges, ContactDetails, VisitSection, ContactLocationMap, PremiumFooter} from '../../components/BrandSections';
+import { AdventureGallery as Gallery } from '../../components/AdventureGallery';
 import { HowItWorks } from '../../components/HowItWorks';
 import GoogleReviews from '../../components/GoogleReviews';
-import {useEffect,useRef,useState} from 'react';import dynamic from 'next/dynamic';import defaults from '../../lib/defaults.json';
+import {memo,useEffect,useRef,useState} from 'react';import dynamic from 'next/dynamic';import defaults from '../../lib/defaults.json';
 import { requirements, availableUnits, reorderLines } from '../../lib/rental-stock';
 import { getCampingGuide } from '../../lib/camping-guides';
 import { GearImage } from '../../components/GearImage';
-import {InfoPages} from '../../components/InfoPages';import {AdventureVisual,GearIcon} from '../../components/AdventureVisual';
+const AdventureGallery = memo(Gallery);
+const InfoPages = dynamic(() => import('../../components/InfoPages').then(mod => mod.InfoPages));
+import {AdventureVisual,GearIcon} from '../../components/AdventureVisual';
 const RentalCheckout = dynamic(() => import('../../components/RentalCheckout').then(mod => mod.RentalCheckout));
 import { ProductGallery, GearSkeleton, GearCover } from '../../components/RentalDisplay';
 import { rentalPath } from '../../lib/rental-url';
@@ -16,7 +18,7 @@ import { normalizeContactPhone } from '../../lib/contact-phone';
 const authUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/+$/, '');
 const authKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
 const authConfigured = authUrl && /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(authUrl) && authKey && !authKey.startsWith('YOUR_');
-const googleSignInEnabled = process.env.NEXT_PUBLIC_GOOGLE_SIGN_IN_ENABLED === 'true';
+
 
 function FloatingChat({href}: {href:string}) {
   const link = useRef<HTMLAnchorElement>(null);
@@ -170,7 +172,9 @@ function PackagePricingFields({items, catalog, price, onItemsChange, onPriceChan
   </fieldset>;
 }
 
-const money=(n:any)=>'Rs. '+Number(n||0).toLocaleString('en-LK',{maximumFractionDigits:2});const icons:Record<string,string>={'Tents':'⛺','Sleeping Bags':'🛏','Cooking Gear':'🍳','Lighting':'🔦','Backpacks':'🎒','Furniture':'🪑','Accessories':'🧭'};
+const prices = new Intl.NumberFormat('en-LK', {maximumFractionDigits: 2});
+const money = (n: any) => 'Rs. ' + prices.format(Number(n || 0));
+const icons:Record<string,string>={'Tents':'⛺','Sleeping Bags':'🛏','Cooking Gear':'🍳','Lighting':'🔦','Backpacks':'🎒','Furniture':'🪑','Accessories':'🧭'};
 const DAY_MS = 86_400_000;
 const today = () => new Date(Date.now() + 19_800_000).toISOString().slice(0, 10);
 const nextDate = (date: string) => new Date(Date.parse(date) + DAY_MS).toISOString().slice(0, 10);
@@ -236,9 +240,23 @@ function CartIcon({size}: {size: number}) {
     </svg>
   );
 }
-function Photo({src,name,category,grid,priority}:{src?:string,name:string,category?:string,grid?:boolean,priority?:boolean}){return src?<GearImage className="photo" src={src} alt={name} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : undefined} sizes={grid ? '(max-width: 700px) 45vw, (max-width: 1100px) 32vw, 320px' : '(max-width: 640px) 85vw, (max-width: 1100px) 48vw, 420px'}/>:<div className="placeholder" role="img" aria-label={name}><GearIcon category={category}/><span className="placeholder-label">{category||'Outdoor gear'} / image pending</span></div>}
-export default function Site({path, product, initialCatalog = [], initialPackages = []}:{path:string; product?: any; initialCatalog?: any[]; initialPackages?: any[]}){const page=path.split('/')[0];const [data,D]=useState<any>({settings:defaults,catalog:initialCatalog,packages:initialPackages,categories:[],guides:[],demo:false,loading:true});const [token,T]=useState('');const [user,U]=useState<any>(null);const [account,A]=useState<any>(null);const [admin,AD]=useState<any>(null);const [cart,C]=useState<any[]>([]);const [loaded,L]=useState(false);const [notice,N]=useState('');const [query,Q]=useState('');const [cat,K]=useState('');const [sort,S]=useState('newest');const [details,F]=useState<any>({name:'',phone:'',nic:'',address:'',notes:'',delivery:false,website:'',email:'',subject:'',message:'',contact:''});const [confirmation,CF]=useState<any>(null);const [reviews,RV]=useState<any>({reviews:[]});const [mode,M]=useState('login');const [password,PW]=useState('');const [section,SEC]=useState('Overview');const [edit,E]=useState<any>(null);const [detail,DT]=useState<any>(null);const [busy,B]=useState(false);const [mobileMenuOpen,setMobileMenuOpen]=useState(false);
+const Photo = memo(function Photo({src,name,category,grid,priority}:{src?:string,name:string,category?:string,grid?:boolean,priority?:boolean}){return src?<GearImage className="photo" src={src} alt={name} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : undefined} sizes={grid ? '(max-width: 700px) 45vw, (max-width: 1100px) 32vw, 320px' : '(max-width: 640px) 85vw, (max-width: 1100px) 48vw, 420px'}/>:<div className="placeholder" role="img" aria-label={name}><GearIcon category={category}/><span className="placeholder-label">{category||'Outdoor gear'} / image pending</span></div>});
+export default function Site({path, product, initialCatalog = [], initialPackages = []}:{path:string; product?: any; initialCatalog?: any[]; initialPackages?: any[]}){const page=path.split('/')[0];const [data,D]=useState<any>({settings:defaults,catalog:initialCatalog,packages:initialPackages,categories:[],guides:[],demo:false,loading:true});const [token,T]=useState('');const [user,U]=useState<any>(null);const [account,A]=useState<any>(null);const [admin,AD]=useState<any>(null);const [cart,C]=useState<any[]>([]);const [loaded,L]=useState(false);const [notice,N]=useState('');const [query,Q]=useState('');const [cat,K]=useState('');const [sort,S]=useState('newest');const [details,F]=useState<any>({name:'',phone:'',nic:'',address:'',notes:'',delivery:false,website:'',email:'',subject:'',message:'',contact:''});const [confirmation,CF]=useState<any>(null);const [mode,M]=useState('login');const [password,PW]=useState('');const [section,SEC]=useState('Overview');const [edit,E]=useState<any>(null);const [detail,DT]=useState<any>(null);const [busy,B]=useState(false);const [mobileMenuOpen,setMobileMenuOpen]=useState(false);
 const [auth, setAuth] = useState<import('@supabase/supabase-js').SupabaseClient | null>(null);
+const [googleSignInEnabled, setGoogleSignInEnabled] = useState(false);
+useEffect(() => {
+  if (!authUrl || !authKey || !authConfigured || !['account', 'login', 'admin'].includes(page)) return;
+  // Match the available sign-in methods to this project's public Auth settings.
+  const controller = new AbortController();
+  fetch(authUrl + '/auth/v1/settings', {
+    headers: {apikey: authKey},
+    signal: controller.signal,
+  }).then(response => response.ok ? response.json() : null)
+    .then(settings => {
+      if (!controller.signal.aborted) setGoogleSignInEnabled(settings?.external?.google === true);
+    }).catch(() => { /* Keep email sign-in available if provider discovery fails. */ });
+  return () => controller.abort();
+}, [page]);
 const [filtersOpen, showFilters] = useState(false);
 const [onlyAvailable, setOnlyAvailable] = useState(false);
 const [requestedUnits, setRequestedUnits] = useState(1);
@@ -249,7 +267,7 @@ const rentalDateDialog = useRef<HTMLDialogElement>(null);
 const s=data.settings;const days=Math.max(1,Math.round((Date.parse(ret)-Date.parse(pickup))/DAY_MS)||1);const set=(k:string,v:any)=>F((x:any)=>({...x,[k]:v}));
 async function api(action:string,body?:any,t=token){const res=await fetch('/api/'+action,{method:body===undefined?'GET':'POST',headers:{...(t?{Authorization:'Bearer '+t}:{}),...(body instanceof FormData?{}:{'Content-Type':'application/json'})},...(body===undefined?{}:{body:body instanceof FormData?body:JSON.stringify(body)})});const j=await res.json();if(!res.ok)throw Object.assign(Error(j.error||'Request failed'),{status:res.status});return j}
 async function run(fn:()=>Promise<any>){if(busy)return;B(true);N('');try{await fn()}catch(e:any){N(e.message)}finally{B(false)}}
-useEffect(()=>{const filters = new URLSearchParams(location.search); K(filters.get('category')||''); if (page === 'rent') Q(filters.get('q') || '');try{const lines=JSON.parse(localStorage.getItem('cl-cart')||'[]'); if(Array.isArray(lines)) C(lines.filter(line=>typeof line?.id==='string' && ['item','package'].includes(line.kind) && Number.isInteger(line.quantity) && line.quantity>0));}catch{}L(true);if(['','reviews'].includes(page))api('reviews').then(RV).catch(()=>{});},[]);
+useEffect(()=>{const filters = new URLSearchParams(location.search); K(filters.get('category')||''); if (page === 'rent') Q(filters.get('q') || '');try{const lines=JSON.parse(localStorage.getItem('cl-cart')||'[]'); if(Array.isArray(lines)) C(lines.filter(line=>typeof line?.id==='string' && ['item','package'].includes(line.kind) && Number.isInteger(line.quantity) && line.quantity>0));}catch{}L(true);},[]);
 const [catalogueAttempt, retryCatalogue] = useState(0);
 useEffect(() => {
   if (!authConfigured || !authUrl || !authKey) return;
@@ -317,7 +335,7 @@ useEffect(() => {
 }, []);
 useEffect(() => {
   let active = true;
-  D((previous: any) => ({...previous, loading: true, unavailable: false}));
+  if (catalogueAttempt > 0) D((previous: any) => ({...previous, loading: true, unavailable: false}));
   api('public').then(result => {
     if (active) D({...result, loading: false, unavailable: false});
   }).catch(() => {
@@ -354,6 +372,22 @@ const cartPage = page === 'cart' || page === 'checkout';
 const get=(c:any)=>(c.kind==='item'?data.catalog:data.packages).find((p:any)=>p.id===c.id);const total=cart.reduce((n,c)=>n+Number(get(c)?.price||0)*c.quantity*days,0);const payable=total+(details.delivery?Number(s.delivery_charge || 0):0)+(s.deposit_enabled?Number(s.deposit):0);
 const [availability, setAvailability] = useState<{key:string, stock:Record<string,number>} | null>(null);
 const [refreshStock, reloadStock] = useState(0);
+const featuredSection = useRef<HTMLElement>(null);
+const [stockNeeded, setStockNeeded] = useState(page !== '');
+useEffect(() => {
+  // Fetch the listing immediately, but only look up stock as the visitor approaches it.
+  const section = featuredSection.current;
+  if (stockNeeded) return;
+  if (!section || !('IntersectionObserver' in window)) {
+    setStockNeeded(true);
+    return;
+  }
+  const observer = new IntersectionObserver(entries => {
+    if (entries.some(entry => entry.isIntersecting)) setStockNeeded(true);
+  }, {rootMargin: '240px 0px'});
+  observer.observe(section);
+  return () => observer.disconnect();
+}, [stockNeeded]);
 const [stockError, setStockError] = useState('');
 const dateKey = pickup + '/' + ret;
 const validDates = validRentalDates(pickup, ret, currentDay);
@@ -379,16 +413,18 @@ useEffect(() => {
   let active = true;
   setAvailability(null);
   setStockError('');
-  if (!loaded || !validDates || data.loading || data.demo || data.unavailable) return;
+  if (!stockNeeded || !loaded || !validDates || data.loading || data.demo || data.unavailable) return;
   api('availability?pickup='+pickup+'&return='+ret).then(stock => {
     if (active) setAvailability({key:dateKey,stock});
   }).catch(() => { if (active) setStockError('Availability could not be loaded.'); });
   return () => { active = false; };
-}, [dateKey, loaded, data, validDates, refreshStock]);
+}, [dateKey, loaded, data, validDates, refreshStock, stockNeeded]);
 const stock = validDates && availability?.key === dateKey ? availability.stock : null;
 function limit(id:string, kind:string, others:any[] = []) {
   if (!stock) return 0;
-  const remaining = {...stock};
+  // Most visitors have an empty cart. Avoid copying every stock entry for every card.
+  if (!others.length && kind === 'item') return Math.floor(stock[id] ?? 0);
+  const remaining = others.length ? {...stock} : stock;
   for (const other of others) for (const component of requirements(other.id,other.kind,data.packages)) {
     remaining[component.item_id] = Math.max(0,(remaining[component.item_id] ?? 0) - component.quantity*other.quantity);
   }
@@ -493,7 +529,7 @@ function dates(compact = false){
 
 
 
-function packageContents(bundle: {id: string; price: number}, preview = false) {
+function packageContents(bundle: {id: string; price: number}) {
   const quantities = new Map<string, number>();
   for (const line of requirements(bundle.id, 'package', data.packages)) {
     quantities.set(line.item_id, (quantities.get(line.item_id) ?? 0) + line.quantity);
@@ -505,19 +541,15 @@ function packageContents(bundle: {id: string; price: number}, preview = false) {
   const savings = complete
     ? contents.reduce((sum, line) => sum + Number(line.gear.price) * line.quantity, 0) - bundle.price
     : 0;
-  const visible = preview ? contents.slice(0, 3) : contents;
-  const remaining = contents.length - visible.length;
-
   return <div className="gear-package-info">
     {contents.length > 0 && <>
       <p className="package-contents-heading">Included gear</p>
       <ul className="package-contents-list">
-        {visible.map(line => <li key={line.id}>
+        {contents.map(line => <li key={line.id}>
           <span>{line.quantity} ×</span>
           {line.gear ? <a href={rentalPath(line.gear)}>{line.gear.name}</a> : <span>Unavailable gear</span>}
         </li>)}
       </ul>
-      {remaining > 0 && <p className="muted">+{remaining} more in Details</p>}
     </>}
     {!complete && <p>Package unavailable. Check back for updates to the included gear.</p>}
     {savings > 0 && <p className="muted">Save {money(savings)} / day compared with separate rentals</p>}
@@ -533,12 +565,14 @@ function availabilityLabel(id: string, kind: string) {
 }
 
 function cataloguePage() {
-  const items =   data.catalog
+  const normalizedQuery = query.trim().toLowerCase();
+  const selectedCategory = categoryKey(cat);
+  const items = data.catalog
     .filter(
       (p: any) =>
         (!onlyAvailable || !stock || limit(p.id,"item",cart) > 0) &&
-        (!cat || categoryKey(p.category) === categoryKey(cat)) &&
-        p.name.toLowerCase().includes(query.trim().toLowerCase())
+        (!cat || categoryKey(p.category) === selectedCategory) &&
+        (!normalizedQuery || p.name.toLowerCase().includes(normalizedQuery))
     )
     .sort((a: any, b: any) =>
       sort === 'low'
@@ -579,7 +613,7 @@ function cataloguePage() {
     </div>
     <div className="category-strip" role="group" aria-label="Gear category">
       <button aria-pressed={!cat} onClick={()=>K('')}>All gear</button>
-      {Array.from(categories, ([key,name])=><button key={key} aria-pressed={categoryKey(cat)===key} onClick={()=>K(key)}>{name}</button>)}
+      {Array.from(categories, ([key,name])=><button key={key} aria-pressed={selectedCategory===key} onClick={()=>K(key)}>{name}</button>)}
     </div>
     {onlyAvailable && !stock && <p role="status">Showing all matches until availability is confirmed.</p>}
     {!items.length && !data.loading && !data.unavailable ?
@@ -589,21 +623,44 @@ function cataloguePage() {
 }
 
 function productPage() {
-  const item = data.catalog.find((p:any)=>p.id===product.id) || product;
-  const inCart = cart.find(line=>line.kind==='item' && line.id===item.id)?.quantity || 0;
-  const available = stock ? Math.min(100,limit(item.id,'item',cart)) : 0;
+  const isPackage = page === 'packages';
+  const kind = isPackage ? 'package' : 'item';
+  const listing = isPackage ? '/packages' : '/rent';
+  const collection = isPackage ? data.packages : data.catalog;
+  const item = collection.find((p:any) => p.id === product.id) || product;
+  const inCart = cart.find(line => line.kind === kind && line.id === item.id)?.quantity || 0;
+  const available = stock ? Math.min(100, limit(item.id, kind, cart)) : 0;
   const count = inCart || Math.min(requestedUnits,Math.max(1,available));
-  const related = data.catalog.filter((p:any)=>p.id!==item.id)
-    .sort((a:any,b:any)=>Number(b.category===item.category)-Number(a.category===item.category)).slice(0,4);
+  const related = collection.filter((p:any) => p.id !== item.id);
+  if (!isPackage) related.sort((a:any,b:any)=>Number(b.category===item.category)-Number(a.category===item.category));
+  const photos = isPackage ? [item.image, ...(item.items ?? []).map((line: PackageLine) =>
+    data.catalog.find((gear:any) => gear.id === line.item_id)?.images?.[0]
+  )] : item.images || [];
   return <main className="gear-detail">
-    <nav aria-label="Breadcrumb"><a href="/">Camping Lodge</a> / <a href="/rent">Rent gear</a> / {item.category}</nav>
+    <div className="detail-navigation">
+      <a className="gear-back" href={listing} onClick={event => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !document.referrer || history.length < 2) return;
+        const previous = new URL(document.referrer);
+        if (previous.origin === location.origin && (['/', listing, listing + '/'].includes(previous.pathname) || previous.pathname.startsWith('/packages/'))) {
+          event.preventDefault();
+          history.back();
+        }
+      }}>
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M20 12H4m7-7-7 7 7 7"/>
+        </svg>
+        Back
+      </a>
+      <nav aria-label="Breadcrumb"><a href="/">Camping Lodge</a> / <a href={listing}>{isPackage ? 'Packages' : 'Rent gear'}</a> / {isPackage ? item.name : item.category}</nav>
+    </div>
     <div className="detail-layout">
-      <ProductGallery key={item.id} name={item.name} images={item.images || []} fallback={<Photo name={item.name} category={item.category}/>}/>
+      <ProductGallery key={item.id} name={item.name} images={photos} fallback={<Photo name={item.name} category={item.category}/>}/>
       <section className="detail-info">
-        <div className="row space"><span className="eyebrow">Kandy · {item.category}</span>{availabilityLabel(item.id,'item')}</div>
+        <div className="row space"><span className="eyebrow">Kandy · {isPackage ? 'Camping package' : item.category}</span>{availabilityLabel(item.id,kind)}</div>
         <h1>{item.name}</h1>
         <p className="daily-rate">{money(item.price)} <small>per day</small></p>
         {item.description && <p>{item.description}</p>}
+        {isPackage && packageContents(item)}
         <div className="rental-panel">
           {dates(true)}
           {!inCart && <div className="row space"><span>Quantity</span>
@@ -614,19 +671,19 @@ function productPage() {
             </div>
           </div>}
           {validDates && <div className="row space" aria-live="polite"><span>Rental total · {count} × {days} {days===1?'day':'days'}</span><strong>{money(item.price*days*count)}</strong></div>}
-          {inCart ? <div className="row space"><span>In your cart</span>{cartQuantityControl(item,'item',true)}</div>
-            : cartQuantityControl(item,'item',true)}
-          {inCart && stock && inCart>limit(item.id,'item',cart.filter(l=>l.kind!=='item'||l.id!==item.id)) ? <p role="alert">Reduce the quantity or change your dates.</p> : null}
+          {inCart ? <div className="row space"><span>In your cart</span>{cartQuantityControl(item,kind,true)}</div>
+            : cartQuantityControl(item,kind,true)}
+          {inCart && stock && inCart>limit(item.id,kind,cart.filter(l=>l.kind!==kind||l.id!==item.id)) ? <p role="alert">Reduce the quantity or change your dates.</p> : null}
           <small>Pickup in Kandy · Subject to confirmation</small>
         </div>
         <section className="spec-sheet"><h2>Specifications</h2>
-          <dl><dt>Category</dt><dd>{item.category}</dd><dt>Rental period</dt><dd>1–90 days</dd></dl>
+          <dl><dt>Category</dt><dd>{isPackage ? 'Camping package' : item.category}</dd><dt>Rental period</dt><dd>1–90 days</dd></dl>
           {item.specs && <p className="whitespace-pre-line">{item.specs}</p>}
-          <a href={wa('Hello! Could you tell me more about '+item.name+'?')}>Ask about this item ↗</a>
+          <a href={wa('Hello! Could you tell me more about '+item.name+'?')}>Ask about this {isPackage ? 'package' : 'item'} ↗</a>
         </section>
       </section>
     </div>
-    {!!related.length && <section className="related-gear"><h2>Related camping gear</h2>{cards(related,'item',true)}</section>}
+    {!!related.length && <section className="related-gear"><h2>{isPackage ? 'Related packages' : 'Related camping gear'}</h2>{cards(related.slice(0,4),kind,true)}</section>}
   </main>;
 }
 
@@ -636,14 +693,13 @@ function cards(
   gridMode = false
 ) {
   if (data.loading && !items.length) return <GearSkeleton/>;
-  const packageList = kind === 'package' && page === 'packages';
   return (
     <div
       className={`gear-carousel-shell ${
-        gridMode ? 'rent-grid-mode' : packageList ? 'package-list-mode' : 'gear-swipe-mode'
+        gridMode ? 'rent-grid-mode' : 'gear-swipe-mode'
       }`}
     >
-      {!gridMode && !packageList && (
+      {!gridMode && (
         <div className="gear-swipe-hint" aria-hidden="true">
           <span>SWIPE TO EXPLORE</span>
           <span>→</span>
@@ -661,6 +717,7 @@ function cards(
         tabIndex={gridMode ? undefined : 0}
       >
         {items.map((p, index) => {
+          const href = rentalPath(p, kind === 'package' ? 'packages' : 'rent');
           const isFavorite = account?.favorites?.some((favorite: {item_id: string}) => favorite.item_id === p.id) ?? false;
 
           return <article
@@ -673,7 +730,7 @@ function cards(
             >
               <div className="gear-card-media">
                 <GearCover images={p.images || []} name={p.name}>
-                {kind === "item" && <a className="gear-photo-link" href={rentalPath(p)} aria-label={"View " + p.name} />}
+                <a className="gear-photo-link" href={href} aria-label={'View ' + p.name} />
                 <Photo
                   src={p.images?.[0] || p.image}
                   grid={gridMode}
@@ -710,7 +767,7 @@ function cards(
               </div>
 
               <h3 className="gear-card-title">
-                {kind === 'item' ? <a href={rentalPath(p)}>{p.name}</a> : p.name}
+                <a href={href}>{p.name}</a>
               </h3>
 
               <div className="price">
@@ -718,19 +775,8 @@ function cards(
                 <small className="muted"> / day</small>
               </div>
 
-              {kind === 'package' && packageContents(p, true)}
-
               <div className="row gear-card-actions">
-                {kind === "item" ? <a className="btn outline gear-details-button" href={rentalPath(p)}>Details</a> : <button
-                  type="button"
-                  className="btn outline gear-details-button"
-                  onClick={() => DT(p)}
-                >
-                  <span>Details</span>
-                  <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="m6.5 4 4 4-4 4" />
-                  </svg>
-                </button>}
+                <a className="btn outline gear-details-button" href={href}>Details</a>
                 {cartQuantityControl(p, kind)}
               </div>
           </article>;
@@ -752,6 +798,7 @@ async function startGoogleSignIn() {
       provider: 'google',
       options: {
         redirectTo: new URL('/account', location.origin).href,
+        queryParams: {prompt: 'select_account'},
         skipBrowserRedirect: true,
       },
     });
@@ -1063,7 +1110,7 @@ return <>
 <div className="storefront-header">
 <header className="nav camping-nav">
   <a className="brand" href="/">
-    <img src={s.logo} alt="Camping Lodge logo" />
+    <BrandLogo src={s.logo} alt="Camping Lodge logo" />
     {s.name}
   </a>
   <nav id="camping-mobile-navigation" className={'camping-nav-links'+(mobileMenuOpen?' is-open':'')} aria-label="Main navigation">
@@ -1091,7 +1138,8 @@ return <>
     {user ? link('/account','My Account') : (
       <a href="/account" className="btn nav-login" aria-label="Login">
         <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M3 12h12m-5-5 5 5-5 5"/>
+          <circle cx="12" cy="7.5" r="4"/>
+          <path d="M4 21v-1a8 6 0 0 1 16 0v1"/>
         </svg>
         <span>Login</span>
       </a>
@@ -1111,8 +1159,8 @@ return <>
 {showCartBar && unitCount > 0 && <aside className="cart-dock"><a href="/cart" key={unitCount}><CartIcon size={21}/><span aria-live="polite">{unitCount} {unitCount === 1 ? "item" : "items"} · {validDates && cart.every(line => get(line)) ? money(total) : "Review cart"}</span><strong>View cart →</strong></a></aside>}
 </div>
 {authError&&<div className="notice" role="alert">{authError} <a href="/account">Go to account</a> <button onClick={()=>setAuthError('')} aria-label="Dismiss sign-in error">×</button></div>}{notice&&<div className="notice" role="status">{notice} <button onClick={()=>N('')} aria-label="Dismiss">×</button></div>}{data.unavailable&&<div className="notice"><p role="status">The rental catalogue is temporarily unavailable.</p><button type="button" onClick={()=>retryCatalogue(attempt=>attempt+1)}>Retry catalogue</button></div>}{stockError&&<div className="notice"><p role="status">{stockError}</p><button type="button" onClick={()=>{setStockError('');reloadStock(attempt=>attempt+1)}}>Retry availability</button></div>}{data.demo&&<div className="text-center text-sm p-2 bg-cream">Demo catalogue · connect Supabase to accept real orders.</div>}
-{page===''?<><section className="hero" ><AdventureVisual/><div className="wrap stack hero-copy"><p className="eyebrow">Kandy · Sri Lanka · Gear rental</p><h1>Beyond<br/>the <em>ordinary.</em></h1><p className="max-w-md">Rent tents and camping equipment in Kandy, Sri Lanka. Choose gear for your own trip or explore our ready-made packages.</p><div className="row">{link('/rent','Browse rental gear','btn gold')}{link('/packages','View packages','btn outline')}</div></div></section><div className="wrap"><HowItWorks cartIcon={<CartIcon size={24}/>}/><section className="section stack"><div className="row space"><h2>Featured rental gear</h2>{link('/rent','Explore all','btn outline')}</div>{cards(data.catalog.filter((p:any)=>p.featured))}</section><section className="section stack"><h2>Explore categories</h2><div className="gridcards category-mobile-grid">
-  {Array.from(categories, ([key, name]) => <a className="paper" href={'/rent?category='+encodeURIComponent(key)} key={key}><GearIcon category={name} className="category-icon"/><h3>{name}</h3></a>)}</div></section><section className="section stack"><h2>Ready-made adventures</h2>{cards(data.packages.filter((p:any)=>p.featured),'package')}</section><section className="section stack"><h2>Why Camping Lodge?</h2><div className="gridcards">{['Quality gear','Affordable daily rentals','Based in Kandy','Easy WhatsApp booking'].map(x=><div className="paper" key={x}>✓ {x}</div>)}</div></section><GoogleReviews feed={reviews} mapUrl={s.map_url || s.map} /><section className="section stack">
+{page===''?<><section className="hero" ><AdventureVisual/><div className="wrap stack hero-copy"><p className="eyebrow">Kandy · Sri Lanka · Gear rental</p><h1>Beyond<br/>the <em>ordinary.</em></h1><p className="max-w-md">Rent tents and camping equipment in Kandy, Sri Lanka. Choose gear for your own trip or explore our ready-made packages.</p><div className="row">{link('/rent','Browse rental gear','btn gold')}{link('/packages','View packages','btn outline')}</div></div></section><div className="wrap"><HowItWorks cartIcon={<CartIcon size={24}/>}/><section ref={featuredSection} className="section stack"><div className="row space"><h2>Featured rental gear</h2>{link('/rent','Explore all','btn outline')}</div>{cards(data.catalog.filter((p:any)=>p.featured))}</section><section className="section stack"><h2>Explore categories</h2><div className="gridcards category-mobile-grid">
+  {Array.from(categories, ([key, name]) => <a className="paper" href={'/rent?category='+encodeURIComponent(key)} key={key}><GearIcon category={name} className="category-icon"/><h3>{name}</h3></a>)}</div></section><section className="section stack"><h2>Ready-made adventures</h2>{cards(data.packages.filter((p:any)=>p.featured),'package')}</section><section className="section stack"><h2>Why Camping Lodge?</h2><div className="gridcards">{['Quality gear','Affordable daily rentals','Based in Kandy','Easy WhatsApp booking'].map(x=><div className="paper" key={x}>✓ {x}</div>)}</div></section><GoogleReviews mapUrl={s.map_url || s.map} /><section className="section stack">
   <div className="row space">
     <div>
       <p className="eyebrow">OUR FIELD JOURNAL</p>
@@ -1120,7 +1168,7 @@ return <>
     </div>
   </div>
   <AdventureGallery images={Array.isArray(s.gallery_images) ? s.gallery_images : []} />
-</section>{contactInfo()}</div></>:<div className={page==='rent' ? 'wrap shop-page' : 'wrap stack'}>{page==='rent' ? product ? productPage() : cataloguePage() :page==='packages'?<><h1>Camping gear rental packages in Kandy</h1><p>Compare the gear included in each package and its daily rate in LKR. Choose your pickup and return dates to check availability.</p>{dates()}{cards(data.packages,'package')}</>:cartPage?checkout():page==='buy'?<div className="paper stack"><p className="eyebrow">The next adventure</p><h1>{s.buy_live?'Shop gear':'Coming soon'}</h1><p>{s.buy_live?'Contact us to purchase listed gear.':'Own your adventure. Camping equipment sales are on the way.'}</p>{s.launch_date&&<p>Planned launch: {s.launch_date}</p>}{s.buy_live?data.catalog.filter((p:any)=>p.sale_price!=null).map((p:any)=><div className="row" key={p.id}>{p.name} · {money(p.sale_price)} {link(wa('I would like to buy '+p.name),'Enquire')}</div>):<form className="fields max-w-lg" onSubmit={e=>{e.preventDefault();run(async()=>{await api('subscribe',details);N('You are on the notification list.')})}}>{formField('name','Name')}{formField('contact','Phone or email')}<button className="btn" disabled={busy}>Notify me</button></form>}</div>:
+</section>{contactInfo()}</div></>:<div className={product || page==='rent' ? 'wrap shop-page' : 'wrap stack'}>{product ? productPage() : page==='rent' ? cataloguePage() :page==='packages'?<><h1>Camping gear rental packages in Kandy</h1><p>Compare the gear included in each package and its daily rate in LKR. Choose your pickup and return dates to check availability.</p>{dates()}{cards(data.packages,'package',true)}</>:cartPage?checkout():page==='buy'?<div className="paper stack"><p className="eyebrow">The next adventure</p><h1>{s.buy_live?'Shop gear':'Coming soon'}</h1><p>{s.buy_live?'Contact us to purchase listed gear.':'Own your adventure. Camping equipment sales are on the way.'}</p>{s.launch_date&&<p>Planned launch: {s.launch_date}</p>}{s.buy_live?data.catalog.filter((p:any)=>p.sale_price!=null).map((p:any)=><div className="row" key={p.id}>{p.name} · {money(p.sale_price)} {link(wa('I would like to buy '+p.name),'Enquire')}</div>):<form className="fields max-w-lg" onSubmit={e=>{e.preventDefault();run(async()=>{await api('subscribe',details);N('You are on the notification list.')})}}>{formField('name','Name')}{formField('contact','Phone or email')}<button className="btn" disabled={busy}>Notify me</button></form>}</div>:
 page === 'guide' ? (
   <>
     <h1>Camping guides</h1>
@@ -1170,7 +1218,7 @@ page === 'guide' ? (
     </div>
   </>
 )
-:['about','privacy','refund'].includes(page)?<InfoPages page={page} s={s}/>:page==='contact'?<div className="contact-page stack"><header className="contact-hero"><p className="eyebrow">KANDY · SRI LANKA / CONTACT</p><h1>Contact <em>us.</em></h1><p>Every adventure begins with a conversation. Ask about gear, availability or your next trip.</p><div className="row contact-tags"><span>✦ Rental enquiries</span><span>✦ Gear advice</span><span>✦ Pickup & delivery</span></div></header><div className="contact-layout"><form className="paper fields contact-form" onSubmit={e=>{e.preventDefault();run(async()=>{const x=await api('contact',details);N(x.emailed?'Message saved and emailed.':'Message saved. Email notification is unavailable.')})}}><p className="eyebrow">GET IN TOUCH</p><h2>Send us a <em>message.</em></h2>{formField('name','Name')}{formField('phone','Phone','tel',false)}{formField('email','Email','email')}{formField('subject','Subject')}{formField('message','Message','textarea')}<div className="hiddenfield" aria-hidden="true"><input tabIndex={-1} value={details.website} onChange={e=>set('website',e.target.value)} autoComplete="off"/></div><button className="btn gold" disabled={busy}>Send message</button>{link(wa(`${details.subject}\n${details.name}\n${details.phone}\n${details.message}`),'Send via WhatsApp','btn outline')}</form><aside className="stack"><a className="paper contact-whatsapp" href={wa('Hello Camping Lodge! I have a rental question.')}><span>WHATSAPP / DIRECT</span><h3>Let's plan your adventure ↗</h3><p>Ask about rental availability and packages.</p></a><div className="paper stack contact-card"><p className="eyebrow">BUSINESS CONTACT</p><h3>{s.name}</h3><ContactDetails s={s} wa={wa}/></div><div className="paper stack"><p className="eyebrow">FOLLOW THE JOURNEY</p><SocialBadges s={s}/></div><ContactLocationMap embed={s.map_embed}/></aside></div><VisitSection s={s} wa={wa}/></div>:page==='reviews'?<><GoogleReviews feed={reviews} mapUrl={s.map_url || s.map} pageHeading />{s.place_id && link('https://search.google.com/local/writereview?placeid='+encodeURIComponent(s.place_id),'Write a Google review')}</>:page==='admin'?adminUI():page==='account'||page==='login'?(!user||mode==='update'?login():<><div className="row space"><h2>My account</h2><button className="btn outline" onClick={()=>run(async()=>{await auth?.auth.signOut();location.href='/'})}>Sign out</button></div>{account?.role&&link('/admin','Admin dashboard')}<form className="paper fields" onSubmit={e=>{e.preventDefault();run(async()=>{await api('profile',details);N('Profile saved')})}}>{formField('name','Name')}{formField('phone','Phone','tel')}{formField('address','Saved address','textarea',false)}<button className="btn">Save profile</button></form><h3>Order history</h3>{account?.orders?.map((o:any)=><div className="paper row space" key={o.id}><span>CL-{o.number} · {o.status} · {money(o.total)}</span><button className="btn" onClick={()=>{try{const lines=reorderLines(o.lines,data.packages);localStorage.setItem('cl-cart',JSON.stringify(lines));location.href='/cart'}catch(e){N(e instanceof Error?e.message:'Could not rebuild your cart.')}}}>Reorder</button></div>)}<h3>Favorites</h3>{cards(data.catalog.filter((p:any)=>account?.favorites?.some((f:any)=>f.item_id===p.id)))}</>):null}</div>}
+:['about','privacy','refund'].includes(page)?<InfoPages page={page} s={s}/>:page==='contact'?<div className="contact-page stack"><header className="contact-hero"><p className="eyebrow">KANDY · SRI LANKA / CONTACT</p><h1>Contact <em>us.</em></h1><p>Every adventure begins with a conversation. Ask about gear, availability or your next trip.</p><div className="row contact-tags"><span>✦ Rental enquiries</span><span>✦ Gear advice</span><span>✦ Pickup & delivery</span></div></header><div className="contact-layout"><form className="paper fields contact-form" onSubmit={e=>{e.preventDefault();run(async()=>{const x=await api('contact',details);N(x.emailed?'Message saved and emailed.':'Message saved. Email notification is unavailable.')})}}><p className="eyebrow">GET IN TOUCH</p><h2>Send us a <em>message.</em></h2>{formField('name','Name')}{formField('phone','Phone','tel',false)}{formField('email','Email','email')}{formField('subject','Subject')}{formField('message','Message','textarea')}<div className="hiddenfield" aria-hidden="true"><input tabIndex={-1} value={details.website} onChange={e=>set('website',e.target.value)} autoComplete="off"/></div><button className="btn gold" disabled={busy}>Send message</button>{link(wa(`${details.subject}\n${details.name}\n${details.phone}\n${details.message}`),'Send via WhatsApp','btn outline')}</form><aside className="stack"><a className="paper contact-whatsapp" href={wa('Hello Camping Lodge! I have a rental question.')}><span>WHATSAPP / DIRECT</span><h3>Let's plan your adventure ↗</h3><p>Ask about rental availability and packages.</p></a><div className="paper stack contact-card"><p className="eyebrow">BUSINESS CONTACT</p><h3>{s.name}</h3><ContactDetails s={s} wa={wa}/></div><div className="paper stack"><p className="eyebrow">FOLLOW THE JOURNEY</p><SocialBadges s={s}/></div><ContactLocationMap embed={s.map_embed}/></aside></div><VisitSection s={s} wa={wa}/></div>:page==='reviews'?<><GoogleReviews mapUrl={s.map_url || s.map} pageHeading />{s.place_id && link('https://search.google.com/local/writereview?placeid='+encodeURIComponent(s.place_id),'Write a Google review')}</>:page==='admin'?adminUI():page==='account'||page==='login'?(!user||mode==='update'?login():<><div className="row space"><h2>My account</h2><button className="btn outline" onClick={()=>run(async()=>{await auth?.auth.signOut();location.href='/'})}>Sign out</button></div>{account?.role&&link('/admin','Admin dashboard')}<form className="paper fields" onSubmit={e=>{e.preventDefault();run(async()=>{await api('profile',details);N('Profile saved')})}}>{formField('name','Name')}{formField('phone','Phone','tel')}{formField('address','Saved address','textarea',false)}<button className="btn">Save profile</button></form><h3>Order history</h3>{account?.orders?.map((o:any)=><div className="paper row space" key={o.id}><span>CL-{o.number} · {o.status} · {money(o.total)}</span><button className="btn" onClick={()=>{try{const lines=reorderLines(o.lines,data.packages);localStorage.setItem('cl-cart',JSON.stringify(lines));location.href='/cart'}catch(e){N(e instanceof Error?e.message:'Could not rebuild your cart.')}}}>Reorder</button></div>)}<h3>Favorites</h3>{cards(data.catalog.filter((p:any)=>account?.favorites?.some((f:any)=>f.item_id===p.id)))}</>):null}</div>}
 <PremiumFooter s={s} wa={wa}/>
 <FloatingChat href={wa('Hello Camping Lodge!')}/>
 
@@ -1178,31 +1226,11 @@ page === 'guide' ? (
   <div className="fixed inset-0 z-50 bg-black/60 grid place-items-center p-4" onClick={() => DT(null)}>
     <article className="paper stack max-w-lg w-full max-h-[90vh] overflow-auto" onClick={event => event.stopPropagation()}>
       <button type="button" onClick={() => DT(null)}>Close ×</button>
-      {detail.number ? (
-        <>
-          <h2>Rental receipt CL-{detail.number}</h2>
-          <p>{detail.name} · {detail.phone}</p>
-          <p>{detail.pickup} - {detail.return_date}</p>
-          {detail.lines.map((line: any, index: number) => <p key={index}>{line.name} × {line.quantity}</p>)}
-          <h3>{money(detail.total)} · {detail.status}</h3>
-        </>
-      ) : (
-        <>
-          <h2>{detail.name}</h2>
-          {(detail.images?.length ? detail.images : [detail.image]).map((src: string, index: number) =>
-            <Photo key={index} src={src} name={detail.name} category={detail.category}/>
-          )}
-          {detail.description && (!detail.items || detail.description !== 'A convenient gear bundle for your next trip.') && <p>{detail.description}</p>}
-          {detail.specs && <p>{detail.specs}</p>}
-          {Array.isArray(detail.items) && <>
-            <p className="price">{money(detail.price)} <small className="muted">/ day</small></p>
-            {stock && <p>{limit(detail.id, 'package')} available for {pickup} to {ret}</p>}
-            {packageContents(detail)}
-          </>}
-          <p>Rental terms: subject to availability and confirmation. Return equipment on the agreed date.</p>
-          {cartQuantityControl(detail, detail.items ? 'package' : 'item')}
-        </>
-      )}
+      <h2>Rental receipt CL-{detail.number}</h2>
+      <p>{detail.name} · {detail.phone}</p>
+      <p>{detail.pickup} - {detail.return_date}</p>
+      {detail.lines.map((line: any, index: number) => <p key={index}>{line.name} × {line.quantity}</p>)}
+      <h3>{money(detail.total)} · {detail.status}</h3>
     </article>
   </div>
 )}

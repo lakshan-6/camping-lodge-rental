@@ -17,13 +17,17 @@ function shareImage(...candidates: (string | undefined)[]) {
   return candidates.find(value => value && /^(?:\/(?![\/\\])|https?:\/\/)/i.test(value)) || '/hero/camp-1.webp';
 }
 
-async function resolveItem(slug: string[]) {
-  const id = slug.length === 2 && slug[0] === 'rent' && rentalId(slug[1]);
-  if (!id) notFound();
-  const item = await activeItem(id);
+async function resolveRental(slug: string[]) {
+  const section = slug[0];
+  const id = slug.length === 2 && rentalId(slug[1]);
+  if (!id || (section !== 'rent' && section !== 'packages')) notFound();
+  const item = section === 'packages'
+    ? (await activePackages()).find(bundle => bundle.id === id)
+    : await activeItem(id);
   if (!item) notFound();
-  if ('/' + slug.join('/') !== rentalPath(item)) permanentRedirect(rentalPath(item));
-  return item;
+  const url = rentalPath(item, section);
+  if ('/' + slug.join('/') !== url) permanentRedirect(url);
+  return {item, url, section};
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -33,39 +37,43 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (slug.length === 1 && privatePages.has(path)) {
     return { title: `${path[0].toUpperCase() + path.slice(1)} | ${site.name}`, robots: { index: false } };
   }
-  const item = slug.length > 1 ? await resolveItem(slug) : null;
+  const rental = slug.length > 1 ? await resolveRental(slug) : null;
+  const item = rental?.item;
   if (!item && !Object.hasOwn(publicPages, path)) notFound();
   const [heading, summary] = item
     ? [`${item.name} Rental in Kandy`, item.description || `Rent ${item.name} from Camping Lodge in Kandy. Check daily rates and rental dates.`]
     : publicPages[path as keyof typeof publicPages];
-  const url = item ? rentalPath(item) : '/' + path;
+  const url = rental?.url ?? '/' + path;
+  const cover = item && 'images' in item ? item.images?.[0] : item && 'image' in item ? item.image : undefined;
   const title = `${heading} | ${site.name}`;
   const description = !path && site.seo && site.seo !== defaults.seo ? site.seo : summary;
   return {
     title, description, alternates: { canonical: url },
     robots: path === 'buy' && !site.buy_live ? { index: false } : undefined,
-    openGraph: { title, description, url, images: [shareImage(item?.images?.[0], site.hero === defaults.hero ? undefined : site.hero)] },
+    openGraph: { title, description, url, images: [shareImage(cover, site.hero === defaults.hero ? undefined : site.hero)] },
   };
 }
 
 export default async function Page({ params }: Props) {
   const { slug = [] } = await params;
   if (slug.length > 1) {
-    const item = await resolveItem(slug);
+    const {item, section, url} = await resolveRental(slug);
+    const isPackage = section === 'packages';
+    const catalog = isPackage ? await activeCatalogue().catch(() => []) : [item];
     const breadcrumbs = {
       '@context': 'https://schema.org',
       '@type': 'BreadcrumbList',
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: 'Camping Lodge', item: siteOrigin + '/' },
-        { '@type': 'ListItem', position: 2, name: 'Rent gear', item: siteOrigin + '/rent' },
-        { '@type': 'ListItem', position: 3, name: item.name, item: siteOrigin + rentalPath(item) },
+        { '@type': 'ListItem', position: 2, name: isPackage ? 'Packages' : 'Rent gear', item: siteOrigin + '/' + section },
+        { '@type': 'ListItem', position: 3, name: item.name, item: siteOrigin + url },
       ],
     };
     return <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{
         __html: JSON.stringify(breadcrumbs).replace(/</g, '\\u003c'),
       }} />
-      <Site key={item.id} path="rent" initialCatalog={[item]} product={item} />
+      <Site key={item.id} path={section} initialCatalog={catalog} initialPackages={isPackage ? await activePackages() : []} product={item} />
     </>;
   }
   const path = slug[0] || '';

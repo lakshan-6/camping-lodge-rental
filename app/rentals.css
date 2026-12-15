@@ -1,3 +1,16 @@
+/* Keep the complete server-rendered catalogue searchable while skipping offscreen paint. */
+@media (max-width: 700px) {
+  .rent-grid-mode .gear-grid .gear-card:nth-child(n+7) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 340px;
+  }
+  .hero .photo-slide.is-current img { animation: none; }
+  .hero + .wrap > .section.stack:nth-child(-n+4) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 420px;
+  }
+}
+
 /* Shared storefront controls */
 .camping-nav-actions .btn.nav-login { display:inline-flex; align-items:center; gap:6px; white-space:nowrap }
 @media(max-width:760px) {
@@ -9,7 +22,7 @@
 }
 @media (prefers-reduced-motion:no-preference) {
   @keyframes storefront-enter { from { opacity:0; transform:translateY(15px) } }
-  .hero .hero-copy,.info-page,.contact-hero,.gear-swipe-mode .gear-card,.package-list-mode .gear-card {
+  .hero .hero-copy,.info-page,.contact-hero,.gear-swipe-mode .gear-card {
     animation:storefront-enter .35s ease-out;
   }
 }
@@ -41,6 +54,10 @@
 .category-strip button[aria-pressed=true] { background:#f3c57a; color:#19241c; font-weight:800 }
 .shop-empty { text-align:center; padding:48px 0 }
 .shop-empty h2,.spec-sheet h2 { font-size:1.25rem; margin-bottom:14px }
+@media (min-width:701px) {
+  /* A short package row keeps the same column width as a full gear row. */
+  .gear-grid:has(> .gear-card--package) { grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr)) }
+}
 .gear-card-media { position:relative; isolation:isolate }
 .gear-photo-link { position:absolute; inset:0; z-index:1; border-radius:inherit }
 .gear-photo-link:focus-visible { outline:3px solid #ffc368; outline-offset:-4px }
@@ -54,7 +71,7 @@
 .stock-note::before { content:""; display:inline-block; width:6px; height:6px; border-radius:100%; background:currentColor; margin-right:5px; vertical-align:middle }
 .rent-grid-mode .gear-grid .gear-card .gear-card-title { font-size:clamp(15px,1.4vw,20px)!important; letter-spacing:-.025em; line-height:1.32; overflow-wrap:anywhere }
 .gear-grid .gear-card .price small { font-size:12px!important }
-.gear-grid .gear-card .gear-card-actions a.gear-details-button { display:flex!important; justify-content:center }
+.gear-grid .gear-card .gear-card-actions .gear-details-button { display:flex!important; align-items:center; justify-content:center; padding-inline:.65em }
 .gear-card-actions .btn:disabled,.product-add:disabled,.unit-picker button:disabled { opacity:.55; cursor:not-allowed }
 .storefront-header { position:sticky; top:0; z-index:30 }
 .storefront-header .nav.camping-nav { position:relative; top:auto }
@@ -62,7 +79,10 @@
 .cart-dock a { max-width:1320px; display:flex; margin:auto; align-items:center; gap:10px; padding:11px 4%; font-weight:700; font-size:14px }
 .cart-dock strong { margin-left:auto; white-space:nowrap }
 html:has(.cart-dock) { scroll-padding-top:135px }
-.gear-detail nav { color:#afc1b6; font-size:14px; margin-bottom:20px }
+.detail-navigation { display:flex; align-items:center; gap:8px 16px; flex-wrap:wrap; margin-bottom:20px }
+.gear-detail nav { color:#afc1b6; font-size:14px }
+.gear-back { display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 14px; border:1px solid #ffffff38; border-radius:999px; color:var(--ink); font-weight:700; font-size:14px }
+.gear-back:hover,.gear-back:focus-visible { border-color:#f5c577; color:#f5c577 }
 .detail-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:start; gap:clamp(24px,5vw,80px) }
 .product-gallery { min-width:0 }
 .gallery-main { border-radius:20px; overflow:hidden; aspect-ratio:1; background:#1b3026 }
@@ -71,6 +91,11 @@ html:has(.cart-dock) { scroll-padding-top:135px }
 .gallery-options button[aria-pressed=true] { border-color:#f4c577 }
 .detail-info,.rental-panel { display:grid; min-width:0; gap:16px }
 .detail-info>p,.spec-sheet p { line-height:1.65; color:#c8d3cc }
+.detail-info .gear-package-info { padding:16px; border:1px solid var(--edge); border-radius:16px; background:#ffffff04; font-size:15px }
+.detail-info .package-contents-list { gap:0; margin:8px 0 }
+.detail-info .package-contents-list li { padding:7px 0; border-top:1px solid var(--edge) }
+.detail-info .package-contents-list a:hover { text-decoration:underline }
+.detail-info .gear-package-info .muted { color:#9adaad; font-size:14px }
 .detail-info .daily-rate { font-size:1.5rem; font-weight:800; color:#f6c67b }
 .daily-rate small,.rental-panel small { color:#bacabf; font-weight:500; font-size:14px }
 .rental-panel { background:#192b23; border-radius:18px; padding:clamp(14px,2vw,26px); border:1px solid #ffffff1a }
@@ -125,8 +150,8 @@ html:has(.cart-dock) { scroll-padding-top:135px }
   .hero .photo-controls { right:max(6%,94px)!important }
 }
 @media(max-width:700px) {
-  .hero .hero-copy > .row { bottom:88px!important; left:5%!important; right:5%!important; width:90%!important; gap:10px!important }
-  .hero .hero-copy > .row .btn { flex:1 1 0!important; padding:10px 4px!important; font-size:13px!important; white-space:normal }
+  .hero .hero-copy > .row { bottom:88px!important; left:20px!important; right:auto!important; width:calc(100% - 40px)!important; justify-content:flex-start!important; gap:8px!important }
+  .hero .hero-copy > .row .btn { flex:0 1 auto!important; padding:10px clamp(8px,3vw,16px)!important; font-size:13px!important; white-space:normal }
   .hero .photo-controls { bottom:24px!important; right:5%!important; left:5%!important; justify-content:center }
   .hero .photo-controls > button { width:40px; height:40px }
   .hero .photo-shade { background:linear-gradient(#08160fc9,#08160f77 45%,transparent 64%,#07140ec9 88%)!important }

@@ -8,7 +8,7 @@ const config: NextConfig = {
   experimental: { cpus: 1 },
   images: {
     formats: ['image/webp'],
-    localPatterns: [],
+    localPatterns: [{pathname: '/logo.png', search: ''}],
     minimumCacheTTL: 3600,
     remotePatterns: storageHost ? [{
       protocol: 'https',
