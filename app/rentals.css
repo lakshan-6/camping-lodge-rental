@@ -13,6 +13,7 @@
 
 /* Shared storefront controls */
 .camping-nav-actions .btn.nav-login { display:inline-flex; align-items:center; gap:6px; white-space:nowrap }
+.nav-login span { max-width:min(14vw, 12rem); overflow:hidden; text-overflow:ellipsis }
 @media(max-width:760px) {
   .nav.camping-nav .camping-nav-actions > .btn.nav-login {
     width:44px; height:44px; padding:0; justify-content:center; border-radius:50%;
