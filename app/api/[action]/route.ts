@@ -5,6 +5,8 @@ import nodemailer from 'nodemailer';
 import type { User } from '@supabase/supabase-js';
 import { databaseConfigured, db, identity, settings } from '../../../lib/server';
 import { normalizeContactPhone } from '../../../lib/contact-phone';
+import { readTreks, saveTreks } from '../../../lib/trek-store';
+import { trekSchema } from '../../../lib/trek-schema';
 import seed from '../../../lib/seed.json';
 
 export const dynamic = 'force-dynamic';
@@ -150,6 +152,10 @@ export async function GET(req: Request, { params }: Context) {
       return ok({ profile: savedProfile, orders: savedOrders, favorites: savedFavorites, role: userRole });
     }
 
+    if (action === 'treks') {
+      if (!(await role(user))) return fail('Forbidden',403);
+      return ok(await readTreks());
+    }
     if (action === 'admin') {
       const userRole = await role(user);
       if (!userRole) return fail('Admin access requires an assigned Owner or Staff role', 403);
@@ -313,6 +319,11 @@ const product = (cartItem.kind === 'item' ? items ?? [] : packages ?? [])
 
     const userRole = await role(user);
     if (!userRole) return fail('Forbidden', 403);
+    if (action === 'treks') {
+      const {revision, data} = z.object({revision:z.number().int().nonnegative(), data:trekSchema}).parse(body);
+      const saved = await saveTreks(revision,data);
+      return saved ? ok(saved) : fail('Another admin saved changes. Reload the packages before editing again.',409);
+    }
     if (action === 'settings') {
       if (userRole !== 'Owner') return fail('Owner only', 403);
       checked(await client.from('settings').upsert({ id: 1, data: body }));

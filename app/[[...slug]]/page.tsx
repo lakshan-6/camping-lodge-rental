@@ -7,11 +7,21 @@ import { activeCatalogue, activeItem, activePackages } from '../../lib/public-re
 import { rentalId, rentalPath } from '../../lib/rental-url';
 import { publicPages, siteOrigin } from '../../lib/seo';
 import Site from './site';
+import Trekking from '../../components/Trekking';
+import { publicTreks } from '../../lib/trek-store';
+import type { Trek } from '../../lib/trek-schema';
 
 export const dynamic = 'force-dynamic';
 type Props = { params: Promise<{ slug?: string[] }> };
 const privatePages = new Set(['login', 'cart', 'checkout', 'account', 'admin']);
 const siteSettings = cache(() => settings().catch(() => defaults));
+
+function resolveTrek(slug: string[], treks: Trek[]) {
+  if (slug.length === 1) return;
+  const trip = treks.find(t => t.slug === slug[1]);
+  if (slug.length !== 2 || !trip) notFound();
+  return trip;
+}
 
 function shareImage(...candidates: (string | undefined)[]) {
   return candidates.find(value => value && /^(?:\/(?![\/\\])|https?:\/\/)/i.test(value)) || '/hero/camp-1.webp';
@@ -37,14 +47,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (slug.length === 1 && privatePages.has(path)) {
     return { title: `${path[0].toUpperCase() + path.slice(1)} | ${site.name}`, robots: { index: false } };
   }
-  const rental = slug.length > 1 ? await resolveRental(slug) : null;
+  const trip = path === 'guide' ? resolveTrek(slug, (await publicTreks()).trips) : undefined;
+  const rental = !trip && slug.length > 1 ? await resolveRental(slug) : null;
   const item = rental?.item;
   if (!item && !Object.hasOwn(publicPages, path)) notFound();
-  const [heading, summary] = item
+  const [heading, summary] = trip ? [trip.title, trip.summary] : item
     ? [`${item.name} Rental in Kandy`, item.description || `Rent ${item.name} from Camping Lodge in Kandy. Check daily rates and rental dates.`]
     : publicPages[path as keyof typeof publicPages];
-  const url = rental?.url ?? '/' + path;
-  const cover = item && 'images' in item ? item.images?.[0] : item && 'image' in item ? item.image : undefined;
+  const url = trip ? '/guide/' + trip.slug : rental?.url ?? '/' + path;
+  const cover = trip ? trip.images[0] : item && 'images' in item ? item.images?.[0] : item && 'image' in item ? item.image : undefined;
   const title = `${heading} | ${site.name}`;
   const description = !path && site.seo && site.seo !== defaults.seo ? site.seo : summary;
   return {
@@ -56,6 +67,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function Page({ params }: Props) {
   const { slug = [] } = await params;
+  if (slug[0] === 'guide') {
+    const site = await siteSettings();
+    if (!site.guide) notFound();
+    const catalogue = await publicTreks();
+    const trip = resolveTrek(slug, catalogue.trips);
+    return <Site path={slug.join('/')}>
+      <Trekking catalogue={catalogue} trip={trip} phone={site.whatsapp || defaults.whatsapp}/>
+    </Site>;
+  }
   if (slug.length > 1) {
     const {item, section, url} = await resolveRental(slug);
     const isPackage = section === 'packages';
@@ -78,7 +98,6 @@ export default async function Page({ params }: Props) {
   }
   const path = slug[0] || '';
   if (!Object.hasOwn(publicPages, path) && !privatePages.has(path)) notFound();
-  if (path === 'guide' && !(await siteSettings()).guide) notFound();
   const [catalog, packages] = await Promise.all([
     path === 'rent' || path === 'packages' ? activeCatalogue().catch(() => []) : [],
     path === 'packages' ? activePackages().catch(() => []) : [],

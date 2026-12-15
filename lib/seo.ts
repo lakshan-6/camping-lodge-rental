@@ -8,7 +8,7 @@ export const publicPages = {
   '': ['Camping Gear Rental in Kandy, Sri Lanka', 'Rent tents, camping equipment and ready-made packages from Camping Lodge in Kandy. Choose your dates and check availability for your trip.'],
   rent: ['Tent & Camping Equipment Rental in Kandy', 'Browse camping gear for rent in Kandy, compare daily rates in LKR and check availability for your pickup and return dates.'],
   packages: ['Camping Gear Rental Packages in Kandy', 'Compare camping packages, see the gear included in each bundle and choose rental dates for pickup in Kandy.'],
-  guide: ['Camping Guides for Sri Lanka', 'Plan your next camping trip with practical camping guides from Camping Lodge.'],
+  guide: ['Guided Treks in Hanthana and Knuckles', 'Compare guided day hikes from Kandy, two Five Peaks trails and a three-day Knuckles camping expedition. Check difficulty, inclusions and what to bring.'],
   contact: ['Contact Camping Lodge in Kandy', 'Ask about gear availability, pickup in Kandy and delivery options for your camping rental.'],
   about: ['About Camping Lodge', 'Learn about Camping Lodge and our camping equipment rental service in Kandy, Sri Lanka.'],
   reviews: ['Customer Reviews', 'Read what campers say about their Camping Lodge rental experience.'],

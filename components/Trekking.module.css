@@ -1,0 +1,39 @@
+.treks { padding:clamp(28px,5vw,72px) 0 40px; overflow-wrap:anywhere; min-width:0 }
+.treks header { max-width:720px; margin-bottom:32px }
+.treks h1 { font-size:clamp(2.35rem,5.4vw,4.8rem); line-height:1.08; margin:12px 0 20px; letter-spacing:-.045em }
+.treks h1 em,.back { color:#f5c577 }
+.treks h2 { font-size:clamp(1.3rem,2.2vw,1.8rem); line-height:1.22; letter-spacing:-.035em; margin:0 }
+.treks p:not(:global(.eyebrow)),.list { color:#c1cdc5; line-height:1.7; max-width:72ch; margin:0 }
+.grid,.detail { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(16px,2.4vw,32px) }
+.panel { display:flex; flex-direction:column; border-radius:22px; background:#19261f; border:1px solid #ffffff21; overflow:hidden; min-width:0 }
+.cover { width:100%; aspect-ratio:5/2; object-fit:cover }
+.detail article p,.list li,.info details p { white-space:pre-line }
+.landscape { display:block; width:100%; height:auto; flex:none }
+.body { display:flex; flex-direction:column; flex:1; gap:14px; padding:clamp(17px,2.1vw,30px) }
+.body h2 a:hover { color:#f5c577 }
+.facts,.actions { display:flex; flex-wrap:wrap; gap:8px; padding:0; list-style:none; margin:0 }
+.facts li { border:1px solid #c0ddbb38; border-radius:30px; font-size:.84rem; color:#c4e5bd; padding:5px 12px }
+.actions { margin-top:auto; padding-top:8px }
+.actions a { flex:1 1 auto; justify-content:center; font-size:.875rem; min-height:44px; padding-inline:12px }
+.detail { grid-template-columns:minmax(0,1.65fr) minmax(280px,1fr); align-items:start; gap:5%; margin-top:28px }
+.detail aside { position:sticky; top:100px }
+.detail h1 { font-size:clamp(2rem,4vw,3.8rem) }
+.detail .facts { margin-bottom:16px }
+.detail article h2,.info h2 { margin:32px 0 12px }
+.list { padding-left:1.2em; list-style:disc }
+.list li { margin-bottom:6px }
+.list li::marker { color:#f5c577 }
+.info { margin-top:42px }
+.info details { border-bottom:1px solid #ffffff24 }
+.info summary { display:flex; justify-content:space-between; gap:14px; padding:18px 0; cursor:pointer; font-weight:700; list-style:none }
+.info summary::-webkit-details-marker { display:none }
+.info summary::after { content:'+'; color:#f5c577 }
+.info details[open] summary::after { content:'−' }
+.info details p { padding-bottom:20px }
+@media(max-width:760px) {
+  .grid,.detail { grid-template-columns:minmax(0,1fr); gap:20px }
+  .detail aside { position:static }
+  .info { padding-bottom:42px }
+  .body :global(.eyebrow) { font-size:11px; letter-spacing:.08em }
+  .facts li { font-size:.78rem; padding:4px 9px }
+}

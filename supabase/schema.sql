@@ -74,3 +74,12 @@ create or replace function public.change_status(p_id uuid,p_status text) returns
 revoke execute on function public.check_stock(jsonb,date,date,uuid),public.book(jsonb,jsonb),public.change_status(uuid,text) from public,anon,authenticated;
 grant execute on function public.check_stock(jsonb,date,date,uuid),public.book(jsonb,jsonb),public.change_status(uuid,text) to service_role;
 insert into storage.buckets(id,name,public) values('gear','gear',true) on conflict do nothing;
+
+create table if not exists public.trek_catalogue (
+  id integer primary key default 1 check (id = 1),
+  revision integer not null default 1 check (revision > 0),
+  data jsonb not null check (jsonb_typeof(data->'trips') = 'array' and jsonb_typeof(data->'info') = 'array')
+);
+alter table public.trek_catalogue enable row level security;
+revoke all on public.trek_catalogue from public, anon, authenticated;
+grant select, insert, update on public.trek_catalogue to service_role;

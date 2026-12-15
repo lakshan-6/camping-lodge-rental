@@ -1,0 +1,20 @@
+.editor, .editor fieldset, .editor section { display:grid; gap:16px; min-width:0; grid-template-columns:minmax(0,1fr) }
+.editor fieldset { border:none; padding:0; margin:0 }
+.editor p { color:#c3cec7; font-size:.9rem; overflow-wrap:anywhere }
+.editor strong { overflow-wrap:anywhere }
+.editor h3 { font-size:1.2rem; margin:10px 0 0 }
+.editor img { width:78px; height:62px; border-radius:10px; object-fit:cover }
+.editor :is(input,select,textarea,label) { min-width:0; max-width:100% }
+.editor input[type=checkbox] { width:20px; height:20px; accent-color:#efbc69 }
+.editor textarea { resize:vertical }
+.grid { display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr)) }
+.row,.point { display:flex; gap:10px; align-items:center; flex-wrap:wrap }
+.point textarea { flex:1 1 170px }
+.editor button:not(:global(.btn)) { border:1px solid #ffffff38; padding:8px 14px; border-radius:20px; min-height:42px; color:inherit; background:#243f32 }
+.editor button:not(:disabled):hover { filter:brightness(1.2) }
+.editor button:disabled { opacity:.55; cursor:default }
+.editor button.danger { background:#502f2a; color:#ffe0d7 }
+.editor a,.editor [role=status] { color:#f7c979 }
+.editor [role=status]:empty { display:none }
+.bar { position:sticky; bottom:0; padding:14px 0; background:#19261f; z-index:2; margin-top:16px }
+.bar .row { padding-right:60px }

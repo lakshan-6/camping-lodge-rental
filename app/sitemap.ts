@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next';
+import { publicTreks } from '../lib/trek-store';
 import defaults from '../lib/defaults.json';
 import { activeCatalogue, activePackages } from '../lib/public-rentals';
 import { rentalPath } from '../lib/rental-url';
@@ -16,6 +17,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   );
   return [
     ...pages.map(path => ({ url: siteOrigin + '/' + path })),
+    ...(site.guide ? (await publicTreks()).trips.map(trip => ({url: siteOrigin + '/guide/' + trip.slug})) : []),
     ...packages.map(bundle => ({ url: siteOrigin + rentalPath(bundle, 'packages') })),
     ...catalog.map(item => ({ url: siteOrigin + rentalPath(item) })),
   ];
