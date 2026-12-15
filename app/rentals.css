@@ -22,7 +22,7 @@
 }
 @media (prefers-reduced-motion:no-preference) {
   @keyframes storefront-enter { from { opacity:0; transform:translateY(15px) } }
-  .hero .hero-copy,.info-page,.contact-hero,.gear-swipe-mode .gear-card {
+  .hero .hero-copy,.info-page,.contact-hero,.gear-swipe-mode .gear-card,.package-list-mode .gear-card {
     animation:storefront-enter .35s ease-out;
   }
 }
@@ -54,10 +54,6 @@
 .category-strip button[aria-pressed=true] { background:#f3c57a; color:#19241c; font-weight:800 }
 .shop-empty { text-align:center; padding:48px 0 }
 .shop-empty h2,.spec-sheet h2 { font-size:1.25rem; margin-bottom:14px }
-@media (min-width:701px) {
-  /* A short package row keeps the same column width as a full gear row. */
-  .gear-grid:has(> .gear-card--package) { grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr)) }
-}
 .gear-card-media { position:relative; isolation:isolate }
 .gear-photo-link { position:absolute; inset:0; z-index:1; border-radius:inherit }
 .gear-photo-link:focus-visible { outline:3px solid #ffc368; outline-offset:-4px }

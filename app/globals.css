@@ -944,14 +944,41 @@ body,button,input,select,textarea{font-family:var(--font-manrope),'Segoe UI',Ari
 
   /* 3. Product image - keep full poster */
 
-  .gear-card .gear-card-media {
+  .gear-card--item .gear-card-media {
     aspect-ratio: 1 / 1 !important;
   }
 
-  .gear-card .gear-card-media .photo {
+  .gear-card--item .gear-card-media .photo {
     width: 100%;
     height: 100%;
     object-fit: contain !important;
+  }
+
+  /* 4. Package image - fill the card */
+
+  .gear-card--package .gear-card-media {
+    aspect-ratio: 4 / 3 !important;
+    background: #17251e;
+    overflow: hidden;
+    border-radius: 12px;
+  }
+
+  .gear-card--package .gear-card-media .photo {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    object-position: center !important;
+    display: block;
+  }
+
+  .gear-package-info {
+    font-size: 11px !important;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+
+  .gear-package-info p {
+    margin: 2px 0;
   }
 
   /* 5. Compact hero CTA buttons */
@@ -1005,6 +1032,72 @@ body,button,input,select,textarea{font-family:var(--font-manrope),'Segoe UI',Ari
   }
 }
 
+/* ==========================================
+   CAMPING LODGE - DESKTOP PACKAGE CARDS FIX
+   ========================================== */
+
+@media (min-width: 701px) {
+
+  .gear-card--package {
+    display: flex;
+    flex-direction: column;
+    gap: 12px !important;
+    height: 100%;
+  }
+
+  /* Equal image sizes for all packages */
+  .gear-card--package .gear-card-media {
+    width: 100%;
+    aspect-ratio: 4 / 3 !important;
+    height: auto !important;
+    background: #17271e;
+    overflow: hidden;
+    border-radius: 16px;
+    padding: 0 !important;
+  }
+
+  .gear-card--package .gear-card-media .photo {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    object-fit: cover !important;
+    object-position: center !important;
+    border-radius: 16px;
+  }
+
+  /* Package title */
+  .gear-card--package .gear-card-title {
+    font-size: 21px;
+    line-height: 1.3;
+    min-height: 0 !important;
+    margin: 4px 0 !important;
+  }
+
+  /* Price */
+  .gear-card--package .price {
+    margin: 4px 0 !important;
+  }
+
+  /* Package details */
+  .gear-card--package .gear-package-info {
+    font-size: 13px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+
+  .gear-card--package .gear-package-info p {
+    margin: 4px 0;
+  }
+
+  /* Keep buttons at the bottom */
+  .gear-card--package .gear-card-actions {
+    margin-top: auto !important;
+    padding-top: 12px;
+  }
+
+}
 /* =========================
    VISIT SECTION - OPTION 4
 ========================= */
@@ -2078,6 +2171,26 @@ body,button,input,select,textarea{font-family:var(--font-manrope),'Segoe UI',Ari
     height:auto !important;
     justify-content:flex-start;
     padding-bottom:150px !important;
+  }
+}
+
+@media (max-width: 700px) {
+  .package-list-mode .gear-grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr);
+    overflow: visible !important;
+    scroll-snap-type: none;
+    padding: 0 !important;
+  }
+
+  .package-list-mode .gear-grid > .gear-card {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+  }
+
+  .package-list-mode .gear-card-actions {
+    flex-wrap: wrap;
   }
 }
 

@@ -529,7 +529,7 @@ function dates(compact = false){
 
 
 
-function packageContents(bundle: {id: string; price: number}) {
+function packageContents(bundle: {id: string; price: number}, preview = false) {
   const quantities = new Map<string, number>();
   for (const line of requirements(bundle.id, 'package', data.packages)) {
     quantities.set(line.item_id, (quantities.get(line.item_id) ?? 0) + line.quantity);
@@ -541,15 +541,19 @@ function packageContents(bundle: {id: string; price: number}) {
   const savings = complete
     ? contents.reduce((sum, line) => sum + Number(line.gear.price) * line.quantity, 0) - bundle.price
     : 0;
+  const visible = preview ? contents.slice(0, 3) : contents;
+  const remaining = contents.length - visible.length;
+
   return <div className="gear-package-info">
     {contents.length > 0 && <>
       <p className="package-contents-heading">Included gear</p>
       <ul className="package-contents-list">
-        {contents.map(line => <li key={line.id}>
+        {visible.map(line => <li key={line.id}>
           <span>{line.quantity} ×</span>
           {line.gear ? <a href={rentalPath(line.gear)}>{line.gear.name}</a> : <span>Unavailable gear</span>}
         </li>)}
       </ul>
+      {remaining > 0 && <p className="muted">+{remaining} more in Details</p>}
     </>}
     {!complete && <p>Package unavailable. Check back for updates to the included gear.</p>}
     {savings > 0 && <p className="muted">Save {money(savings)} / day compared with separate rentals</p>}
@@ -692,11 +696,12 @@ function cards(
   kind = 'item',
   gridMode = false
 ) {
+  const packageList = kind === 'package' && gridMode;
   if (data.loading && !items.length) return <GearSkeleton/>;
   return (
     <div
       className={`gear-carousel-shell ${
-        gridMode ? 'rent-grid-mode' : 'gear-swipe-mode'
+        packageList ? 'package-list-mode' : gridMode ? 'rent-grid-mode' : 'gear-swipe-mode'
       }`}
     >
       {!gridMode && (
@@ -774,6 +779,8 @@ function cards(
                 {money(p.price)}
                 <small className="muted"> / day</small>
               </div>
+
+              {kind === 'package' && packageContents(p, true)}
 
               <div className="row gear-card-actions">
                 <a className="btn outline gear-details-button" href={href}>Details</a>
