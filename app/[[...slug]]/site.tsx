@@ -491,14 +491,18 @@ function dates(compact = false){
 
 
 
-function packageContents(bundle: {id: string; price: number}, preview = false) {
+function packageGear(packageId: string) {
   const quantities = new Map<string, number>();
-  for (const line of requirements(bundle.id, 'package', data.packages)) {
+  for (const line of requirements(packageId, 'package', data.packages)) {
     quantities.set(line.item_id, (quantities.get(line.item_id) ?? 0) + line.quantity);
   }
-  const contents = Array.from(quantities, ([id, quantity]) => ({
+  return Array.from(quantities, ([id, quantity]) => ({
     id, quantity, gear: data.catalog.find((item: {id: string}) => item.id === id),
   }));
+}
+
+function packageContents(bundle: {id: string; price: number}, preview = false) {
+  const contents = packageGear(bundle.id);
   const complete = contents.length > 0 && contents.every(line => line.gear);
   const savings = complete
     ? contents.reduce((sum, line) => sum + Number(line.gear.price) * line.quantity, 0) - bundle.price
@@ -784,6 +788,9 @@ function checkout() {
       const item=get(line);
       return {
         key:line.kind+':'+line.id, name:item?.name || 'Unavailable item', missing:!item,
+        included:line.kind==='package' ? packageGear(line.id).map(({gear,quantity})=>({
+          name:gear?.name || 'Unavailable gear', quantity,
+        })) : undefined,
         image:item?.images?.[0] || item?.image, price:Number(item?.price || 0),
         quantity:line.quantity,
         remove:()=>C(cart.filter(other=>other!==line)),

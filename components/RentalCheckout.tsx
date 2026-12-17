@@ -9,6 +9,7 @@ type Customer = {
 type FieldKey = Exclude<keyof Customer,'delivery'>;
 type Line = {
   key:string; name:string; image?:string; price:number; quantity:number;
+  included?: {name:string; quantity:number}[];
   missing:boolean; quantityInput:ReactNode; remove:()=>void;
 };
 type Props = {
@@ -21,23 +22,53 @@ type Props = {
 
 function rentalWhatsAppUrl(props: Props, customer: Customer, payable: number) {
   const { lines, days, money } = props;
+  const packages = lines.filter(line => line.included !== undefined);
+  const items = lines.filter(line => line.included === undefined);
+  const duration = days + (days === 1 ? ' Day' : ' Days');
+  const showGrandTotal = packages.length > 0 &&
+    (lines.length > 1 || props.deposit > 0 || (customer.delivery && props.deliveryFee > 0));
   const message = [
-    `Hello ${props.business}! I'd like to request a rental.`,
+    `🏕️ Hello ${props.business}! I'd like to request a rental.`,
+    '',
+    '👤 *Customer Details:*',
     'Name: ' + customer.name.trim(),
     'Phone: ' + customer.phone.trim(),
     'NIC: ' + customer.nic.trim().toUpperCase(),
     ...(customer.email?.trim() ? ['Email: ' + customer.email.trim()] : []),
-    `Pickup: ${props.pickup} | Return: ${props.end}`,
-    'Items:',
-    ...lines.map((line, i) =>
-      `${i+1}. ${line.name} × ${line.quantity} – ${money(line.price)} × ${days} day(s) = ${money(line.price * line.quantity * days)}`),
+    '',
+    `📅 *Pickup:* ${props.pickup}`,
+    `📅 *Return:* ${props.end}`,
+    `📆 *Duration:* ${duration}`,
+    '',
+    ...packages.flatMap(({name, quantity, price, included = []}, i) => [
+      `📦 *${i+1}. ${name} × ${quantity}*`,
+      '',
+      '🏕️ *Included Items:*',
+      ...(included.length
+        ? included.map(gear => `- ${gear.name} × ${gear.quantity * quantity}`)
+        : ['Please confirm package contents.']),
+      '',
+      `💵 Daily Rate: ${money(price)}${quantity > 1 ? ' per package' : ''}`,
+      `💰 *Package Total: ${money(price * quantity * days)}*`,
+      ...(i < packages.length - 1 || items.length ? [''] : []),
+    ]),
+    ...(items.length ? [
+      packages.length ? '🎒 *Extra Rental Items:*' : '🎒 *Items:*',
+      ...items.map((line, i) =>
+        `${i+1}. ${line.name} × ${line.quantity} – ${money(line.price)} × ${duration} = ${money(line.price * line.quantity * days)}`),
+    ] : []),
     ...(customer.delivery
-      ? ['Delivery: ' + money(props.deliveryFee), 'Address: ' + customer.address.trim()]
-      : props.showHandover ? ['Pickup in Kandy'] : []),
-    ...(props.deposit > 0 ? ['Non-refundable deposit: ' + money(props.deposit)] : []),
-    ...(customer.notes?.trim() ? ['Notes: ' + customer.notes.trim()] : []),
-    'Estimated total: ' + money(payable),
-    'Please confirm availability and the final price. Thank you!',
+      ? ['🚚 Delivery: ' + money(props.deliveryFee), '📍 Address: ' + customer.address.trim()]
+      : props.showHandover ? ['📍 Pickup in Kandy'] : []),
+    ...(props.deposit > 0 ? ['💳 Non-refundable deposit: ' + money(props.deposit)] : []),
+    ...(customer.notes?.trim() ? ['💬 Notes: ' + customer.notes.trim()] : []),
+    ...(!packages.length || showGrandTotal ? [
+      '',
+      `💰 *${showGrandTotal ? 'Grand Total' : 'Estimated total'}: ${money(payable)}*`,
+    ] : []),
+    '',
+    '📝 *Customer Note:*',
+    'Hi, I would like to confirm availability, rental dates, and payment for these items.',
   ].join('\n');
   return 'https://wa.me/' + props.whatsapp.replace(/\D/g, '') + '?text=' + encodeURIComponent(message);
 }
