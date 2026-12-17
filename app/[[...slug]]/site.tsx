@@ -369,7 +369,7 @@ for (const item of data.catalog) {
   if (key && !categories.has(key)) categories.set(key, item.category.trim());
 }
 const cartPage = page === 'cart' || page === 'checkout';
-const get=(c:any)=>(c.kind==='item'?data.catalog:data.packages).find((p:any)=>p.id===c.id);const total=cart.reduce((n,c)=>n+Number(get(c)?.price||0)*c.quantity*days,0);const payable=total+(details.delivery?Number(s.delivery_charge || 0):0)+(s.deposit_enabled?Number(s.deposit):0);
+const get=(c:any)=>(c.kind==='item'?data.catalog:data.packages).find((p:any)=>p.id===c.id);const total=cart.reduce((n,c)=>n+Number(get(c)?.price||0)*c.quantity*days,0);
 const dateKey = pickup + '/' + ret;
 const validDates = validRentalDates(pickup, ret, currentDay);
 const datesReady = validDates && rentalDateSelection.selected.every(Boolean);
@@ -777,7 +777,7 @@ function checkout() {
     customer={details} update={set} blocked={blocked} money={money}
     business={s.name} whatsapp={s.whatsapp}
     pickup={pickup} end={ret} dates={dates(true)} days={days}
-    total={total} payable={payable} deliveryFee={Number(s.delivery_charge || 0)}
+    total={total} showHandover={s.show_handover === true} deliveryFee={Number(s.delivery_charge || 0)}
     deposit={s.deposit_enabled ? Number(s.deposit) : 0}
     address={s.address || defaults.address} map={s.map_url || s.map || defaults.map}
     lines={cart.map(line=>{
@@ -943,14 +943,23 @@ function saveAdminEdit() {
     N('Saved');
   });
 }
-function adminUI(){if(!user)return login();if(!admin)return <p>Admin access requires an assigned Owner or Staff role.</p>;const rows=admin[map[section]]||[];return <div className="admin"><aside className="side"><div className="brand"><img src={s.logo} alt=""/>Admin</div>{sections.filter(x=>admin.role==='Owner'||!['Users','Settings'].includes(x)).map(x=><button key={x} style={{fontWeight:section===x?800:400}} onClick={()=>{SEC(x);E(null);Q('')}}>{x}</button>)}</aside><main className="stack min-w-0"><h2>{section}</h2>{section==='Trekking Packages'?<TrekAdmin api={api}/>:section==='Overview'?<div className="gridcards">
+function adminUI(){if(!user)return login();if(!admin)return <p>Admin access requires an assigned Owner or Staff role.</p>;const rows=admin[map[section]]||[];const settingsDraft=edit||admin.settings;const showHandover=settingsDraft?.show_handover === true;return <div className="admin"><aside className="side"><div className="brand"><img src={s.logo} alt=""/>Admin</div>{sections.filter(x=>admin.role==='Owner'||!['Users','Settings'].includes(x)).map(x=><button key={x} style={{fontWeight:section===x?800:400}} onClick={()=>{SEC(x);E(null);Q('')}}>{x}</button>)}</aside><main className="stack min-w-0"><h2>{section}</h2>{section==='Trekking Packages'?<TrekAdmin api={api}/>:section==='Overview'?<div className="gridcards">
   {[
     ['Rental items',admin.catalog.length],
     ['Rental packages',admin.packages.length],
     ['Customer profiles',admin.profiles.length],
     ['Unread messages',admin.messages.filter((m:any)=>!m.read).length],
   ].map(([label,value])=><div className="paper" key={label}><p>{label}</p><h2>{value}</h2></div>)}
-</div>:section==='Settings'?<form className="paper fields" onSubmit={e=>{e.preventDefault();run(async()=>{const clean={...(edit || admin.settings)};if(typeof clean.gallery_images==='string')clean.gallery_images=JSON.parse(clean.gallery_images||'[]');if(typeof clean.hidden_reviews==='string')clean.hidden_reviews=JSON.parse(clean.hidden_reviews);await api('settings',clean);await refresh();E(null);N('Settings saved')})}}>{Object.entries(edit||admin.settings).filter(([k])=>k!=='gallery_images').map(([k,v])=><Field key={k} name={k} value={Array.isArray(v)?JSON.stringify(v):v} type={typeof v==='boolean'?'checkbox':typeof v==='number'?'number':'text'} onChange={x=>E({...edit||admin.settings,[k]:x})}/>)}<label>Upload logo<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>run(async()=>{const f=new FormData();f.append('file',e.target.files![0]);E({...edit||admin.settings,logo:(await api('upload',f)).url})})}/></label><div className="gallery-admin-panel">
+</div>:section==='Settings'?<form className="paper fields" onSubmit={e=>{e.preventDefault();run(async()=>{const clean={...(edit || admin.settings)};if(typeof clean.gallery_images==='string')clean.gallery_images=JSON.parse(clean.gallery_images||'[]');if(typeof clean.hidden_reviews==='string')clean.hidden_reviews=JSON.parse(clean.hidden_reviews);await api('settings',clean);await refresh();E(null);N('Settings saved')})}}>
+  <section style={{gridColumn:'1 / -1'}}>
+    <h3>How will you get your gear?</h3>
+    <p>Checkout pickup and delivery options are {showHandover?'shown':'hidden'} in these settings. Click Save settings to publish.</p>
+    <button type="button" className="btn outline" disabled={busy}
+      onClick={()=>E({...settingsDraft,show_handover:!showHandover})}>
+      {showHandover?'Hide':'Show'} pickup and delivery options
+    </button>
+  </section>
+  {Object.entries(settingsDraft).filter(([k])=>k!=='gallery_images' && k!=='show_handover').map(([k,v])=><Field key={k} name={k} value={Array.isArray(v)?JSON.stringify(v):v} type={typeof v==='boolean'?'checkbox':typeof v==='number'?'number':'text'} onChange={x=>E({...edit||admin.settings,[k]:x})}/>)}<label>Upload logo<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>run(async()=>{const f=new FormData();f.append('file',e.target.files![0]);E({...edit||admin.settings,logo:(await api('upload',f)).url})})}/></label><div className="gallery-admin-panel">
   <h3>Adventure gallery photos</h3>
   <p className="muted">Upload your adventure photos (JPEG, PNG or WebP, up to 5 MB each). They appear on the homepage after Save settings.</p>
   <label>

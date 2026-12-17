@@ -9,5 +9,6 @@ Sign in at /account then open /admin. Owner can edit settings and assign roles; 
 - Messages: read contact submissions, toggle read status or reply by email.
 - Guides: add article text and cover; Owner can disable entire guide in Settings.
 - Subscribers: export CSV for launch notifications; obtain consent before marketing.
+- In Settings, use Show or Hide under "How will you get your gear?" and click Save settings. Hidden by default, this section controls pickup and delivery choices, addresses and delivery fees in checkout and the WhatsApp draft.
 - Settings: edit business and contact details, logo, hero URL, map embed, hours, visibility, deposit, delivery and Place ID. API key stays server-side in environment variables.
 - Users: assign existing Auth user UUID as Owner or Staff. Keep at least one Owner.

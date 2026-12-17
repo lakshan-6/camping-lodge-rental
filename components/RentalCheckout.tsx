@@ -14,13 +14,13 @@ type Line = {
 type Props = {
   customer:Customer; update:(key:keyof Customer, value:string|boolean)=>void;
   lines:Line[]; pickup:string; end:string; days:number; dates:ReactNode;
-  address:string; map:string; deliveryFee:number; deposit:number; total:number; payable:number;
+  address:string; map:string; deliveryFee:number; deposit:number; total:number; showHandover:boolean;
   business:string; whatsapp:string; blocked:string;
   money:(amount:number)=>string;
 };
 
-function rentalWhatsAppUrl(props: Props) {
-  const { customer, lines, days, money } = props;
+function rentalWhatsAppUrl(props: Props, customer: Customer, payable: number) {
+  const { lines, days, money } = props;
   const message = [
     `Hello ${props.business}! I'd like to request a rental.`,
     'Name: ' + customer.name.trim(),
@@ -31,11 +31,12 @@ function rentalWhatsAppUrl(props: Props) {
     'Items:',
     ...lines.map((line, i) =>
       `${i+1}. ${line.name} × ${line.quantity} – ${money(line.price)} × ${days} day(s) = ${money(line.price * line.quantity * days)}`),
-    customer.delivery ? 'Delivery: ' + money(props.deliveryFee) : 'Pickup in Kandy',
-    ...(customer.delivery ? ['Address: ' + customer.address.trim()] : []),
+    ...(customer.delivery
+      ? ['Delivery: ' + money(props.deliveryFee), 'Address: ' + customer.address.trim()]
+      : props.showHandover ? ['Pickup in Kandy'] : []),
     ...(props.deposit > 0 ? ['Non-refundable deposit: ' + money(props.deposit)] : []),
     ...(customer.notes?.trim() ? ['Notes: ' + customer.notes.trim()] : []),
-    'Estimated total: ' + money(props.payable),
+    'Estimated total: ' + money(payable),
     'Please confirm availability and the final price. Thank you!',
   ].join('\n');
   return 'https://wa.me/' + props.whatsapp.replace(/\D/g, '') + '?text=' + encodeURIComponent(message);
@@ -57,7 +58,9 @@ function validate(customer:Customer) {
 }
 
 export function RentalCheckout(props:Props) {
-  const {customer:c, update, lines, money, days, blocked} = props;
+  const {showHandover, update, lines, money, days, blocked} = props;
+  const c = showHandover ? props.customer : {...props.customer, delivery:false, address:''};
+  const payable = props.total + props.deposit + (c.delivery ? props.deliveryFee : 0);
   const [step, setStep] = useState(0);
   const [checked, setChecked] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -100,7 +103,7 @@ export function RentalCheckout(props:Props) {
       if (step===0) return go(1);
       if (firstError) { setChecked(true); go(1,firstError); return; }
       if (step===1) return go(2);
-      const url = rentalWhatsAppUrl(props);
+      const url = rentalWhatsAppUrl(props, c, payable);
       window.open(url, '_blank', 'noopener,noreferrer');
     }}>
       <section className="booking-body">
@@ -125,13 +128,15 @@ export function RentalCheckout(props:Props) {
             {field('email','Email',254,'email','email')}
           </div>
           <p className="booking-hint">Opening WhatsApp shares your request details, including your NIC and any email you enter, with WhatsApp. Send the draft to reach Camping Lodge. <a href="/privacy" target="_blank" rel="noreferrer">Privacy policy ↗</a></p>
-          <fieldset><legend>How will you get your gear?</legend>
-            <div className="handover">
-              <label><input name="handover" type="radio" checked={!c.delivery} onChange={()=>update('delivery',false)}/>Pickup</label>
-              <label><input name="handover" type="radio" checked={c.delivery} onChange={()=>update('delivery',true)}/>Delivery · {money(props.deliveryFee)}</label>
-            </div>
-          </fieldset>
-          {c.delivery?field('address','Delivery address',1000,'street-address'):pickupCard}
+          {showHandover && <>
+            <fieldset><legend>How will you get your gear?</legend>
+              <div className="handover">
+                <label><input name="handover" type="radio" checked={!c.delivery} onChange={()=>update('delivery',false)}/>Pickup</label>
+                <label><input name="handover" type="radio" checked={c.delivery} onChange={()=>update('delivery',true)}/>Delivery · {money(props.deliveryFee)}</label>
+              </div>
+            </fieldset>
+            {c.delivery?field('address','Delivery address',1000,'street-address'):pickupCard}
+          </>}
           <label>Notes (optional)<textarea rows={3} maxLength={2000} value={c.notes??''} onChange={e=>update('notes',e.target.value)}/></label>
         </>}
         {step===2 && <>
@@ -141,7 +146,7 @@ export function RentalCheckout(props:Props) {
             {c.email && <p>{c.email}</p>}
             {c.notes && <p>{c.notes}</p>}
           </div>
-          {c.delivery?<div className="pickup-card"><strong>Delivery address</strong><p>{c.address}</p></div>:pickupCard}
+          {showHandover && (c.delivery?<div className="pickup-card"><strong>Delivery address</strong><p>{c.address}</p></div>:pickupCard)}
           <p className="booking-hint">Send the draft in WhatsApp. Our team will confirm availability and the final price. Opening WhatsApp does not reserve gear.</p>
         </>}
       </section>
@@ -150,9 +155,9 @@ export function RentalCheckout(props:Props) {
         <p>{props.pickup} → {props.end} · {days} {days===1?'day':'days'}</p>
         {lines.map(line=><div key={line.key}><span>{line.quantity} × {line.name}</span><strong>{line.missing?'—':money(line.price*line.quantity*days)}</strong></div>)}
         <div className="book-sub"><span>Rental subtotal</span><span>{money(props.total)}</span></div>
-        <div><span>{c.delivery?'Delivery':'Pickup'}</span><span>{c.delivery?money(props.deliveryFee):'Free'}</span></div>
+        {showHandover && <div><span>{c.delivery?'Delivery':'Pickup'}</span><span>{c.delivery?money(props.deliveryFee):'Free'}</span></div>}
         {props.deposit>0 && <div><a href="/refund#deposits-and-returns">Non-refundable deposit</a><span>{money(props.deposit)}</span></div>}
-        <div className="book-total" aria-live="polite"><span>Estimated total</span><strong>{money(props.payable)}</strong></div>
+        <div className="book-total" aria-live="polite"><span>Estimated total</span><strong>{money(payable)}</strong></div>
         {blocked && <p role="status">{blocked}</p>}
         <button type="submit" className="btn gold" disabled={!!blocked}>
           {step===0?'Customer details →':step===1?'Review request →':'Open WhatsApp'}
