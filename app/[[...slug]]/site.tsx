@@ -4,7 +4,7 @@ import { AdventureGallery as Gallery } from '../../components/AdventureGallery';
 import { HowItWorks } from '../../components/HowItWorks';
 import GoogleReviews from '../../components/GoogleReviews';
 import {memo,useEffect,useRef,useState} from 'react';import dynamic from 'next/dynamic';import defaults from '../../lib/defaults.json';
-import { requirements, availableUnits, reorderLines } from '../../lib/rental-stock';
+import { requirements, reorderLines } from '../../lib/rental-stock';
 import { getCampingGuide } from '../../lib/camping-guides';
 import { GearImage } from '../../components/GearImage';
 const AdventureGallery = memo(Gallery);
@@ -242,7 +242,7 @@ function CartIcon({size}: {size: number}) {
   );
 }
 const Photo = memo(function Photo({src,name,category,grid,priority}:{src?:string,name:string,category?:string,grid?:boolean,priority?:boolean}){return src?<GearImage className="photo" src={src} alt={name} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : undefined} sizes={grid ? '(max-width: 700px) 45vw, (max-width: 1100px) 32vw, 320px' : '(max-width: 640px) 85vw, (max-width: 1100px) 48vw, 420px'}/>:<div className="placeholder" role="img" aria-label={name}><GearIcon category={category}/><span className="placeholder-label">{category||'Outdoor gear'} / image pending</span></div>});
-export default function Site({path, children, product, initialCatalog = [], initialPackages = []}:{path:string; children?: React.ReactNode; product?: any; initialCatalog?: any[]; initialPackages?: any[]}){const page=path.split('/')[0];const [data,D]=useState<any>({settings:defaults,catalog:initialCatalog,packages:initialPackages,categories:[],guides:[],demo:false,loading:true});const [token,T]=useState('');const [user,U]=useState<any>(null);const [account,A]=useState<any>(null);const [admin,AD]=useState<any>(null);const [cart,C]=useState<any[]>([]);const [loaded,L]=useState(false);const [notice,N]=useState('');const [query,Q]=useState('');const [cat,K]=useState('');const [sort,S]=useState('newest');const [details,F]=useState<any>({name:'',phone:'',nic:'',address:'',notes:'',delivery:false,website:'',email:'',subject:'',message:'',contact:''});const [confirmation,CF]=useState<any>(null);const [mode,M]=useState('login');const [password,PW]=useState('');const [section,SEC]=useState('Overview');const [edit,E]=useState<any>(null);const [detail,DT]=useState<any>(null);const [busy,B]=useState(false);const [mobileMenuOpen,setMobileMenuOpen]=useState(false);
+export default function Site({path, children, product, initialCatalog = [], initialPackages = []}:{path:string; children?: React.ReactNode; product?: any; initialCatalog?: any[]; initialPackages?: any[]}){const page=path.split('/')[0];const [data,D]=useState<any>({settings:defaults,catalog:initialCatalog,packages:initialPackages,categories:[],guides:[],demo:false,loading:true});const [token,T]=useState('');const [user,U]=useState<any>(null);const [account,A]=useState<any>(null);const [admin,AD]=useState<any>(null);const [cart,C]=useState<any[]>([]);const [loaded,L]=useState(false);const [notice,N]=useState('');const [query,Q]=useState('');const [cat,K]=useState('');const [sort,S]=useState('newest');const [details,F]=useState<any>({name:'',phone:'',nic:'',address:'',notes:'',delivery:false,website:'',email:'',subject:'',message:'',contact:''});const [mode,M]=useState('login');const [password,PW]=useState('');const [section,SEC]=useState('Overview');const [edit,E]=useState<any>(null);const [busy,B]=useState(false);const [mobileMenuOpen,setMobileMenuOpen]=useState(false);
 const [auth, setAuth] = useState<import('@supabase/supabase-js').SupabaseClient | null>(null);
 const [googleSignInEnabled, setGoogleSignInEnabled] = useState(false);
 useEffect(() => {
@@ -259,7 +259,6 @@ useEffect(() => {
   return () => controller.abort();
 }, [page]);
 const [filtersOpen, showFilters] = useState(false);
-const [onlyAvailable, setOnlyAvailable] = useState(false);
 const [requestedUnits, setRequestedUnits] = useState(1);
 const [currentDay, setCurrentDay] = useState(today);
 const [rentalDateSelection, setRentalDateSelection] = useState(() => restoreRentalDateSelection(null, currentDay));
@@ -371,25 +370,6 @@ for (const item of data.catalog) {
 }
 const cartPage = page === 'cart' || page === 'checkout';
 const get=(c:any)=>(c.kind==='item'?data.catalog:data.packages).find((p:any)=>p.id===c.id);const total=cart.reduce((n,c)=>n+Number(get(c)?.price||0)*c.quantity*days,0);const payable=total+(details.delivery?Number(s.delivery_charge || 0):0)+(s.deposit_enabled?Number(s.deposit):0);
-const [availability, setAvailability] = useState<{key:string, stock:Record<string,number>} | null>(null);
-const [refreshStock, reloadStock] = useState(0);
-const featuredSection = useRef<HTMLElement>(null);
-const [stockNeeded, setStockNeeded] = useState(page !== '');
-useEffect(() => {
-  // Fetch the listing immediately, but only look up stock as the visitor approaches it.
-  const section = featuredSection.current;
-  if (stockNeeded) return;
-  if (!section || !('IntersectionObserver' in window)) {
-    setStockNeeded(true);
-    return;
-  }
-  const observer = new IntersectionObserver(entries => {
-    if (entries.some(entry => entry.isIntersecting)) setStockNeeded(true);
-  }, {rootMargin: '240px 0px'});
-  observer.observe(section);
-  return () => observer.disconnect();
-}, [stockNeeded]);
-const [stockError, setStockError] = useState('');
 const dateKey = pickup + '/' + ret;
 const validDates = validRentalDates(pickup, ret, currentDay);
 const datesReady = validDates && rentalDateSelection.selected.every(Boolean);
@@ -410,31 +390,6 @@ const dateGuidance = validDates
       : ret <= pickup
         ? 'Choose a return date after the pickup date.'
         : 'Choose a rental period of 90 days or less.';
-useEffect(() => {
-  let active = true;
-  setAvailability(null);
-  setStockError('');
-  if (!stockNeeded || !loaded || !validDates || data.loading || data.demo || data.unavailable) return;
-  api('availability?pickup='+pickup+'&return='+ret).then(stock => {
-    if (active) setAvailability({key:dateKey,stock});
-  }).catch(() => { if (active) setStockError('Availability could not be loaded.'); });
-  return () => { active = false; };
-}, [dateKey, loaded, data, validDates, refreshStock, stockNeeded]);
-const stock = validDates && availability?.key === dateKey ? availability.stock : null;
-function limit(id:string, kind:string, others:any[] = []) {
-  if (!stock) return 0;
-  // Most visitors have an empty cart. Avoid copying every stock entry for every card.
-  if (!others.length && kind === 'item') return Math.floor(stock[id] ?? 0);
-  const remaining = others.length ? {...stock} : stock;
-  for (const other of others) for (const component of requirements(other.id,other.kind,data.packages)) {
-    remaining[component.item_id] = Math.max(0,(remaining[component.item_id] ?? 0) - component.quantity*other.quantity);
-  }
-  const components = requirements(id,kind,data.packages);
-  if (kind === 'package' && components.some(line =>
-    !data.catalog.some((item: any) => item.id === line.item_id)
-  )) return 0;
-  return availableUnits(components,remaining);
-}
 const showCartBar = page === 'rent' || page === 'packages';
 const unitCount = cart.reduce((count, line) => count + line.quantity, 0);
 const accountName = [
@@ -444,13 +399,12 @@ const accountName = [
   user?.user_metadata?.name,
 ].find(value => typeof value === 'string' && value.trim())?.trim().split(/\s+/, 1)[0];
 const accountLabel = user ? accountName || 'My Account' : 'Login';
-const cartFits = datesReady && !!stock && cart.every(c => get(c) && c.quantity <= limit(c.id,c.kind,cart.filter(other=>other!==c)));
 function cartQuantityControl(product: {id: string, name: string}, kind: string, full = false) {
   const matches = (line: {id: string, kind: string}) => line.id === product.id && line.kind === kind;
   const quantity = cart.find(matches)?.quantity ?? 0;
-  const maximum = Math.min(100, limit(product.id, kind, cart.filter(line => !matches(line))));
+  const maximum = 100;
   const units = full && !quantity ? Math.min(requestedUnits, Math.max(1, maximum)) : 1;
-  const atLimit = (datesReady || !!stock) && quantity >= maximum;
+  const atLimit = quantity >= maximum;
   const datePopup = datesReady ? undefined : 'dialog';
 
   function increment() {
@@ -497,13 +451,13 @@ function cartQuantityControl(product: {id: string, name: string}, kind: string, 
       type="button"
       className={full ? "btn gold product-add" : "btn gold cart-add-button"}
       data-needs-dates={!datesReady}
-      aria-label={atLimit && stock ? "Unavailable for these dates" : datesReady ? "Add to cart" : "Choose rental dates"}
-      title={atLimit && stock ? 'Unavailable for these dates' : datesReady ? 'Add to cart' : 'Choose rental dates'}
+      aria-label={datesReady ? "Add to cart" : "Choose rental dates"}
+      title={datesReady ? 'Add to cart' : 'Choose rental dates'}
       aria-haspopup={datePopup}
       disabled={atLimit}
       onClick={increment}
     >
-      <CartIcon size={19} />{full && (atLimit && stock ? "Unavailable for these dates" : datesReady ? "Add to cart" : "Choose dates")}
+      <CartIcon size={19} />{full && (datesReady ? "Add to cart" : "Choose dates")}
     </button>
   );
 }
@@ -568,21 +522,12 @@ function packageContents(bundle: {id: string; price: number}, preview = false) {
   </div>;
 }
 
-function availabilityLabel(id: string, kind: string) {
-  const remaining = stock ? limit(id, kind, cart) : 0;
-  const message = data.demo ? 'Preview only' : stockError || data.unavailable ? 'Stock unknown'
-    : !validDates ? 'Check dates' : !stock ? 'Checking…'
-    : remaining ? remaining + ' available' : limit(id,kind) ? 'All in cart' : 'Unavailable';
-  return <span className="stock-note" data-ready={!!stock && remaining > 0}>{message}</span>;
-}
-
 function cataloguePage() {
   const normalizedQuery = query.trim().toLowerCase();
   const selectedCategory = categoryKey(cat);
   const items = data.catalog
     .filter(
       (p: any) =>
-        (!onlyAvailable || !stock || limit(p.id,"item",cart) > 0) &&
         (!cat || categoryKey(p.category) === selectedCategory) &&
         (!normalizedQuery || p.name.toLowerCase().includes(normalizedQuery))
     )
@@ -597,9 +542,9 @@ function cataloguePage() {
                 String(a.created_at || '')
               )
     );
-  const activeFilters = onlyAvailable || sort !== 'newest';
+  const activeFilters = sort !== 'newest';
   function resetFilters() {
-    K(''); Q(''); S('newest'); setOnlyAvailable(false);
+    K(''); Q(''); S('newest');
   }
   return <main className="catalogue">
     <div className="shop-title">
@@ -619,7 +564,6 @@ function cataloguePage() {
           <option value="newest">Newest</option><option value="low">Price: low to high</option>
           <option value="high">Price: high to low</option><option value="popular">Featured first</option>
         </select>
-        <label><input type="checkbox" checked={onlyAvailable} disabled={!stock} onChange={e=>setOnlyAvailable(e.target.checked)}/>Available only</label>
         <button onClick={resetFilters}>Reset all</button>
       </div>
     </div>
@@ -627,7 +571,6 @@ function cataloguePage() {
       <button aria-pressed={!cat} onClick={()=>K('')}>All gear</button>
       {Array.from(categories, ([key,name])=><button key={key} aria-pressed={selectedCategory===key} onClick={()=>K(key)}>{name}</button>)}
     </div>
-    {onlyAvailable && !stock && <p role="status">Showing all matches until availability is confirmed.</p>}
     {!items.length && !data.loading && !data.unavailable ?
       <div className="shop-empty"><h2>No matching gear</h2><button className="btn" onClick={resetFilters}>Clear filters</button></div>
       : cards(items,'item',true)}
@@ -641,8 +584,7 @@ function productPage() {
   const collection = isPackage ? data.packages : data.catalog;
   const item = collection.find((p:any) => p.id === product.id) || product;
   const inCart = cart.find(line => line.kind === kind && line.id === item.id)?.quantity || 0;
-  const available = stock ? Math.min(100, limit(item.id, kind, cart)) : 0;
-  const count = inCart || Math.min(requestedUnits,Math.max(1,available));
+  const count = inCart || requestedUnits;
   const related = collection.filter((p:any) => p.id !== item.id);
   if (!isPackage) related.sort((a:any,b:any)=>Number(b.category===item.category)-Number(a.category===item.category));
   const photos = isPackage ? [item.image, ...(item.items ?? []).map((line: PackageLine) =>
@@ -668,7 +610,7 @@ function productPage() {
     <div className="detail-layout">
       <ProductGallery key={item.id} name={item.name} images={photos} fallback={<Photo name={item.name} category={item.category}/>}/>
       <section className="detail-info">
-        <div className="row space"><span className="eyebrow">Kandy · {isPackage ? 'Camping package' : item.category}</span>{availabilityLabel(item.id,kind)}</div>
+        <div className="row space"><span className="eyebrow">Kandy · {isPackage ? 'Camping package' : item.category}</span></div>
         <h1>{item.name}</h1>
         <p className="daily-rate">{money(item.price)} <small>per day</small></p>
         {item.description && <p>{item.description}</p>}
@@ -679,13 +621,12 @@ function productPage() {
             <div className="unit-picker">
               <button aria-label="Decrease rental quantity" disabled={count<=1} onClick={()=>setRequestedUnits(count-1)}>−</button>
               <output>{count}</output>
-              <button aria-label="Increase rental quantity" disabled={count>=available} onClick={()=>setRequestedUnits(count+1)}>+</button>
+              <button aria-label="Increase rental quantity" disabled={count>=100} onClick={()=>setRequestedUnits(count+1)}>+</button>
             </div>
           </div>}
           {validDates && <div className="row space" aria-live="polite"><span>Rental total · {count} × {days} {days===1?'day':'days'}</span><strong>{money(item.price*days*count)}</strong></div>}
           {inCart ? <div className="row space"><span>In your cart</span>{cartQuantityControl(item,kind,true)}</div>
             : cartQuantityControl(item,kind,true)}
-          {inCart && stock && inCart>limit(item.id,kind,cart.filter(l=>l.kind!==kind||l.id!==item.id)) ? <p role="alert">Reduce the quantity or change your dates.</p> : null}
           <small>Pickup in Kandy · Subject to confirmation</small>
         </div>
         <section className="spec-sheet"><h2>Specifications</h2>
@@ -775,8 +716,6 @@ function cards(
                 <span className="badge">
                   {p.category ? categories.get(categoryKey(p.category)) || p.category : 'Bundle'}
                 </span>
-
-                {availabilityLabel(p.id,kind)}
               </div>
 
               <h3 className="gear-card-title">
@@ -825,16 +764,18 @@ async function startGoogleSignIn() {
   });
 }
 function checkout() {
-  if (confirmation) return <div className="paper stack" role="status"><h2>Order CL-{confirmation.number} saved</h2><p>Pending confirmation · {money(confirmation.total)}</p><p>Send your order on WhatsApp to request confirmation. {confirmation.hold_until && 'Gear is held until '+new Date(confirmation.hold_until).toLocaleTimeString('en-LK',{timeZone:'Asia/Colombo'})+' (Sri Lanka time).'}</p>{link(confirmation.url,'Open WhatsApp','btn gold')}</div>;
   if (!loaded || data.loading) return <GearSkeleton/>;
   if (data.unavailable) return null;
   if (!cart.length) return <main className="shop-empty">
     <h1>Your cart is empty</h1><a href="/rent" className="btn gold">Browse rental gear →</a>
   </main>;
-  const blocked = cartFits ? '' : !datesReady?'Choose or confirm valid rental dates to continue.':stock?(cart.some(c=>!get(c))?'Remove items that are no longer listed.':'Some quantities exceed available stock. Reduce quantities or change dates.'):data.demo?'Booking is unavailable in preview mode.':data.unavailable?'Retry the catalogue to check availability.':stockError?'Retry the stock check to continue.':'Waiting for availability.';
+  const blocked = !datesReady ? 'Choose or confirm valid rental dates to continue.'
+    : cart.some(line => !get(line)) ? 'Remove items that are no longer listed.'
+    : cart.some(line => !Number.isInteger(line.quantity) || line.quantity < 1 || line.quantity > 100)
+      ? 'Enter a quantity between 1 and 100 for each item.' : '';
   return <RentalCheckout
-    customer={details} update={set} busy={busy} submit={submitBooking} blocked={blocked} error={notice}
-    extended={data.checkoutCustomerDetails === true} money={money}
+    customer={details} update={set} blocked={blocked} money={money}
+    business={s.name} whatsapp={s.whatsapp}
     pickup={pickup} end={ret} dates={dates(true)} days={days}
     total={total} payable={payable} deliveryFee={Number(s.delivery_charge || 0)}
     deposit={s.deposit_enabled ? Number(s.deposit) : 0}
@@ -845,7 +786,6 @@ function checkout() {
         key:line.kind+':'+line.id, name:item?.name || 'Unavailable item', missing:!item,
         image:item?.images?.[0] || item?.image, price:Number(item?.price || 0),
         quantity:line.quantity,
-        limit:stock && item ? limit(line.id,line.kind,cart.filter(other=>other!==line)) : null,
         remove:()=>C(cart.filter(other=>other!==line)),
         quantityInput:<CartQuantityInput quantity={line.quantity}
           onQuantityChange={quantity=>C(previous=>previous.map(other=>
@@ -853,38 +793,6 @@ function checkout() {
       };
     })}
   />;
-}
-async function submitBooking() {
-  if (!datesReady) {
-    rentalDateDialog.current?.showModal();
-    return;
-  }
-  if (busy || !cartFits || !cart.length) return;
-  const chat = window.open('', '_blank');
-  if (chat) {
-    chat.opener = null;
-    chat.document.title = 'Preparing WhatsApp';
-    chat.document.body.textContent = 'Saving your rental request…';
-  }
-  await run(async () => {
-    let result;
-    try {
-      const { name, phone, nic, email, delivery, address, notes } = details;
-      result = await api('checkout', {
-        name, phone, delivery, address, notes, pickup, return_date: ret, cart,
-        ...(data.checkoutCustomerDetails === true && { nic, email }),
-      });
-    } catch (error) {
-      chat?.close();
-      if (error instanceof Error && 'status' in error && error.status === 409) retryCatalogue(attempt => attempt + 1);
-      reloadStock(attempt => attempt + 1);
-      throw error;
-    }
-    CF(result);
-    F((previous: any) => ({ ...previous, nic: '', email: '' }));
-    C([]);
-    if (chat && !chat.closed) chat.location.replace(result.url);
-  });
 }
 function login() {
   const registering = mode === 'register';
@@ -1012,7 +920,7 @@ function login() {
     {!authConfigured && <p className={authStyles.help} role="status">Account sign-in is currently unavailable.</p>}
   </section>;
 }
-const sections=['Overview','Inventory','Categories','Packages','Trekking Packages','Orders','Customers','Messages','Guides','Subscribers','Settings','Users'];const map:Record<string,string>={Inventory:'catalog',Categories:'categories',Packages:'packages',Orders:'orders',Customers:'profiles',Messages:'messages',Guides:'guides',Subscribers:'subscribers',Users:'roles'};
+const sections=['Overview','Inventory','Categories','Packages','Trekking Packages','Customers','Messages','Guides','Subscribers','Settings','Users'];const map:Record<string,string>={Inventory:'catalog',Categories:'categories',Packages:'packages',Customers:'profiles',Messages:'messages',Guides:'guides',Subscribers:'subscribers',Users:'roles'};
 const templates:Record<string,any>={Inventory:{name:'',category:'Tents',description:'',price:0,stock:0,images:[],specs:'',active:true,featured:false,sale_price:null},Categories:{name:''},Packages:{name:'',description:'',price:0,items:[],image:'',active:true,featured:false},Guides:{title:'',category:'',content:'',image:'',active:true},Users:{user_id:'',role:'Staff'}};
 async function refresh(){AD(await api('admin'));D(await api('public'))}
 function saveAdminEdit() {
@@ -1035,7 +943,14 @@ function saveAdminEdit() {
     N('Saved');
   });
 }
-function adminUI(){if(!user)return login();if(!admin)return <p>Admin access requires an assigned Owner or Staff role.</p>;const rows=admin[map[section]]||[];return <div className="admin"><aside className="side"><div className="brand"><img src={s.logo} alt=""/>Admin</div>{sections.filter(x=>admin.role==='Owner'||!['Users','Settings'].includes(x)).map(x=><button key={x} style={{fontWeight:section===x?800:400}} onClick={()=>{SEC(x);E(null);Q('')}}>{x}</button>)}</aside><main className="stack min-w-0"><h2>{section}</h2>{section==='Trekking Packages'?<TrekAdmin api={api}/>:section==='Overview'?<><div className="gridcards">{[['Today’s orders',admin.orders.filter((o:any)=>o.created_at.slice(0,10)===today()).length],['Pending',admin.orders.filter((o:any)=>o.status==='Pending').length],['Monthly returned order value',money(admin.orders.filter((o:any)=>o.status==='Returned'&&o.created_at.slice(0,7)===today().slice(0,7)).reduce((n:number,o:any)=>n+Number(o.total),0))],['Low stock',admin.catalog.filter((i:any)=>i.stock<3).length]].map(([k,v])=><div className="paper" key={k}><p>{k}</p><h2>{v}</h2></div>)}</div><div className="paper stack"><h3>Orders by status</h3>{['Pending','Confirmed','Picked up','Returned','Cancelled'].map(st=><div key={st}>{st}: {admin.orders.filter((o:any)=>o.status===st).length}<div className="bar" style={{width:100*admin.orders.filter((o:any)=>o.status===st).length/Math.max(1,admin.orders.length)+'%'}}/></div>)}</div></>:section==='Settings'?<form className="paper fields" onSubmit={e=>{e.preventDefault();run(async()=>{const clean={...(edit || admin.settings)};if(typeof clean.gallery_images==='string')clean.gallery_images=JSON.parse(clean.gallery_images||'[]');if(typeof clean.hidden_reviews==='string')clean.hidden_reviews=JSON.parse(clean.hidden_reviews);await api('settings',clean);await refresh();E(null);N('Settings saved')})}}>{Object.entries(edit||admin.settings).filter(([k])=>k!=='gallery_images').map(([k,v])=><Field key={k} name={k} value={Array.isArray(v)?JSON.stringify(v):v} type={typeof v==='boolean'?'checkbox':typeof v==='number'?'number':'text'} onChange={x=>E({...edit||admin.settings,[k]:x})}/>)}<label>Upload logo<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>run(async()=>{const f=new FormData();f.append('file',e.target.files![0]);E({...edit||admin.settings,logo:(await api('upload',f)).url})})}/></label><div className="gallery-admin-panel">
+function adminUI(){if(!user)return login();if(!admin)return <p>Admin access requires an assigned Owner or Staff role.</p>;const rows=admin[map[section]]||[];return <div className="admin"><aside className="side"><div className="brand"><img src={s.logo} alt=""/>Admin</div>{sections.filter(x=>admin.role==='Owner'||!['Users','Settings'].includes(x)).map(x=><button key={x} style={{fontWeight:section===x?800:400}} onClick={()=>{SEC(x);E(null);Q('')}}>{x}</button>)}</aside><main className="stack min-w-0"><h2>{section}</h2>{section==='Trekking Packages'?<TrekAdmin api={api}/>:section==='Overview'?<div className="gridcards">
+  {[
+    ['Rental items',admin.catalog.length],
+    ['Rental packages',admin.packages.length],
+    ['Customer profiles',admin.profiles.length],
+    ['Unread messages',admin.messages.filter((m:any)=>!m.read).length],
+  ].map(([label,value])=><div className="paper" key={label}><p>{label}</p><h2>{value}</h2></div>)}
+</div>:section==='Settings'?<form className="paper fields" onSubmit={e=>{e.preventDefault();run(async()=>{const clean={...(edit || admin.settings)};if(typeof clean.gallery_images==='string')clean.gallery_images=JSON.parse(clean.gallery_images||'[]');if(typeof clean.hidden_reviews==='string')clean.hidden_reviews=JSON.parse(clean.hidden_reviews);await api('settings',clean);await refresh();E(null);N('Settings saved')})}}>{Object.entries(edit||admin.settings).filter(([k])=>k!=='gallery_images').map(([k,v])=><Field key={k} name={k} value={Array.isArray(v)?JSON.stringify(v):v} type={typeof v==='boolean'?'checkbox':typeof v==='number'?'number':'text'} onChange={x=>E({...edit||admin.settings,[k]:x})}/>)}<label>Upload logo<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>run(async()=>{const f=new FormData();f.append('file',e.target.files![0]);E({...edit||admin.settings,logo:(await api('upload',f)).url})})}/></label><div className="gallery-admin-panel">
   <h3>Adventure gallery photos</h3>
   <p className="muted">Upload your adventure photos (JPEG, PNG or WebP, up to 5 MB each). They appear on the homepage after Save settings.</p>
   <label>
@@ -1107,7 +1022,7 @@ function adminUI(){if(!user)return login();if(!admin)return <p>Admin access requ
   onClick={section === 'Packages' ? undefined : saveAdminEdit}
   disabled={busy}
 >Save changes</button>
-<button type="button" onClick={()=>E(null)}>Cancel</button></form>}<div className="scroll paper"><table><thead><tr><th>Record</th><th>Details</th><th>Actions</th></tr></thead><tbody>{rows.filter((r:any)=>JSON.stringify(r).toLowerCase().includes(query.toLowerCase())).map((r:any)=><tr key={r.id||r.user_id}><td>{r.name||r.title||r.user_id}</td><td>{section==='Orders'?<div className="stack"><strong>CL-{r.number} · {money(r.total)}</strong><p>{r.pickup} → {r.return_date}</p><p>{r.phone}</p>{(r.nic || r.email) && <details><summary>Customer identification and email</summary>{r.nic && <p>NIC: {r.nic}</p>}{r.email && <p>Email: {r.email}</p>}</details>}<p>{r.delivery?'Delivery: '+r.address:'Pickup at Camping Lodge'}</p>{r.notes&&<p>Customer notes: {r.notes}</p>}{r.status==='Pending'&&r.hold_until&&<p>Stock hold until {new Date(r.hold_until).toLocaleString('en-LK',{timeZone:'Asia/Colombo'})} (Sri Lanka)</p>}{r.lines.map((l:any,i:number)=><p key={i}>{l.name} × {l.quantity}</p>)}<select aria-label="Order status" value={r.status} onChange={e=>run(async()=>{await api('manage',{table:'orders',id:r.id,data:{status:e.target.value}});await refresh()})}>{['Pending','Confirmed','Picked up','Returned','Cancelled'].map(st=><option key={st}>{st}</option>)}</select></div>:section==='Messages'?<div>{r.subject}<p>{r.message}</p><p>{r.email} · {r.read?'Read':'Unread'}</p></div>:section==='Inventory'?`${money(r.price)} · ${r.stock} in stock`:section==='Subscribers'?r.contact:section==='Customers'?<>{r.phone}<p>{admin.orders.filter((o:any)=>o.user_id===r.id).length} orders</p></>:r.role||r.category||r.description||''}</td><td><div className="row">{templates[section]&&<><button onClick={()=>E({...r})}>Edit</button><button onClick={()=>{if(confirm('Delete this record?'))run(async()=>{await api('manage',{table:map[section],id:r.id||r.user_id,remove:true});await refresh()})}}>Delete</button></>}{section==='Orders'&&<><a href={'https://wa.me/'+r.phone.replace(/\D/g,'').replace(/^0/,'94')}>WhatsApp</a><button onClick={()=>{DT(r);setTimeout(()=>window.print(),300)}}>Print receipt</button></>}{section==='Messages'&&<><a href={'mailto:'+r.email}>Reply</a><button onClick={()=>run(async()=>{await api('manage',{table:'messages',id:r.id,data:{...r,read:!r.read}});await refresh()})}>Toggle read</button></>}</div></td></tr>)}</tbody></table>{!rows.length&&<p>No records yet.</p>}</div></>}</main></div>}
+<button type="button" onClick={()=>E(null)}>Cancel</button></form>}<div className="scroll paper"><table><thead><tr><th>Record</th><th>Details</th><th>Actions</th></tr></thead><tbody>{rows.filter((r:any)=>JSON.stringify(r).toLowerCase().includes(query.toLowerCase())).map((r:any)=><tr key={r.id||r.user_id}><td>{r.name||r.title||r.user_id}</td><td>{section==='Messages'?<div>{r.subject}<p>{r.message}</p><p>{r.email} · {r.read?'Read':'Unread'}</p></div>:section==='Inventory'?`${money(r.price)} · ${r.stock} in stock`:section==='Subscribers'?r.contact:section==='Customers'?r.phone:r.role||r.category||r.description||''}</td><td><div className="row">{templates[section]&&<><button onClick={()=>E({...r})}>Edit</button><button onClick={()=>{if(confirm('Delete this record?'))run(async()=>{await api('manage',{table:map[section],id:r.id||r.user_id,remove:true});await refresh()})}}>Delete</button></>}{section==='Messages'&&<><a href={'mailto:'+r.email}>Reply</a><button onClick={()=>run(async()=>{await api('manage',{table:'messages',id:r.id,data:{...r,read:!r.read}});await refresh()})}>Toggle read</button></>}</div></td></tr>)}</tbody></table>{!rows.length&&<p>No records yet.</p>}</div></>}</main></div>}
 return <>
 <dialog ref={rentalDateDialog} className="paper rental-date-dialog" aria-labelledby="rental-date-dialog-title">
   <form className="fields" onSubmit={event => {
@@ -1171,8 +1086,8 @@ return <>
 </header>
 {showCartBar && unitCount > 0 && <aside className="cart-dock"><a href="/cart" key={unitCount}><CartIcon size={21}/><span aria-live="polite">{unitCount} {unitCount === 1 ? "item" : "items"} · {validDates && cart.every(line => get(line)) ? money(total) : "Review cart"}</span><strong>View cart →</strong></a></aside>}
 </div>
-{authError&&<div className="notice" role="alert">{authError} <a href="/account">Go to account</a> <button onClick={()=>setAuthError('')} aria-label="Dismiss sign-in error">×</button></div>}{notice&&<div className="notice" role="status">{notice} <button onClick={()=>N('')} aria-label="Dismiss">×</button></div>}{data.unavailable&&<div className="notice"><p role="status">The rental catalogue is temporarily unavailable.</p><button type="button" onClick={()=>retryCatalogue(attempt=>attempt+1)}>Retry catalogue</button></div>}{stockError&&<div className="notice"><p role="status">{stockError}</p><button type="button" onClick={()=>{setStockError('');reloadStock(attempt=>attempt+1)}}>Retry availability</button></div>}{data.demo&&<div className="text-center text-sm p-2 bg-cream">Demo catalogue · connect Supabase to accept real orders.</div>}
-{page===''?<><section className="hero" ><AdventureVisual/><div className="wrap stack hero-copy"><p className="eyebrow">Kandy · Sri Lanka · Gear rental</p><h1>Beyond<br/>the <em>ordinary.</em></h1><p className="max-w-md">Rent tents and camping equipment in Kandy, Sri Lanka. Choose gear for your own trip or explore our ready-made packages.</p><div className="row">{link('/rent','Browse rental gear','btn gold')}{link('/packages','View packages','btn outline')}</div></div></section><div className="wrap"><HowItWorks cartIcon={<CartIcon size={24}/>}/><section ref={featuredSection} className="section stack"><div className="row space"><h2>Featured rental gear</h2>{link('/rent','Explore all','btn outline')}</div>{cards(data.catalog.filter((p:any)=>p.featured))}</section><section className="section stack"><h2>Explore categories</h2><div className="gridcards category-mobile-grid">
+{authError&&<div className="notice" role="alert">{authError} <a href="/account">Go to account</a> <button onClick={()=>setAuthError('')} aria-label="Dismiss sign-in error">×</button></div>}{notice&&<div className="notice" role="status">{notice} <button onClick={()=>N('')} aria-label="Dismiss">×</button></div>}{data.unavailable&&<div className="notice"><p role="status">The rental catalogue is temporarily unavailable.</p><button type="button" onClick={()=>retryCatalogue(attempt=>attempt+1)}>Retry catalogue</button></div>}{data.demo&&<div className="text-center text-sm p-2 bg-cream">Demo catalogue · sample rental prices.</div>}
+{page===''?<><section className="hero" ><AdventureVisual/><div className="wrap stack hero-copy"><p className="eyebrow">Kandy · Sri Lanka · Gear rental</p><h1>Beyond<br/>the <em>ordinary.</em></h1><p className="max-w-md">Rent tents and camping equipment in Kandy, Sri Lanka. Choose gear for your own trip or explore our ready-made packages.</p><div className="row">{link('/rent','Browse rental gear','btn gold')}{link('/packages','View packages','btn outline')}</div></div></section><div className="wrap"><HowItWorks cartIcon={<CartIcon size={24}/>}/><section className="section stack"><div className="row space"><h2>Featured rental gear</h2>{link('/rent','Explore all','btn outline')}</div>{cards(data.catalog.filter((p:any)=>p.featured))}</section><section className="section stack"><h2>Explore categories</h2><div className="gridcards category-mobile-grid">
   {Array.from(categories, ([key, name]) => <a className="paper" href={'/rent?category='+encodeURIComponent(key)} key={key}><GearIcon category={name} className="category-icon"/><h3>{name}</h3></a>)}</div></section><section className="section stack"><h2>Ready-made adventures</h2>{cards(data.packages.filter((p:any)=>p.featured),'package')}</section><section className="section stack"><h2>Why Camping Lodge?</h2><div className="gridcards">{['Quality gear','Affordable daily rentals','Based in Kandy','Easy WhatsApp booking'].map(x=><div className="paper" key={x}>✓ {x}</div>)}</div></section><GoogleReviews mapUrl={s.map_url || s.map} /><section className="section stack">
   <div className="row space">
     <div>
@@ -1181,7 +1096,7 @@ return <>
     </div>
   </div>
   <AdventureGallery images={Array.isArray(s.gallery_images) ? s.gallery_images : []} />
-</section>{contactInfo()}</div></>:<div className={product || page==='rent' ? 'wrap shop-page' : 'wrap stack'}>{product ? productPage() : page==='rent' ? cataloguePage() :page==='packages'?<><h1>Camping gear rental packages in Kandy</h1><p>Compare the gear included in each package and its daily rate in LKR. Choose your pickup and return dates to check availability.</p>{dates()}{cards(data.packages,'package',true)}</>:cartPage?checkout():page==='buy'?<div className="paper stack"><p className="eyebrow">The next adventure</p><h1>{s.buy_live?'Shop gear':'Coming soon'}</h1><p>{s.buy_live?'Contact us to purchase listed gear.':'Own your adventure. Camping equipment sales are on the way.'}</p>{s.launch_date&&<p>Planned launch: {s.launch_date}</p>}{s.buy_live?data.catalog.filter((p:any)=>p.sale_price!=null).map((p:any)=><div className="row" key={p.id}>{p.name} · {money(p.sale_price)} {link(wa('I would like to buy '+p.name),'Enquire')}</div>):<form className="fields max-w-lg" onSubmit={e=>{e.preventDefault();run(async()=>{await api('subscribe',details);N('You are on the notification list.')})}}>{formField('name','Name')}{formField('contact','Phone or email')}<button className="btn" disabled={busy}>Notify me</button></form>}</div>:
+</section>{contactInfo()}</div></>:<div className={product || page==='rent' ? 'wrap shop-page' : 'wrap stack'}>{product ? productPage() : page==='rent' ? cataloguePage() :page==='packages'?<><h1>Camping gear rental packages in Kandy</h1><p>Compare the gear included in each package and its daily rate in LKR. Choose your pickup and return dates to calculate your rental estimate.</p>{dates()}{cards(data.packages,'package',true)}</>:cartPage?checkout():page==='buy'?<div className="paper stack"><p className="eyebrow">The next adventure</p><h1>{s.buy_live?'Shop gear':'Coming soon'}</h1><p>{s.buy_live?'Contact us to purchase listed gear.':'Own your adventure. Camping equipment sales are on the way.'}</p>{s.launch_date&&<p>Planned launch: {s.launch_date}</p>}{s.buy_live?data.catalog.filter((p:any)=>p.sale_price!=null).map((p:any)=><div className="row" key={p.id}>{p.name} · {money(p.sale_price)} {link(wa('I would like to buy '+p.name),'Enquire')}</div>):<form className="fields max-w-lg" onSubmit={e=>{e.preventDefault();run(async()=>{await api('subscribe',details);N('You are on the notification list.')})}}>{formField('name','Name')}{formField('contact','Phone or email')}<button className="btn" disabled={busy}>Notify me</button></form>}</div>:
 page === 'guide' ? (
   <>
     {children}
@@ -1236,20 +1151,8 @@ page === 'guide' ? (
 )
 :['about','privacy','refund'].includes(page)?<InfoPages page={page} s={s}/>:page==='contact'?<div className="contact-page stack"><header className="contact-hero"><p className="eyebrow">KANDY · SRI LANKA / CONTACT</p><h1>Contact <em>us.</em></h1><p>Every adventure begins with a conversation. Ask about gear, availability or your next trip.</p><div className="row contact-tags"><span>✦ Rental enquiries</span><span>✦ Gear advice</span><span>✦ Pickup & delivery</span></div></header><div className="contact-layout"><form className="paper fields contact-form" onSubmit={e=>{e.preventDefault();run(async()=>{const x=await api('contact',details);N(x.emailed?'Message saved and emailed.':'Message saved. Email notification is unavailable.')})}}><p className="eyebrow">GET IN TOUCH</p><h2>Send us a <em>message.</em></h2>{formField('name','Name')}{formField('phone','Phone','tel',false)}{formField('email','Email','email')}{formField('subject','Subject')}{formField('message','Message','textarea')}<div className="hiddenfield" aria-hidden="true"><input tabIndex={-1} value={details.website} onChange={e=>set('website',e.target.value)} autoComplete="off"/></div><button className="btn gold" disabled={busy}>Send message</button>{link(wa(`${details.subject}\n${details.name}\n${details.phone}\n${details.message}`),'Send via WhatsApp','btn outline')}</form><aside className="stack"><a className="paper contact-whatsapp" href={wa('Hello Camping Lodge! I have a rental question.')}><span>WHATSAPP / DIRECT</span><h3>Let's plan your adventure ↗</h3><p>Ask about rental availability and packages.</p></a><div className="paper stack contact-card"><p className="eyebrow">BUSINESS CONTACT</p><h3>{s.name}</h3><ContactDetails s={s} wa={wa}/></div><div className="paper stack"><p className="eyebrow">FOLLOW THE JOURNEY</p><SocialBadges s={s}/></div><ContactLocationMap embed={s.map_embed}/></aside></div><VisitSection s={s} wa={wa}/></div>:page==='reviews'?<><GoogleReviews mapUrl={s.map_url || s.map} pageHeading />{s.place_id && link('https://search.google.com/local/writereview?placeid='+encodeURIComponent(s.place_id),'Write a Google review')}</>:page==='admin'?adminUI():page==='account'||page==='login'?(!user||mode==='update'?login():<><div className="row space"><h2>My account</h2><button className="btn outline" onClick={()=>run(async()=>{await auth?.auth.signOut();location.href='/'})}>Sign out</button></div>{account?.role&&link('/admin','Admin dashboard')}<form className="paper fields" onSubmit={e=>{e.preventDefault();run(async()=>{await api('profile',details);
   A((prev:any) => ({...prev, profile: {...prev?.profile, id:user.id, name:details.name}}));
-  N('Profile saved')})}}>{formField('name','Name')}{formField('phone','Phone','tel')}{formField('address','Saved address','textarea',false)}<button className="btn">Save profile</button></form><h3>Order history</h3>{account?.orders?.map((o:any)=><div className="paper row space" key={o.id}><span>CL-{o.number} · {o.status} · {money(o.total)}</span><button className="btn" onClick={()=>{try{const lines=reorderLines(o.lines,data.packages);localStorage.setItem('cl-cart',JSON.stringify(lines));location.href='/cart'}catch(e){N(e instanceof Error?e.message:'Could not rebuild your cart.')}}}>Reorder</button></div>)}<h3>Favorites</h3>{cards(data.catalog.filter((p:any)=>account?.favorites?.some((f:any)=>f.item_id===p.id)))}</>):null}</div>}
+  N('Profile saved')})}}>{formField('name','Name')}{formField('phone','Phone','tel')}{formField('address','Saved address','textarea',false)}<button className="btn">Save profile</button></form>{!!account?.orders?.length && <h3>Past website orders</h3>}{account?.orders?.map((o:any)=><div className="paper row space" key={o.id}><span>CL-{o.number} · {o.status} · {money(o.total)}</span><button className="btn" onClick={()=>{try{const lines=reorderLines(o.lines,data.packages);localStorage.setItem('cl-cart',JSON.stringify(lines));location.href='/cart'}catch(e){N(e instanceof Error?e.message:'Could not rebuild your cart.')}}}>Reorder</button></div>)}<h3>Favorites</h3>{cards(data.catalog.filter((p:any)=>account?.favorites?.some((f:any)=>f.item_id===p.id)))}</>):null}</div>}
 <PremiumFooter s={s} wa={wa}/>
 <FloatingChat href={wa('Hello Camping Lodge!')}/>
 
-{detail && (
-  <div className="fixed inset-0 z-50 bg-black/60 grid place-items-center p-4" onClick={() => DT(null)}>
-    <article className="paper stack max-w-lg w-full max-h-[90vh] overflow-auto" onClick={event => event.stopPropagation()}>
-      <button type="button" onClick={() => DT(null)}>Close ×</button>
-      <h2>Rental receipt CL-{detail.number}</h2>
-      <p>{detail.name} · {detail.phone}</p>
-      <p>{detail.pickup} - {detail.return_date}</p>
-      {detail.lines.map((line: any, index: number) => <p key={index}>{line.name} × {line.quantity}</p>)}
-      <h3>{money(detail.total)} · {detail.status}</h3>
-    </article>
-  </div>
-)}
 </>}

@@ -8,16 +8,6 @@ export function requirements(id: string, kind: string, packages: Bundle[]) {
   return packages.find(bundle => bundle.id === id)?.items ?? [];
 }
 
-export function availableUnits(components: Component[], stock: Record<string, number>) {
-  if (!components.length) return 0;
-  const needed = new Map<string, number>();
-  for (const line of components) {
-    if (!Number.isInteger(line.quantity) || line.quantity < 1) return 0;
-    needed.set(line.item_id, (needed.get(line.item_id) ?? 0) + line.quantity);
-  }
-  return Math.min(...Array.from(needed, ([id, qty]) => Math.floor((stock[id] ?? 0) / qty)));
-}
-
 export function reorderLines(lines: OrderLine[], packages: Bundle[]): CartLine[] {
   const result = new Map<string, CartLine>();
   for (const line of lines) {

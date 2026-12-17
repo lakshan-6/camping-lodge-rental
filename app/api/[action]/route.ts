@@ -14,12 +14,11 @@ type Context = { params: Promise<{ action: string }> };
 type AdminRole = 'Owner' | 'Staff';
 
 const adminTables = [
-  'catalog', 'categories', 'packages', 'guides', 'orders',
+  'catalog', 'categories', 'packages', 'guides',
   'profiles', 'messages', 'subscribers', 'roles',
 ] as const;
 const textField = z.string().trim().min(1).max(500);
 const phoneField = z.string().regex(/^[+\d ()-]{7,20}$/);
-const dateField = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const publicCatalogueTables = ['catalog', 'categories', 'packages', 'guides'] as const;
 const publicCatalogueTag = 'public-catalogue';
 
@@ -35,26 +34,17 @@ function checked<T extends { data: any; error: any }>(result: T): T['data'] {
   return result.data;
 }
 
-async function checkoutCustomerDetailsReady(client: ReturnType<typeof db>) {
-  const result = await client.from('orders').select('nic,email').limit(0);
-  // The checkout database migration adds both columns and the new RPC signature atomically.
-  if (result.error?.code === '42703') return false;
-  checked(result);
-  return true;
-}
-
 const readPublicCatalogue = unstable_cache(async () => {
   const client = db();
-  const [site, entries, checkoutCustomerDetails] = await Promise.all([
+  const [site, entries] = await Promise.all([
     settings(),
     Promise.all(publicCatalogueTables.map(async table => {
       const query = client.from(table).select('*');
       const result = table === 'categories' ? await query : await query.eq('active', true);
       return [table, checked(result)] as const;
     })),
-    checkoutCustomerDetailsReady(client).catch(() => null),
   ]);
-  return { settings: site, ...Object.fromEntries(entries), demo: false, checkoutCustomerDetails };
+  return { settings: site, ...Object.fromEntries(entries), demo: false };
 }, [publicCatalogueTag], { revalidate: 60, tags: [publicCatalogueTag] });
 
 // This function only reads roles. It never trusts a role sent from the browser.
@@ -79,7 +69,6 @@ async function role(user: User | null): Promise<AdminRole | null> {
 function responseError(error: unknown) {
   if (error instanceof ZodError) return fail('Invalid submission: ' + error.issues[0]?.message, 400);
   const message = error instanceof Error ? error.message : 'Unexpected request error';
-  if (message.includes('Insufficient stock for selected dates')) return fail('Gear is unavailable for those dates. Change dates or reduce quantities.', 409);
   console.error('[API]', message);
   // Never send provider error internals or credentials to a public browser in production.
   return fail(process.env.NODE_ENV === 'production' ? 'Request failed. Please contact support.' : message, 500);
@@ -88,17 +77,7 @@ function responseError(error: unknown) {
 export async function GET(req: Request, { params }: Context) {
   try {
     const { action } = await params;
-    if (action === 'availability') {
-      if (!databaseConfigured()) return fail('Rental availability temporarily unavailable', 503);
-      const url = new URL(req.url);
-      const pickup = url.searchParams.get('pickup') ?? '';
-      const end = url.searchParams.get('return') ?? '';
-      const days = (Date.parse(end) - Date.parse(pickup)) / 86_400_000;
-      if (![pickup,end].every(d => dateField.safeParse(d).success) || !Number.isInteger(days) || days < 1 || days > 90)
-        return fail('Choose a rental period of 1 to 90 days');
-      const rows = checked(await db().rpc('rental_availability', { p_pickup: pickup, p_return: end }));
-      return ok(Object.fromEntries((rows ?? []).map((row: any) => [row.item_id, row.available])));
-    }
+    if (action === 'availability') return fail('Reload the site to request gear through WhatsApp.', 410);
     if (action === 'public') {
       if (!databaseConfigured()) {
         if (process.env.NODE_ENV === 'production') return fail('Rental catalogue temporarily unavailable', 503);
@@ -132,7 +111,7 @@ export async function GET(req: Request, { params }: Context) {
       const userRole = await role(user);
       const [profile, orders, favorites] = await Promise.all([
         client.from('profiles').select('*').eq('id', user.id).maybeSingle(),
-        client.from('orders').select('id,number,user_id,name,phone,pickup,return_date,delivery,address,notes,lines,total,status,created_at,hold_until').eq('user_id', user.id).order('created_at', { ascending: false }),
+        client.from('orders').select('id,number,lines,total,status').eq('user_id', user.id).order('created_at', { ascending: false }),
         client.from('favorites').select('item_id').eq('user_id', user.id),
       ]);
       let savedProfile = checked(profile);
@@ -172,6 +151,8 @@ export async function GET(req: Request, { params }: Context) {
 export async function POST(req: Request, { params }: Context) {
   try {
     const { action } = await params;
+    // Reject stale checkout clients before reading any customer details.
+    if (action === 'checkout') return fail('Reload your cart to request gear through WhatsApp.', 410);
     if (!databaseConfigured()) {
       return fail('Connect Supabase to enable submissions', 503);
     }
@@ -227,83 +208,6 @@ export async function POST(req: Request, { params }: Context) {
       return ok({ saved: true });
     }
 
-    if (action === 'checkout') {
-      const customerDetailsReady = await checkoutCustomerDetailsReady(client);
-      if (customerDetailsReady !== (body.nic !== undefined)) {
-        revalidateTag(publicCatalogueTag);
-        return fail('Checkout details changed. Review the customer details and try again.', 409);
-      }
-      const customerDetails = customerDetailsReady ? z.object({
-        nic: z.string({ required_error: 'Enter your NIC number.' }).trim().toUpperCase()
-          .regex(/^(?:[0-9]{9}[VX]|[0-9]{12})$/, 'Enter a valid Sri Lankan NIC number.'),
-        email: z.string().trim().pipe(z.string().max(254).email('Enter a valid email address.').or(z.literal(''))).optional(),
-      }).parse(body) : null;
-      const values = z.object({
-        name: textField,
-        phone: z.string().trim().max(20).refine(value => normalizeContactPhone(value) !== null, 'Enter a valid phone number.'),
-        pickup: dateField, return_date: dateField,
-        delivery: z.boolean(), address: z.string().max(1000), notes: z.string().max(2000),
-        cart: z.array(z.object({
-          id: z.string().uuid(), kind: z.enum(['item', 'package']), quantity: z.number().int().min(1).max(100),
-        })).min(1).max(100),
-      }).parse(body);
-      const days = (Date.parse(values.return_date) - Date.parse(values.pickup)) / 86_400_000;
-      const todaySriLanka = new Intl.DateTimeFormat('en-CA', {
-        timeZone: 'Asia/Colombo', year: 'numeric', month: '2-digit', day: '2-digit',
-      }).format(new Date());
-      if (!Number.isInteger(days) || days < 1 || days > 90 || values.pickup < todaySriLanka || (values.delivery && !values.address.trim())) {
-        return fail('Invalid rental dates or delivery address');
-      }
-      const items = checked(await client.from('catalog').select('*').eq('active', true));
-      const packages = checked(await client.from('packages').select('*').eq('active', true));
-      const lines: any[] = [];
-      const labels: string[] = [];
-      let total = 0;
-      for (const cartItem of values.cart) {
-const product = (cartItem.kind === 'item' ? items ?? [] : packages ?? [])
-  .find((entry: any) => entry.id === cartItem.id);
-        if (!product) return fail('Item unavailable');
-        const rate = Number(product.price);
-        if (!Number.isFinite(rate) || rate < 0) return fail('Invalid item price');
-        const lineTotal = rate * cartItem.quantity * days;
-        total += lineTotal;
-        labels.push(`${labels.length + 1}. ${product.name} x${cartItem.quantity} – Rs.${rate} x ${days} days = Rs.${lineTotal}`);
-        const components = cartItem.kind === 'item' ? [{ item_id: product.id, quantity: 1 }] : product.items;
-        if (!Array.isArray(components) || !components.length) return fail('Invalid package contents');
-        for (const component of components) {
-          const item = (items ?? []).find(
-  (entry: any) => entry.id === component.item_id
-);
-          if (!item) return fail('Package item unavailable');
-          const quantity = Number(component.quantity) * cartItem.quantity;
-          if (!Number.isInteger(quantity) || quantity < 1) return fail('Invalid package quantity');
-          lines.push({ item_id: component.item_id, quantity, name: item.name,
-            source_quantity: cartItem.quantity, source: product.name, kind: cartItem.kind, source_id: product.id });
-        }
-      }
-      const s = await settings();
-      if (values.delivery) total += Number(s.delivery_charge || 0);
-      if (s.deposit_enabled) total += Number(s.deposit || 0);
-      const { cart: _cart, ...details } = values;
-      // Database RPC performs date-overlap and stock checks atomically.
-      const order = checked(await client.rpc('book', {
-        p: { ...details, user_id: user?.id ?? null, lines, total },
-        ...(customerDetails && { p_customer_details: { nic: customerDetails.nic, email: customerDetails.email || null } }),
-      }));
-      const message = [
-        `Hello ${s.name}! I'd like to place a rental order.`,
-        `Order: CL-${order.number}`, `Name: ${values.name}`, `Phone: ${values.phone}`,
-        ...(customerDetails ? [`NIC: ${customerDetails.nic}`] : []),
-        ...(customerDetails?.email ? [`Email: ${customerDetails.email}`] : []),
-        `Pickup: ${values.pickup} | Return: ${values.return_date}`, 'Items:', ...labels,
-        `Delivery: Rs.${values.delivery ? s.delivery_charge : 0}`,
-        ...(s.deposit_enabled ? [`Non-refundable deposit: Rs.${s.deposit}`] : []),
-        `TOTAL: Rs.${total}`, 'Please confirm availability. Thank you!',
-      ].join('\n');
-      return ok({ number: order.number, total, hold_until: order.hold_until,
-        url: `https://wa.me/${String(s.whatsapp).replace(/\D/g, '')}?text=${encodeURIComponent(message)}` });
-    }
-
     if (!user) return fail('Sign in first', 401);
     if (action === 'profile') {
       const values = z.object({ name: textField, phone: phoneField, address: z.string().max(1000) }).parse(body);
@@ -331,14 +235,9 @@ const product = (cartItem.kind === 'item' ? items ?? [] : packages ?? [])
       return ok({ saved: true });
     }
     if (action === 'manage') {
-      const table = z.enum(['catalog', 'categories', 'packages', 'guides', 'orders', 'messages', 'roles']).parse(body.table);
+      const table = z.enum(['catalog', 'categories', 'packages', 'guides', 'messages', 'roles']).parse(body.table);
       if (table === 'roles' && userRole !== 'Owner') return fail('Owner only', 403);
-      if (table === 'orders') {
-        checked(await client.rpc('change_status', {
-          p_id: z.string().uuid().parse(body.id),
-          p_status: z.enum(['Pending', 'Confirmed', 'Picked up', 'Returned', 'Cancelled']).parse(body.data?.status),
-        }));
-      } else if (table === 'roles') {
+      if (table === 'roles') {
         if (body.remove) {
           const id = z.string().uuid().parse(body.id);
           // Prevent deleting your own last Owner role accidentally.

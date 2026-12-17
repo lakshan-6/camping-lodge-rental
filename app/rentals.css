@@ -63,9 +63,6 @@
 .gear-grid .gear-card .gear-card-media .photo { object-fit:contain!important; transition:transform .35s }
 .gear-grid .gear-card .gear-card-meta { flex-wrap:wrap; gap:5px; align-items:center }
 .gear-card-meta .badge { text-transform:capitalize }
-.stock-note { font-size:12px; font-weight:600; color:#eac594 }
-.stock-note[data-ready=true] { color:#9adaad }
-.stock-note::before { content:""; display:inline-block; width:6px; height:6px; border-radius:100%; background:currentColor; margin-right:5px; vertical-align:middle }
 .rent-grid-mode .gear-grid .gear-card .gear-card-title { font-size:clamp(15px,1.4vw,20px)!important; letter-spacing:-.025em; line-height:1.32; overflow-wrap:anywhere }
 .gear-grid .gear-card .price small { font-size:12px!important }
 .gear-grid .gear-card .gear-card-actions .gear-details-button { display:flex!important; align-items:center; justify-content:center; padding-inline:.65em }
@@ -139,8 +136,7 @@ html:has(.cart-dock) { scroll-padding-top:135px }
   .rent-grid-mode .gear-grid .gear-card .gear-card-actions .btn { font-size:12px!important; min-height:40px!important }
   .rent-grid-mode .gear-card .gear-card-actions:has(.cart-quantity) { grid-template-columns:1fr!important }
   .rent-grid-mode .gear-card .gear-card-actions .cart-quantity { width:100%; min-height:42px }
-  .rent-grid-mode .gear-card-meta .badge { display:none }
-  .stock-note { font-size:11px }
+  .rent-grid-mode .gear-card-meta { display:none }
   .nav.camping-nav .camping-nav-actions { gap:6px!important }
 }
 @media(min-width:701px) {

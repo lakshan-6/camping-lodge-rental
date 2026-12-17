@@ -28,7 +28,7 @@ export function InfoPages({page, s}: {page: string; s: any}) {
         {
           id: 'how-to-book',
           title: 'How to book',
-          body: <>Choose your pickup and return dates and add the available gear to your cart. At checkout, the site saves your request and prepares a WhatsApp message with your order number. Send that message to us so we can confirm the booking and arrange pickup or delivery.</>,
+          body: <>Choose your pickup and return dates and add gear to your cart. Checkout prepares a WhatsApp message with your dates, gear and estimated total. Send that message to us so we can confirm the booking and arrange pickup or delivery.</>,
         },
         {
           id: 'pickup-and-return',
@@ -44,12 +44,12 @@ export function InfoPages({page, s}: {page: string; s: any}) {
         {
           id: 'information-you-share',
           title: 'Information you share',
-          body: <>A rental request includes your name, phone number, national identity card (NIC) number, rental dates, selected items and any notes you add. You can also provide an email address for the booking. We ask for an address when you request delivery. The contact form collects your name, email, subject and message, plus a phone number if you provide one. Email sign-up asks for your email address and contact number. In your account, you can edit your contact details, save an address and view your order history and favorites.</>,
+          body: <>A rental request includes your name, phone number, national identity card (NIC) number, rental dates, selected items and any notes you add. You can also provide an email address for the booking. We ask for an address when you request delivery. The contact form collects your name, email, subject and message, plus a phone number if you provide one. Email sign-up asks for your email address and contact number. In your account, you can edit your contact details, save an address and view past website orders and favorites.</>,
         },
         {
           id: 'how-we-use-it',
           title: 'How we use your information',
-          body: <>We use rental details to check availability, contact you about your request, arrange pickup or delivery and manage returns. We use contact messages to answer your questions. If you sign up for launch notifications, we save the contact information you submit for those updates. Checkout sends a rental request, and we arrange any payment separately with you.</>,
+          body: <>We use rental details to check availability, contact you about your request, arrange pickup or delivery and manage returns. We use contact messages to answer your questions. If you sign up for launch notifications, we save the contact information you submit for those updates. Send the WhatsApp draft to request a rental. We arrange payment separately with you.</>,
         },
         {
           id: 'browser-storage',
@@ -59,12 +59,12 @@ export function InfoPages({page, s}: {page: string; s: any}) {
         {
           id: 'third-party-services',
           title: 'Services we use',
-          body: <>Provider.lk hosts the website, and Supabase provides the database and sign-in service. Your NIC number and optional email address are saved with your rental request in Supabase. When you choose Order via WhatsApp, the booking message includes your name, phone number, NIC number and any email address you entered, along with a booking summary. Google Maps loads the location map on the Contact page. If email notifications are enabled, contact form messages can also be forwarded to our business inbox.</>,
+          body: <>Provider.lk hosts the website, and Supabase provides the database and sign-in service. Your browser keeps cart items and rental dates locally. Checkout does not save new rental orders in Supabase. Opening WhatsApp passes your rental summary, name, phone, NIC, optional email, notes and any delivery address to WhatsApp. We receive the message when you send it and record bookings in our separate rental management system. Google Maps loads the location map on the Contact page. If email notifications are enabled, contact form messages can also be forwarded to our business inbox.</>,
         },
         {
           id: 'privacy-requests',
           title: 'Privacy questions and requests',
-          body: <>Email <a href={`mailto:${email}`}>{email}</a> to ask for a copy of your information, request a correction or deletion, or ask how long we keep a record. Include your order number if your request is about a booking.</>,
+          body: <>Email <a href={`mailto:${email}`}>{email}</a> to ask for a copy of your information, request a correction or deletion, or ask how long we keep a record. For booking enquiries, include the name and dates used to book.</>,
         },
       ],
     },
@@ -75,12 +75,12 @@ export function InfoPages({page, s}: {page: string; s: any}) {
         {
           id: 'before-paying',
           title: 'Before paying',
-          body: <>Checkout saves a rental request for confirmation through WhatsApp. Review the payment amount and booking terms we send you before paying.</>,
+          body: <>Send your rental request through WhatsApp for confirmation. Review the payment amount and booking terms we send you before paying.</>,
         },
         {
           id: 'changes-and-cancellations',
           title: 'Changes and cancellations',
-          body: <>Contact us as soon as you need to change dates or cancel. Share your order number so we can find your booking. We review requests to refund rental payments under the terms provided for your booking and applicable consumer law.</>,
+          body: <>Contact us as soon as you need to change dates or cancel. Share your booking name and rental dates so we can find your booking. We review requests to refund rental payments under the terms provided for your booking and applicable consumer law.</>,
         },
         {
           id: 'deposits-and-returns',
@@ -90,7 +90,7 @@ export function InfoPages({page, s}: {page: string; s: any}) {
         {
           id: 'refund-requests',
           title: 'How to request a refund',
-          body: <>Send us your order number, the name used to book, the amount and date paid, and the reason for your request. If you have a payment receipt, include the reference. We use those details to locate the payment and review the request against the terms for your booking.</>,
+          body: <>Send us your rental dates, the name used to book, the amount and date paid, and the reason for your request. If you have a payment receipt, include the reference. We use those details to locate the payment and review the request against the terms for your booking.</>,
         },
       ],
     },
