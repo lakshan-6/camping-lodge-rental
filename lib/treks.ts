@@ -1,8 +1,8 @@
 import { trekSchema, type Trek, type TrekData } from './trek-schema';
 import legacy from './legacy-treks.json';
 
-const standard = { solo: 59, pair: 49, trio: 48, group: 45, porter: 30 };
-const extended = { solo: 69, pair: 65, trio: 48, group: 59, porter: 30 };
+const standard = { solo: 59, pair: 49, group: 45, porter: 30 };
+const extended = { solo: 69, pair: 65, group: 59, porter: 30 };
 const knuckles = 'Knuckles Range, Sri Lanka';
 const hanthana = 'Hanthana Range, Kandy';
 const pekoe = 'Pekoe Trail, Sri Lanka';
@@ -84,7 +84,7 @@ const trips: Trek[] = [
   },
   {
     ...overnight, id: '06', slug: 'duwili-falls-expedition', title: 'Knuckles Duwili Falls Expedition',
-    distance: '36 km', fromKandy: '66 km', usdRates: { solo: 119, pair: 109, trio: 48, group: 99, porter: 30 },
+    distance: '36 km', fromKandy: '66 km', usdRates: { solo: 119, pair: 109, group: 99, porter: 30 },
     summary: 'Follow a chain of waterfalls and camp in the cave behind Duwili Falls.',
     about: 'From Riverston and Walpolamulla, follow pools and falls deep into the Knuckles. The route takes you to the infinity pool and Duwili Falls, where you spend the night behind the curtain of water.',
     highlights: ['Riverston viewpoint and Walpolamulla village', 'Kaludiya Pokuna, Dumbara, Sansun and Thattu falls', 'The infinity pool and Duwili Falls', 'Cave camping, river bathing and campfire meals'],

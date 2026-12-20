@@ -132,6 +132,13 @@ html:has(.cart-dock) { scroll-padding-top:135px }
   .adventure-slider .gear-grid[data-count="2"] > .gear-card { flex-basis:60% }
   .adventure-slider .gear-card--package .gear-card-media { aspect-ratio:16/9!important }
 }
+@media (min-width:1024px) {
+  /* Keep two complete cards in view and leave the third available to slide in. */
+  .adventure-slider:has(.gear-grid:is([data-count="2"],[data-count="3"])) { max-width:940px; margin-inline:auto }
+  .adventure-slider .gear-grid > .gear-card { padding:16px; gap:10px!important }
+  .adventure-slider .gear-card > :is(.gear-card-meta,.gear-card-title,.price,.gear-package-info) { margin-block:0!important }
+  .adventure-slider .gear-card .gear-card-actions { padding-top:4px }
+}
 @media (min-width:1080px) {
   .adventure-slider .gear-grid:not([data-count="2"],[data-count="3"]) > .gear-card { flex-basis:calc((100% - 40px) / 3) }
 }

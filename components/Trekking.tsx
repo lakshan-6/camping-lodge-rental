@@ -56,7 +56,6 @@ function Rates({trip}:{trip:Trek}) {
       <tbody>
         <tr><td>1 guest</td><td>${rates.solo}</td></tr>
         <tr><td>2 guests</td><td>${rates.pair}</td></tr>
-        <tr><td>3 guests</td><td>${rates.trio}</td></tr>
         <tr><td>More than 3 guests</td><td>${rates.group}</td></tr>
       </tbody>
     </table>
@@ -129,7 +128,7 @@ export default function Trekking({trip,phone,catalogue}:{trip?:Trek;phone:string
             <h2><a href={`/guide/${t.slug}`}>{t.title}</a></h2>
             <Facts trip={t}/>
             <p>{t.summary}</p>
-            {t.usdRates && <div className={styles.price}>From <strong>US${Math.min(t.usdRates.solo,t.usdRates.pair,t.usdRates.trio,t.usdRates.group)}</strong> per person</div>}
+            {t.usdRates && <div className={styles.price}>From <strong>US${Math.min(t.usdRates.solo,t.usdRates.pair,t.usdRates.group)}</strong> per person</div>}
             <div className={styles.actions}>
               <a className="btn outline" href={`/guide/${t.slug}`} aria-label={`View ${t.title}`}>View trek →</a>
               <Enquire trip={t} phone={phone}/>

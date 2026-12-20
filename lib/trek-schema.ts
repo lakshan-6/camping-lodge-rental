@@ -14,8 +14,7 @@ export const tripSchema = z.object({
   title: text, location: text, duration: text, difficulty: text, type: text,
   distance: text.nullable(), walking: text.optional(), fromKandy: text.optional(),
   price: amount.nullable(),
-  // Saved catalogues from before the three-guest tier have no trio field.
-  usdRates: z.object({solo:amount, pair:amount, trio:amount.default(48), group:amount, porter:amount}).optional(),
+  usdRates: z.object({solo:amount, pair:amount, group:amount, porter:amount}).optional(),
   priceUnit: z.enum(['per person','per group','per package']),
   summary: text, about: z.string().trim().min(1).max(10000),
   highlights: points, included: points, packing: points, conditions: points, notes: points,
