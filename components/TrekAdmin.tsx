@@ -151,7 +151,7 @@ export default function TrekAdmin({api}:{api:Api}) {
               </select>
             </label>
             {draft.usdRates ? (['solo','pair','group','porter'] as const).map(key=>
-              <label key={key}>{{solo:'1 guest',pair:'2 guests',group:'More than 3 guests',porter:'Optional porter per group'}[key]} (USD)
+              <label key={key}>{{solo:'1 guest',pair:'2 guests',group:'3 or more',porter:'Optional porter per group'}[key]} (USD)
                 <input type="number" min="0.01" step="0.01" required value={draft.usdRates![key] || ''}
                   onChange={e=>patch({usdRates:{...draft.usdRates!,[key]:Number(e.target.value)}})}/>
               </label>

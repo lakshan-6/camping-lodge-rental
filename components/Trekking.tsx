@@ -56,7 +56,7 @@ function Rates({trip}:{trip:Trek}) {
       <tbody>
         <tr><td>1 guest</td><td>${rates.solo}</td></tr>
         <tr><td>2 guests</td><td>${rates.pair}</td></tr>
-        <tr><td>More than 3 guests</td><td>${rates.group}</td></tr>
+        <tr><td>3 or more</td><td>${rates.group}</td></tr>
       </tbody>
     </table>
     <p>Carry your own pack or add a porter for your group for an extra <strong>US${rates.porter}</strong>.</p>
