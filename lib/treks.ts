@@ -1,8 +1,8 @@
 import { trekSchema, type Trek, type TrekData } from './trek-schema';
 import legacy from './legacy-treks.json';
 
-const standard = { solo: 59, pair: 49, group: 45, porter: 30 };
-const extended = { solo: 69, pair: 65, group: 59, porter: 30 };
+const standard = { solo: 59, pair: 49, trio: 48, group: 45, porter: 30 };
+const extended = { solo: 69, pair: 65, trio: 48, group: 59, porter: 30 };
 const knuckles = 'Knuckles Range, Sri Lanka';
 const hanthana = 'Hanthana Range, Kandy';
 const pekoe = 'Pekoe Trail, Sri Lanka';
@@ -36,7 +36,7 @@ const overnight = {
   walking: '7–10 hours a day', artwork: 3,
   included: [...falls.included, 'Tents and camping equipment'],
   packing: [...falls.packing, 'A torch or headlamp'],
-  notes: ['On Trail Essentials you carry your own pack, camping kit and sleeping bag.'],
+  notes: ['Without a porter, you carry your own pack, camping kit and sleeping bag.'],
 };
 
 const trips: Trek[] = [
@@ -84,7 +84,7 @@ const trips: Trek[] = [
   },
   {
     ...overnight, id: '06', slug: 'duwili-falls-expedition', title: 'Knuckles Duwili Falls Expedition',
-    distance: '36 km', fromKandy: '66 km', usdRates: { solo: 119, pair: 109, group: 99, porter: 30 },
+    distance: '36 km', fromKandy: '66 km', usdRates: { solo: 119, pair: 109, trio: 48, group: 99, porter: 30 },
     summary: 'Follow a chain of waterfalls and camp in the cave behind Duwili Falls.',
     about: 'From Riverston and Walpolamulla, follow pools and falls deep into the Knuckles. The route takes you to the infinity pool and Duwili Falls, where you spend the night behind the curtain of water.',
     highlights: ['Riverston viewpoint and Walpolamulla village', 'Kaludiya Pokuna, Dumbara, Sansun and Thattu falls', 'The infinity pool and Duwili Falls', 'Cave camping, river bathing and campfire meals'],
@@ -144,7 +144,7 @@ const trips: Trek[] = [
 ];
 
 const info = [
-  {title: 'Trail Essentials and Trail Plus', text: 'Trail Essentials includes pickup and drop-off in Kandy, a local guide, entrance tickets, meals, water, energy drinks, snacks, fruit, leech protection and a first-aid kit. On overnight trips we provide tents and camping gear. You carry your own pack and overnight kit. Trail Plus adds a porter to carry the group’s load.'},
+  {title: 'Full Package', text: 'The Full Package includes pickup and drop-off in Kandy, a local guide, entrance tickets, meals, water, energy drinks, snacks, fruit, leech protection and a first-aid kit. On overnight trips we provide tents and camping gear. You can carry your own pack or add a porter for your group at the extra rate shown on your trek page.'},
   {title: 'What’s not included', text: 'Personal expenses, travel insurance, extra food and extra nights are excluded. We can arrange pickup or drop-off outside Kandy at an additional cost.'},
   {title: 'Weather and safety', text: 'Tell us about health conditions or injuries when booking. Mountain weather can change quickly. Your guide may change or cancel the route for safety. Expect leeches, wildlife and limited mobile coverage. Ask for help or a rest whenever needed. Only swim where your guide approves and never cross a flooded stream.'},
   {title: 'Leave no trace', text: 'Carry out all litter, leave plants and wildlife undisturbed, keep noise down and ask before photographing people. Only light a fire where your guide says it is safe.'},
@@ -156,7 +156,20 @@ const secondPhotos = new Set(['03', '04', '06', '07']);
 // The first admin save persists the merged catalogue. Later reads must respect
 // deletions, changes to prices, and the order chosen by the admin.
 export function withBrochure(saved: TrekData): TrekData {
-  if (saved.brochureVersion === 1) return saved;
+  if (saved.brochureVersion === 1) {
+    // Replace the old package names in existing admin records without resetting custom prices or photos.
+    const rename = (text:string) => text
+      .replaceAll('Trail Essentials and Trail Plus', 'Full Package')
+      .replaceAll('On Trail Essentials you carry', 'Without a porter, you carry')
+      .replaceAll('Trail Essentials', 'Full Package')
+      .replaceAll('Trail Plus adds a porter to carry the group’s load.', 'You can add a porter for your group at the extra rate shown on your trek page.')
+      .replaceAll('Trail Plus', 'the optional porter service');
+    return {
+      ...saved,
+      trips: saved.trips.map(t => ({...t, notes: t.notes.map(rename)})),
+      info: saved.info.map(section => ({title:rename(section.title), text:rename(section.text)})),
+    };
+  }
   const existing = new Map(saved.trips.map(t => [t.slug, t]));
   const added = trips.map(trip => {
     const old = existing.get(trip.slug);

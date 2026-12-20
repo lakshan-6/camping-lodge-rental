@@ -1,0 +1,24 @@
+.frame { position:relative; overflow:hidden; flex:none }
+.frame img { display:block }
+.toggle {
+  position:absolute;
+  left:12px;
+  bottom:12px;
+  display:grid;
+  place-items:center;
+  width:38px;
+  height:38px;
+  border:1px solid #ffffff50;
+  border-radius:50%;
+  color:white;
+  background:#061b14d9;
+  cursor:pointer;
+}
+.toggle:focus-visible { outline:2px solid #f5c577; outline-offset:2px }
+@media (prefers-reduced-motion:no-preference) {
+  .frame:has(.toggle) img { animation:slideIn .45s ease-out }
+}
+@keyframes slideIn {
+  from { opacity:.4; transform:translateX(3%) }
+  to { opacity:1; transform:translateX(0) }
+}

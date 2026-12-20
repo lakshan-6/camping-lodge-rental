@@ -1,7 +1,8 @@
 'use client';
 
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { GearImage } from './GearImage';
+import slides from './PhotoSlides.module.css';
 
 // Only fetch the alternate on pointer intent, not for every card on mobile.
 export function GearCover({images, name, children}: {
@@ -19,15 +20,74 @@ export function GearCover({images, name, children}: {
   </div>;
 }
 
-export function ProductGallery({name, images, fallback}: {
-  name: string; images: string[]; fallback: ReactNode;
-}) {
+function usePhotoSlides(count: number, name: string, enabled: boolean) {
   const [index, select] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const control = useRef<HTMLButtonElement>(null);
+  const rotating = enabled && count > 1;
+  const current = index < count ? index : 0;
+
+  useEffect(() => {
+    if (!rotating) return;
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => setReducedMotion(motion.matches);
+    update();
+    motion.addEventListener('change', update);
+    return () => motion.removeEventListener('change', update);
+  }, [rotating]);
+
+  useEffect(() => {
+    const button = control.current;
+    if (!button || paused || !rotating || reducedMotion) return;
+    let timer: number | undefined;
+    const observer = new IntersectionObserver(([entry]) => {
+      window.clearInterval(timer);
+      if (entry.isIntersecting) {
+        timer = window.setInterval(() => {
+          if (!document.hidden) select(i => (i + 1) % count);
+        }, 5000);
+      }
+    });
+    observer.observe(button);
+    return () => {
+      observer.disconnect();
+      window.clearInterval(timer);
+    };
+  }, [count, rotating, paused, reducedMotion]);
+
+  const toggle = rotating && !reducedMotion && (
+    <button ref={control} type="button" className={slides.toggle}
+      aria-label={`${paused ? 'Play' : 'Pause'} slideshow for ${name}`}
+      onClick={() => setPaused(value => !value)}>
+      <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">
+        <path d={paused ? 'M4 2v12l10-6z' : 'M3 2h4v12H3zM9 2h4v12H9z'}/>
+      </svg>
+    </button>
+  );
+  return {current, select, toggle, pause: () => setPaused(true)};
+}
+
+export function SlidingCover({images, name, className}: {
+  images: string[]; name: string; className: string;
+}) {
+  const photos = Array.from(new Set(images));
+  const {current, toggle} = usePhotoSlides(photos.length, name, true);
+  return <div className={slides.frame}>
+    <GearImage key={photos[current]} className={className} src={photos[current]} alt={name}
+      sizes="(max-width:760px) 92vw, 46vw"/>
+    {toggle}
+  </div>;
+}
+
+export function ProductGallery({name, images, fallback, autoSlide = false}: {
+  name: string; images: string[]; fallback: ReactNode; autoSlide?: boolean;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const view = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState(false);
   const photos = Array.from(new Set(images.filter(Boolean)));
-  const current = photos[index] ? index : 0;
+  const {current, select, toggle, pause} = usePhotoSlides(photos.length, name, autoSlide);
   function move(step: number) {
     setZoom(false);
     select((current + step + photos.length) % photos.length);
@@ -41,16 +101,17 @@ export function ProductGallery({name, images, fallback}: {
     });
   }
   return <div className="product-gallery">
-    <div className="gallery-main">
+    <div className={autoSlide ? `gallery-main ${slides.frame}` : 'gallery-main'}>
       {photos.length ? <button className="expand-gear" type="button" aria-label={'Open full-screen photos of '+name}
-        onClick={()=>dialog.current?.showModal()}>
+        onClick={()=>{if (autoSlide) pause(); dialog.current?.showModal()}}>
         <GearImage key={photos[current]} src={photos[current]} alt={name}
         loading="eager" sizes="(max-width: 760px) 95vw, 48vw"/>
         <span aria-hidden="true">⤢ &nbsp; View larger</span>
       </button> : fallback}
+      {toggle}
     </div>
     {photos.length > 1 && <div className="gallery-options" role="group" aria-label="Product photos">
-      {photos.map((src,i) => <button key={src} onClick={()=>select(i)} aria-pressed={current===i}
+      {photos.map((src,i) => <button key={src} onClick={()=>{if (autoSlide) pause(); select(i)}} aria-pressed={current===i}
         aria-label={'View photo '+(i+1)+' of '+photos.length}>
         <GearImage src={src} alt="" sizes="72px"/>
       </button>)}

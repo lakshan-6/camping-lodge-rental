@@ -144,14 +144,14 @@ export default function TrekAdmin({api}:{api:Api}) {
             </label>
             <label>Pricing
               <select value={draft.usdRates ? 'USD' : 'LKR'} onChange={e=>patch({
-                price:null, usdRates:e.target.value==='USD' ? {solo:0,pair:0,group:0,porter:0} : undefined,
+                price:null, usdRates:e.target.value==='USD' ? {solo:0,pair:0,trio:48,group:0,porter:0} : undefined,
               })}>
                 <option value="LKR">LKR or price on request</option>
                 <option value="USD">USD per person by group size</option>
               </select>
             </label>
-            {draft.usdRates ? (['solo','pair','group','porter'] as const).map(key=>
-              <label key={key}>{{solo:'1 guest',pair:'2 guests',group:'4+ guests',porter:'Trail Plus porter supplement'}[key]} (USD)
+            {draft.usdRates ? (['solo','pair','trio','group','porter'] as const).map(key=>
+              <label key={key}>{{solo:'1 guest',pair:'2 guests',trio:'3 guests',group:'More than 3 guests',porter:'Optional porter per group'}[key]} (USD)
                 <input type="number" min="0.01" step="0.01" required value={draft.usdRates![key] || ''}
                   onChange={e=>patch({usdRates:{...draft.usdRates!,[key]:Number(e.target.value)}})}/>
               </label>

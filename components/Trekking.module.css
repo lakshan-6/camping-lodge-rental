@@ -25,7 +25,6 @@
 .rates th,.rates td { text-align:left; padding:8px 0; border-bottom:1px solid #ffffff24 }
 .rates th { font-size:.84rem; color:#c1cdc5 }
 .rates :is(td,th):last-child { text-align:right; color:#f5c577; font-weight:700 }
-.rates a { text-decoration:underline; text-underline-offset:3px }
 .facts,.actions { display:flex; flex-wrap:wrap; gap:8px; padding:0; list-style:none; margin:0 }
 .facts li { border:1px solid #c0ddbb38; border-radius:30px; font-size:.84rem; color:#c4e5bd; padding:5px 12px }
 .actions { margin-top:auto; padding-top:8px }

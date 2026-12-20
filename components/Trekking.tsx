@@ -1,7 +1,6 @@
 import type {Trek, TrekData} from '../lib/trek-schema';
-import {GearImage} from './GearImage';
 import {BrandIcon} from './BrandSections';
-import {ProductGallery} from './RentalDisplay';
+import {ProductGallery, SlidingCover} from './RentalDisplay';
 import TrailGrid from './TrailGrid';
 import styles from './Trekking.module.css';
 
@@ -47,27 +46,26 @@ function whatsapp(phone:string, message:string) {
   return `https://wa.me/${phone.replace(/\D/g,'')}?text=${encodeURIComponent(message)}`;
 }
 
-function Rates({trip,phone}:{trip:Trek;phone:string}) {
+function Rates({trip}:{trip:Trek}) {
   const rates = trip.usdRates;
   if (!rates) return null;
-  const threeGuests = whatsapp(phone, `Hi Camping Lodge! Could you confirm the rate per person for 3 guests on ${trip.title} (Package ${trip.id})?\nPreferred date: \nPickup location: \nPackage style (Trail Essentials or Trail Plus): `);
   return <>
-    <h2>Trail Essentials</h2>
+    <h2>Full Package</h2>
     <table className={styles.rates}>
       <thead><tr><th>Group size</th><th>USD per person</th></tr></thead>
       <tbody>
         <tr><td>1 guest</td><td>${rates.solo}</td></tr>
         <tr><td>2 guests</td><td>${rates.pair}</td></tr>
-        <tr><td>3 guests</td><td><a href={threeGuests}>Ask on WhatsApp</a></td></tr>
-        <tr><td>4+ guests</td><td>${rates.group}</td></tr>
+        <tr><td>3 guests</td><td>${rates.trio}</td></tr>
+        <tr><td>More than 3 guests</td><td>${rates.group}</td></tr>
       </tbody>
     </table>
-    <p>Carry your own pack, or choose <strong>Trail Plus</strong> to add a porter for your group for US${rates.porter}.</p>
+    <p>Carry your own pack or add a porter for your group for an extra <strong>US${rates.porter}</strong>.</p>
   </>;
 }
 
 function Enquire({trip, phone}:{trip:Trek; phone:string}) {
-  const message = `Hi Camping Lodge! Could you confirm the price and availability for ${trip.title} (Package ${trip.id})?${trip.distance ? '' : ' How long is the trail in kilometres?'}\nPreferred date: \nGroup size: \nPickup location: ${trip.usdRates ? '\nPackage style (Trail Essentials or Trail Plus): ' : '\nGuest category: '}`;
+  const message = `Hi Camping Lodge! Could you confirm the price and availability for ${trip.title} (Package ${trip.id})?\nPreferred date: \nGroup size: \nPickup location: \nPackage style: with or without porter`;
   return <a className={`btn gold ${styles.enquire}`} href={whatsapp(phone,message)} aria-label={`Ask about ${trip.title} on WhatsApp`}>
     <BrandIcon name="whatsapp"/>Ask on WhatsApp
   </a>;
@@ -100,9 +98,9 @@ function Trail({trip,phone}:{trip:Trek;phone:string}) {
         </section>)}
       </article>
       <aside className={styles.panel}>
-        {trip.images.length ? <ProductGallery images={trip.images} name={trip.title} fallback={null}/> : <Landscape trip={trip}/>}
+        {trip.images.length ? <ProductGallery key={trip.slug} autoSlide images={trip.images} name={trip.title} fallback={null}/> : <Landscape trip={trip}/>}
         <div className={styles.body}>
-          {trip.usdRates ? <Rates trip={trip} phone={phone}/> : <h2>Plan your trek</h2>}
+          {trip.usdRates ? <Rates trip={trip}/> : <h2>Plan your trek</h2>}
           <p>Send your date, group size and pickup location to confirm availability and price.</p>
           <Enquire trip={trip} phone={phone}/>
         </div>
@@ -123,13 +121,13 @@ export default function Trekking({trip,phone,catalogue}:{trip?:Trek;phone:string
       {!treks.length && <p>No treks are currently listed. <a href="/contact">Contact us for upcoming trips.</a></p>}
       <TrailGrid routes={treks.map(({location,duration})=>({location,duration}))}>
         {treks.map(t=><article key={t.slug} className={styles.panel}>
-          {t.images.length ? <GearImage className={styles.cover} src={t.images[0]} alt={t.title} sizes="(max-width:760px) 92vw, 46vw"/> : <Landscape trip={t}/>}
+          {t.images.length ? <SlidingCover className={styles.cover} images={t.images} name={t.title}/> : <Landscape trip={t}/>}
           <div className={styles.body}>
             <p className="eyebrow">Package {t.id} · {t.location.split(',')[0]}</p>
             <h2><a href={`/guide/${t.slug}`}>{t.title}</a></h2>
             <Facts trip={t}/>
             <p>{t.summary}</p>
-            {t.usdRates && <div className={styles.price}>From <strong>US${Math.min(t.usdRates.solo,t.usdRates.pair,t.usdRates.group)}</strong> per person</div>}
+            {t.usdRates && <div className={styles.price}>From <strong>US${Math.min(t.usdRates.solo,t.usdRates.pair,t.usdRates.trio,t.usdRates.group)}</strong> per person</div>}
             <div className={styles.actions}>
               <a className="btn outline" href={`/guide/${t.slug}`} aria-label={`View ${t.title}`}>View trek →</a>
               <Enquire trip={t} phone={phone}/>
