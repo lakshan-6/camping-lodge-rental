@@ -138,7 +138,9 @@ export default function Trekking({trip,phone,catalogue}:{trip?:Trek;phone:string
     </>}
     <section className={styles.info}>
       <h2>Before you go</h2>
-      {trekInfo.map(({title,text})=><details key={title}><summary>{title}</summary><p>{text}</p></details>)}
+      {trekInfo.map(({title,text})=>/^what['’]s not included$/i.test(title) ?
+        <section key={title} className={styles.exclusions}><h3>{title}</h3><p>{text}</p></section> :
+        <details key={title}><summary>{title}</summary><p>{text}</p></details>)}
     </section>
   </main>;
 }

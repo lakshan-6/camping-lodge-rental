@@ -9,6 +9,7 @@
 .cover { width:100%; aspect-ratio:2/1; object-fit:cover }
 .cover[src="/treks/dumbara-falls-hike.webp"] { object-position:50% 70% }
 .cover[src="/treks/hanthana-short-route.webp"] { object-position:50% 43% }
+.cover[src="/treks/kotaganga-new.webp"] { object-position:50% 67% }
 .detail article p,.list li,.info details p { white-space:pre-line }
 .landscape { display:block; width:100%; height:auto; flex:none }
 .body { display:flex; flex-direction:column; flex:1; gap:14px; padding:clamp(17px,2.1vw,30px) }
@@ -34,6 +35,7 @@
 .detail { grid-template-columns:minmax(0,1.65fr) minmax(280px,1fr); align-items:start; gap:5%; margin-top:28px }
 .detail :global(.gallery-main) { aspect-ratio:3/2; width:100%; border-radius:0 }
 .detail :global(.gallery-main) img { object-fit:cover }
+.detail :global(.gallery-main) img[src="/treks/kotaganga-new.webp"] { object-position:50% 61% }
 .detail :global(.gallery-options) { margin:0; padding:12px 16px 0 }
 .detail :global(.gallery-options) button { width:52px; height:52px }
 .detail aside .body { gap:12px }
@@ -47,6 +49,9 @@
 .list li { margin-bottom:6px }
 .list li::marker { color:#f5c577 }
 .info { margin-top:42px }
+.exclusions { padding:12px 0 20px; border-bottom:1px solid #ffffff24 }
+.exclusions h3 { margin:0 0 8px; font-size:1rem; font-weight:700 }
+.exclusions p { white-space:pre-line }
 .info details { border-bottom:1px solid #ffffff24 }
 .info summary { display:flex; justify-content:space-between; gap:14px; padding:18px 0; cursor:pointer; font-weight:700; list-style:none }
 .info summary::-webkit-details-marker { display:none }

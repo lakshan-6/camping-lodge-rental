@@ -8,15 +8,15 @@ const hanthana = 'Hanthana Range, Kandy';
 const pekoe = 'Pekoe Trail, Sri Lanka';
 
 const included = [
-  'Pickup and drop-off at your stay in Kandy',
+  'Pickup and drop-off at your stay in Kandy, so you don’t have to worry about transportation.',
   'An experienced local guide and entrance tickets',
-  'Sri Lankan meals, water, energy drinks, snacks and fruit',
+  'Sri Lankan meals, water and snacks',
   'Leech socks, anti-leech spray and a first-aid kit',
 ];
 const packing = [
-  'Trail shoes or boots with good grip, long socks, long trousers and a quick-dry top with sleeves',
+  'Wear trail shoes or boots with good grip, long socks, long trousers and a quick-dry top with sleeves.',
   'A rain jacket and a waterproof bag for your phone and documents',
-  'Two to three litres of water per person per day and snacks',
+  'Two to three litres of water per person per day and extra snacks',
   'A hat, sunscreen and any personal medication',
 ];
 
@@ -44,7 +44,7 @@ const trips: Trek[] = [
     ...day, id: '01', slug: 'five-peaks-dawatagala', title: 'Knuckles 5 Peaks – Dawatagala Trail',
     distance: '16 km', walking: 'About 10 hours', fromKandy: '47 km', artwork: 1,
     summary: 'Climb two of the five Knuckles summits and stop for coffee on the ridge.',
-    about: 'Start with breakfast at base camp, then follow your guide through montane woodland to the high ridges that gave the Knuckles range its name.',
+    about: 'Follow your guide through montane woodland to the high ridges that gave the Knuckles range its name.',
     highlights: [
       'Two Knuckles summits with time to take in the views',
       'A summit briefing over snacks and coffee or a drink of your choice',
@@ -71,8 +71,8 @@ const trips: Trek[] = [
     ...overnight, id: '04', slug: 'knuckles-cave-camp-kotaganga', title: 'Knuckles 5 Peaks, Cave Camp & Waterfall Hunting',
     distance: '36 km', fromKandy: '56 km',
     summary: 'Spend a night beneath a rock overhang between the Knuckles peaks and Kotaganga Falls.',
-    about: 'Climb to two peaks on day one and pitch your tent under a natural rock shelter. After a camp breakfast, spend day two following the Kotaganga cascades with time to bathe and rest.',
-    highlights: ['Two Knuckles peaks', 'Dinner and breakfast cooked over a campfire', 'A night in tents beneath a rock shelter', 'Kotaganga waterfalls'],
+    about: 'Climb two peaks on day one and pitch your tent beneath a natural rock overhang. Try backwoods cooking at dinner, spend the night in your tent and cook breakfast outdoors. On day two, explore the Kotaganga cascades with time to bathe and rest.',
+    highlights: ['Two Knuckles peaks', 'Backwoods cooking for dinner and breakfast', 'A night in a tent at the mouth of a rock cave', 'Kotaganga waterfalls'],
   },
   {
     ...falls, id: '05', slug: 'dumbara-falls-hike', title: 'Dumbara Falls Hike',
@@ -144,7 +144,6 @@ const trips: Trek[] = [
 ];
 
 const info = [
-  {title: 'Full Package', text: 'The Full Package includes pickup and drop-off in Kandy, a local guide, entrance tickets, meals, water, energy drinks, snacks, fruit, leech protection and a first-aid kit. On overnight trips we provide tents and camping gear. You can carry your own pack or add a porter for your group at the extra rate shown on your trek page.'},
   {title: 'What’s not included', text: 'Personal expenses, travel insurance, extra food and extra nights are excluded. We can arrange pickup or drop-off outside Kandy at an additional cost.'},
   {title: 'Weather and safety', text: 'Tell us about health conditions or injuries when booking. Mountain weather can change quickly. Your guide may change or cancel the route for safety. Expect leeches, wildlife and limited mobile coverage. Ask for help or a rest whenever needed. Only swim where your guide approves and never cross a flooded stream.'},
   {title: 'Leave no trace', text: 'Carry out all litter, leave plants and wildlife undisturbed, keep noise down and ask before photographing people. Only light a fire where your guide says it is safe.'},
@@ -152,23 +151,43 @@ const info = [
 ];
 
 const secondPhotos = new Set(['03', '04', '06', '07']);
+const kotagangaSlug = 'kotaganga-waterfall-trail';
+function kotagangaPhotos(images:string[]) {
+  const cover = '/treks/kotaganga-new.webp';
+  const others = images.filter(src => src !== cover && src !== `/treks/${kotagangaSlug}.webp`);
+  return [cover, ...others].slice(0,12);
+}
 
 // The first admin save persists the merged catalogue. Later reads must respect
 // deletions, changes to prices, and the order chosen by the admin.
 export function withBrochure(saved: TrekData): TrekData {
+  if (saved.brochureVersion === 2) return saved;
   if (saved.brochureVersion === 1) {
-    // Replace the old package names in existing admin records without resetting custom prices or photos.
-    const rename = (text:string) => text
-      .replaceAll('Trail Essentials and Trail Plus', 'Full Package')
-      .replaceAll('On Trail Essentials you carry', 'Without a porter, you carry')
-      .replaceAll('Trail Essentials', 'Full Package')
-      .replaceAll('Trail Plus adds a porter to carry the group’s load.', 'You can add a porter for your group at the extra rate shown on your trek page.')
-      .replaceAll('Trail Plus', 'the optional porter service');
-    return {
-      ...saved,
-      trips: saved.trips.map(t => ({...t, notes: t.notes.map(rename)})),
-      info: saved.info.map(section => ({title:rename(section.title), text:rename(section.text)})),
-    };
+    // Update the brochure copy once, preserving the saved order, prices and admin edits.
+    const replacements = new Map([
+      ['Pickup and drop-off at your stay in Kandy', included[0]],
+      ['Sri Lankan meals, water, energy drinks, snacks and fruit', included[2]],
+      ['Trail shoes or boots with good grip, long socks, long trousers and a quick-dry top with sleeves', packing[0]],
+      ['Two to three litres of water per person per day and snacks', packing[2]],
+      ['On Trail Essentials you carry your own pack, camping kit and sleeping bag.', overnight.notes[0]],
+    ]);
+    const update = (line:string) => replacements.get(line) ?? line;
+    const updated = saved.trips.map(t => {
+      const route = trips.find(item => item.slug === t.slug);
+      if (!route) return t;
+      const revised = {...t, included:t.included.map(update), packing:t.packing.map(update), notes:t.notes.map(update)};
+      if (t.slug === kotagangaSlug) revised.images = kotagangaPhotos(t.images);
+      if (t.slug === 'five-peaks-dawatagala' || t.slug === 'knuckles-cave-camp-kotaganga') {
+        revised.about = route.about;
+      }
+      if (t.slug === 'knuckles-cave-camp-kotaganga') {
+        revised.highlights = t.highlights.map(line => line === 'Dinner and breakfast cooked over a campfire'
+          ? route.highlights[1] : line === 'A night in tents beneath a rock shelter' ? route.highlights[2] : line);
+      }
+      return revised;
+    });
+    const sections = saved.info.filter(s => !['Full Package', 'Trail Essentials and Trail Plus'].includes(s.title));
+    return {brochureVersion:2, trips:updated, info:sections.length ? sections : info};
   }
   const existing = new Map(saved.trips.map(t => [t.slug, t]));
   const added = trips.map(trip => {
@@ -177,7 +196,7 @@ export function withBrochure(saved: TrekData): TrekData {
     const photos = [`/treks/${trip.slug}.webp`];
     if (secondPhotos.has(trip.id)) photos.push(`/treks/${trip.slug}-2.webp`);
     const images = Array.from(new Set([...(old?.images ?? []), ...photos])).slice(0,12);
-    return {...trip, images};
+    return {...trip, images:trip.slug === kotagangaSlug ? kotagangaPhotos(images) : images};
   });
   // Older itineraries have their own URLs and may already have bookings.
   const used = new Set(added.map(t => t.id.toLowerCase()));
@@ -190,7 +209,7 @@ export function withBrochure(saved: TrekData): TrekData {
   }
   const custom = saved.info.filter(section => !legacy.info.some(original =>
     original.title === section.title && original.text === section.text));
-  return trekSchema.parse({brochureVersion: 1, trips: added, info: [...info, ...custom]});
+  return trekSchema.parse({brochureVersion: 2, trips: added, info: [...info, ...custom]});
 }
 
 export const initialTreks = withBrochure(trekSchema.parse(legacy));

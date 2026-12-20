@@ -22,7 +22,7 @@ export const tripSchema = z.object({
   images: z.array(photo).max(12), active: z.boolean(), artwork: z.number().int().min(0).max(3),
 }).refine(t => !t.usdRates || t.price === null, 'Choose either USD group rates or an LKR price.');
 export const trekSchema = z.object({
-  brochureVersion: z.literal(1).optional(),
+  brochureVersion: z.union([z.literal(1), z.literal(2)]).optional(),
   trips: z.array(tripSchema).max(100),
   info: z.array(z.object({title:text, text:z.string().trim().min(1).max(5000)})).min(1).max(20),
 }).refine(({trips}) => ['slug','id'].every(k =>
