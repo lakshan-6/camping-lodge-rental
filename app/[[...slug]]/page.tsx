@@ -100,7 +100,7 @@ export default async function Page({ params }: Props) {
   if (!Object.hasOwn(publicPages, path) && !privatePages.has(path)) notFound();
   const [catalog, packages] = await Promise.all([
     path === 'rent' || path === 'packages' ? activeCatalogue().catch(() => []) : [],
-    path === 'packages' ? activePackages().catch(() => []) : [],
+    path === 'rent' || path === 'packages' ? activePackages().catch(() => []) : [],
   ]);
   const site = path === '' ? await siteSettings() : null;
   const pickupAddress = site?.address?.trim().replace(/(?:^|,\s*)Sri Lanka$/i, '').trim() || '';

@@ -117,7 +117,7 @@ export default function Trekking({trip,phone,catalogue}:{trip?:Trek;phone:string
     {trip ? <Trail trip={trip} phone={phone}/> : <>
       <header>
         <p className="eyebrow">Camping Lodge · Sri Lanka</p>
-        <h1>Guided <em>treks</em></h1>
+        <h1>Guided <em>Treks</em></h1>
         <p>Explore the Knuckles, Hanthana, Heeloya and the Pekoe Trail with a local guide. Choose a day walk or spend a night camping by the falls.</p>
       </header>
       {!treks.length && <p>No treks are currently listed. <a href="/contact">Contact us for upcoming trips.</a></p>}

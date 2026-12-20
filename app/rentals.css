@@ -60,7 +60,9 @@
 .gear-photo-link:focus-visible { outline:3px solid #ffc368; outline-offset:-4px }
 .gear-card-media .gear-favorite { position:absolute; right:7px; top:7px; z-index:2 }
 .gear-grid .gear-card { border-radius:18px; border:1px solid #ffffff14; transition:border-color .2s,background .2s }
-.gear-grid .gear-card .gear-card-media .photo { object-fit:contain!important; transition:transform .35s }
+.gear-grid .gear-card .gear-card-media .photo { transition:transform .35s }
+.gear-grid .gear-card--item .gear-card-media .photo { object-fit:contain!important }
+.gear-grid .gear-card--package .gear-card-media :is(.photo,.gear-alternate) { object-fit:cover!important; object-position:center }
 .gear-grid .gear-card .gear-card-meta { flex-wrap:wrap; gap:5px; align-items:center }
 .gear-card-meta .badge { text-transform:capitalize }
 .rent-grid-mode .gear-grid .gear-card .gear-card-title { font-size:clamp(15px,1.4vw,20px)!important; letter-spacing:-.025em; line-height:1.32; overflow-wrap:anywhere }
@@ -113,6 +115,26 @@ html:has(.cart-dock) { scroll-padding-top:135px }
 .spec-sheet dt { color:#b6c5ba }
 .spec-sheet a { display:inline-block; margin-top:14px }
 .related-gear { margin-top:48px }
+.adventure-slider { min-width:0; margin-top:48px; padding-top:32px; border-top:1px solid #ffffff24 }
+.adventure-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px; margin-bottom:18px }
+.adventure-heading h2 { font-size:clamp(24px,3vw,36px); line-height:1.15; margin:0 }
+.adventure-controls { display:flex; gap:8px }
+.adventure-controls button { display:grid; place-items:center; width:42px; height:42px; border-radius:50%; color:#f5c577; background:#1a3026; border:1px solid #f5c57759 }
+.adventure-controls button:is(:hover,:focus-visible) { background:#f5c577; color:#14211a }
+.adventure-controls svg { width:19px; height:19px }
+.adventure-controls svg:not([fill]) { fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round }
+.adventure-slider .gear-grid {
+  display:flex; gap:20px; overflow-x:auto; scroll-snap-type:x mandatory; overscroll-behavior-x:contain;
+  padding-bottom:14px; scrollbar-width:thin; scrollbar-color:#dcb46d #1a2921;
+}
+.adventure-slider .gear-grid > .gear-card { flex:0 0 calc(50% - 10px); height:auto; scroll-snap-align:start }
+@media (min-width:701px) {
+  .adventure-slider .gear-grid[data-count="2"] > .gear-card { flex-basis:60% }
+  .adventure-slider .gear-card--package .gear-card-media { aspect-ratio:16/9!important }
+}
+@media (min-width:1080px) {
+  .adventure-slider .gear-grid:not([data-count="2"],[data-count="3"]) > .gear-card { flex-basis:calc((100% - 40px) / 3) }
+}
 .related-gear h2 { margin-bottom:18px; font-size:clamp(24px,3vw,36px) }
 .gear-skeleton { display:grid; grid-template-columns:repeat(4,1fr); gap:16px }
 .gear-skeleton div { aspect-ratio:3/4; border-radius:16px; background:linear-gradient(105deg,#1a2922 30%,#2a4035 50%,#1a2922 70%); background-size:220% 100% }

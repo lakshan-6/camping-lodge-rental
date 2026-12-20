@@ -13,6 +13,7 @@ const InfoPages = dynamic(() => import('../../components/InfoPages').then(mod =>
 import {AdventureVisual,GearIcon} from '../../components/AdventureVisual';
 const RentalCheckout = dynamic(() => import('../../components/RentalCheckout').then(mod => mod.RentalCheckout));
 import { ProductGallery, GearSkeleton, GearCover } from '../../components/RentalDisplay';
+import { PackageSlider } from '../../components/PackageSlider';
 import { rentalPath } from '../../lib/rental-url';
 import authStyles from './auth-panel.module.css';
 import { normalizeContactPhone } from '../../lib/contact-phone';
@@ -527,6 +528,7 @@ function packageContents(bundle: {id: string; price: number}, preview = false) {
 }
 
 function cataloguePage() {
+  const featuredPackages = data.packages.filter((p:any) => p.featured);
   const normalizedQuery = query.trim().toLowerCase();
   const selectedCategory = categoryKey(cat);
   const items = data.catalog
@@ -578,6 +580,9 @@ function cataloguePage() {
     {!items.length && !data.loading && !data.unavailable ?
       <div className="shop-empty"><h2>No matching gear</h2><button className="btn" onClick={resetFilters}>Clear filters</button></div>
       : cards(items,'item',true)}
+    {featuredPackages.length > 0 && <PackageSlider>
+      {cardItems(featuredPackages, 'package', false)}
+    </PackageSlider>}
   </main>;
 }
 
@@ -674,7 +679,14 @@ function cards(
         }
         tabIndex={gridMode ? undefined : 0}
       >
-        {items.map((p, index) => {
+        {cardItems(items, kind, gridMode)}
+      </div>
+    </div>
+  );
+}
+
+function cardItems(items: any[], kind: string, gridMode: boolean) {
+  return items.map((p, index) => {
           const href = rentalPath(p, kind === 'package' ? 'packages' : 'rent');
           const isFavorite = account?.favorites?.some((favorite: {item_id: string}) => favorite.item_id === p.id) ?? false;
 
@@ -738,10 +750,7 @@ function cards(
                 {cartQuantityControl(p, kind)}
               </div>
           </article>;
-        })}
-      </div>
-    </div>
-  );
+  });
 }
 
 
@@ -1065,7 +1074,7 @@ return <>
       ['rent', 'Rent Items'],
       ['packages', 'Packages'],
       ...(s.buy_live ? [['buy', 'Buy']] : []),
-      ...(s.guide ? [['guide', 'Treks']] : []),
+      ...(s.guide ? [['guide', 'Guided Treks']] : []),
       ['contact', 'Contact']
     ].map(([p,n]) => (
       <a
