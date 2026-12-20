@@ -140,7 +140,10 @@ export default function Trekking({trip,phone,catalogue}:{trip?:Trek;phone:string
     </>}
     {exclusions && <section className={styles.exclusions}>
       <h2>{exclusions.title}</h2>
-      <p>{exclusions.text}</p>
+      <ul className={styles.list}>
+        {exclusions.text.split(/\r?\n/).map(line=>line.trim()).filter(Boolean).map((point,i)=>
+          <li key={i}>{point}</li>)}
+      </ul>
     </section>}
     {expandable.length > 0 && <section className={styles.info}>
       <h2>Before you go</h2>

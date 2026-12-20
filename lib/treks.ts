@@ -143,8 +143,17 @@ const trips: Trek[] = [
   },
 ];
 
+const previousExclusions = 'Personal expenses, travel insurance, extra food and extra nights are excluded. We can arrange pickup or drop-off outside Kandy at an additional cost.';
+const exclusionPoints = [
+  'Personal expenses',
+  'Travel insurance',
+  'Extra food',
+  'Extra nights',
+  'Pickup or drop-off outside Kandy (available at an additional cost)',
+].join('\n');
+
 const info = [
-  {title: 'What’s not included', text: 'Personal expenses, travel insurance, extra food and extra nights are excluded. We can arrange pickup or drop-off outside Kandy at an additional cost.'},
+  {title: 'What’s not included', text: exclusionPoints},
   {title: 'Weather and safety', text: 'Tell us about health conditions or injuries when booking. Mountain weather can change quickly. Your guide may change or cancel the route for safety. Expect leeches, wildlife and limited mobile coverage. Ask for help or a rest whenever needed. Only swim where your guide approves and never cross a flooded stream.'},
   {title: 'Leave no trace', text: 'Carry out all litter, leave plants and wildlife undisturbed, keep noise down and ask before photographing people. Only light a fire where your guide says it is safe.'},
   {title: 'Booking and payment', text: 'Send us your trail, date, group size and pickup location. We’ll confirm availability, conditions and the rate. Pay an advance to reserve your guide and settle the balance before the hike. We’ll share payment options and cancellation terms when you book.'},
@@ -161,6 +170,11 @@ function kotagangaPhotos(images:string[]) {
 // The first admin save persists the merged catalogue. Later reads must respect
 // deletions, changes to prices, and the order chosen by the admin.
 export function withBrochure(saved: TrekData): TrekData {
+  // Convert the original paragraph to one point per line without overwriting edited policies.
+  if (saved.info.some(section => section.text === previousExclusions)) {
+    saved = {...saved, info: saved.info.map(section =>
+      section.text === previousExclusions ? {...section, text:exclusionPoints} : section)};
+  }
   if (saved.brochureVersion === 2) return saved;
   if (saved.brochureVersion === 1) {
     // Update the brochure copy once, preserving the saved order, prices and admin edits.

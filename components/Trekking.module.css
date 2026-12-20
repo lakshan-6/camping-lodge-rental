@@ -49,7 +49,6 @@
 .list li { margin-bottom:6px }
 .list li::marker { color:#f5c577 }
 .info { margin-top:42px }
-.exclusions p { white-space:pre-line }
 .info details { border-bottom:1px solid #ffffff24 }
 .info summary { display:flex; justify-content:space-between; gap:14px; padding:18px 0; cursor:pointer; font-weight:700; list-style:none }
 .info summary::-webkit-details-marker { display:none }
