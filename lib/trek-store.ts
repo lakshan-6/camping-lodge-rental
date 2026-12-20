@@ -1,21 +1,16 @@
 import { cache } from 'react';
 import { databaseConfigured, db } from './server';
-import { treks, trekInfo } from './treks';
+import { initialTreks, withBrochure } from './treks';
 import { trekSchema, type TrekData, type TrekRecord } from './trek-schema';
 
-const initial: TrekData = {
-  trips: treks.map((trip, artwork) => ({
-    ...trip, artwork, images: [], active: true, price: null, priceUnit: 'per person',
-  })),
-  info: trekInfo,
-};
+const initial = {revision:0, data:initialTreks};
 
 export const readTreks = cache(async (): Promise<TrekRecord> => {
-  if (!databaseConfigured() && process.env.NODE_ENV !== 'production') return {revision:0, data:initial};
+  if (!databaseConfigured() && process.env.NODE_ENV !== 'production') return initial;
   const result = await db().from('trek_catalogue').select('revision,data').eq('id',1).maybeSingle();
   if (result.error) throw new Error('Trekking catalogue unavailable. Check the database migration.');
-  if (!result.data) return {revision:0, data:initial};
-  return {revision:result.data.revision, data:trekSchema.parse(result.data.data)};
+  if (!result.data) return initial;
+  return {revision:result.data.revision, data:withBrochure(trekSchema.parse(result.data.data))};
 });
 
 export async function publicTreks() {

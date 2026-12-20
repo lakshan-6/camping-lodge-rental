@@ -8,6 +8,7 @@ type Api = (action:string, body?:unknown)=>Promise<any>;
 const facts = {
   id:'Package number', title:'Package name', location:'Location', duration:'Duration',
   difficulty:'Difficulty', type:'Trekking type', distance:'Approximate distance (include km, optional)',
+  walking:'Walking time (optional)', fromKandy:'Distance from Kandy (optional)',
   summary:'Card summary', about:'About this adventure',
 };
 const lists = {highlights:'Highlights', included:'What’s included', packing:'What to bring', conditions:'Hike conditions', notes:'Important information'};
@@ -107,7 +108,7 @@ export default function TrekAdmin({api}:{api:Api}) {
         return <section key={trip.slug} className="paper">
           <div className={styles.row}>
             {trip.images[0] && <img src={trip.images[0]} alt=""/>}
-            <div><strong>{trip.id} · {trip.title}</strong><p>{trip.active?'Visible':'Hidden'} · {trip.duration} · {trip.price ? 'Rs. '+trip.price+' '+trip.priceUnit : 'Price on request'}</p></div>
+            <div><strong>{trip.id} · {trip.title}</strong><p>{trip.active?'Visible':'Hidden'} · {trip.duration} · {trip.usdRates ? 'USD group rates' : trip.price ? 'Rs. '+trip.price+' '+trip.priceUnit : 'Price on request'}</p></div>
           </div>
           <div className={styles.row}>
             <button disabled={pending || !i} aria-label={'Move up '+trip.title} onClick={()=>update(move(trips,i,i-1))}>↑</button>
@@ -121,7 +122,7 @@ export default function TrekAdmin({api}:{api:Api}) {
           </div>
         </section>;
       })}
-    </> : <form className="paper" onSubmit={e=>{e.preventDefault();if(editing==='info')void save({trips,info});else void saveDraft()}}>
+    </> : <form className="paper" onSubmit={e=>{e.preventDefault();if(editing==='info')void save({...record.data,info});else void saveDraft()}}>
       <fieldset disabled={pending}>
         {editing==='info' ? <>
           <h3>General information &amp; policies</h3>
@@ -136,17 +137,30 @@ export default function TrekAdmin({api}:{api:Api}) {
             {(Object.keys(facts) as (keyof typeof facts)[]).map(k=><label key={k}>{facts[k]}
               {k==='summary'||k==='about' ?
                 <textarea rows={5} required maxLength={k==='summary'?500:10000} value={draft[k]} onChange={e=>patch({[k]:e.target.value})}/> :
-                <input required={k!=='distance'} maxLength={k==='id'?24:500} value={draft[k]??''} onChange={e=>patch({[k]:e.target.value})}/>}
+                <input required={!['distance','walking','fromKandy'].includes(k)} maxLength={k==='id'?24:500} value={draft[k]??''} onChange={e=>patch({[k]:e.target.value || undefined})}/>}
             </label>)}
             <label>Page URL after /guide/
               <input readOnly={!isNew} maxLength={100} pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder={slugify(draft.title)} value={draft.slug} onChange={e=>patch({slug:e.target.value})}/>
             </label>
-            <label>Price in LKR (blank for enquiries)
+            <label>Pricing
+              <select value={draft.usdRates ? 'USD' : 'LKR'} onChange={e=>patch({
+                price:null, usdRates:e.target.value==='USD' ? {solo:0,pair:0,group:0,porter:0} : undefined,
+              })}>
+                <option value="LKR">LKR or price on request</option>
+                <option value="USD">USD per person by group size</option>
+              </select>
+            </label>
+            {draft.usdRates ? (['solo','pair','group','porter'] as const).map(key=>
+              <label key={key}>{{solo:'1 guest',pair:'2 guests',group:'4+ guests',porter:'Trail Plus porter supplement'}[key]} (USD)
+                <input type="number" min="0.01" step="0.01" required value={draft.usdRates![key] || ''}
+                  onChange={e=>patch({usdRates:{...draft.usdRates!,[key]:Number(e.target.value)}})}/>
+              </label>
+            ) : <><label>Price in LKR (blank for enquiries)
               <input type="number" min="0.01" step="0.01" value={draft.price??''} onChange={e=>patch({price:e.target.value?Number(e.target.value):null})}/>
             </label>
             <label>Price basis<select value={draft.priceUnit} onChange={e=>patch({priceUnit:e.target.value as Trek['priceUnit']})}>
               {['per person','per group','per package'].map(v=><option key={v}>{v}</option>)}
-            </select></label>
+            </select></label></>}
           </div>
           <h3>Photos</h3>
           <p>The first photo is the cover. Removing a photo detaches it from this trek. Stored files are retained.</p>
