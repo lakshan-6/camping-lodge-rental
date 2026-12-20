@@ -39,12 +39,15 @@ const overnight = {
   notes: ['Without a porter, you carry your own pack, camping kit and sleeping bag.'],
 };
 
+function brochureDescription(text: string) {
+  return {summary: text, about: text};
+}
+
 const trips: Trek[] = [
   {
     ...day, id: '01', slug: 'five-peaks-dawatagala', title: 'Knuckles 5 Peaks – Dawatagala Trail',
     distance: '16 km', walking: 'About 10 hours', fromKandy: '47 km', artwork: 1,
-    summary: 'Climb two of the five Knuckles summits and stop for coffee on the ridge.',
-    about: 'Follow your guide through montane woodland to the high ridges that gave the Knuckles range its name.',
+    ...brochureDescription('A full day up on the high ridges that gave the Knuckles its name. You summit two of the famous five peaks, with meals taken at base camp and unhurried time at the top to take in the landscape.'),
     highlights: [
       'Two Knuckles summits with time to take in the views',
       'A summit briefing over snacks and coffee or a drink of your choice',
@@ -54,16 +57,14 @@ const trips: Trek[] = [
   {
     ...falls, id: '02', slug: 'kotaganga-waterfall-trail', title: 'Kotaganga Waterfall Trail',
     distance: '9 km', walking: 'About 6 hours', fromKandy: '56 km', artwork: 2,
-    summary: 'Follow the Kotaganga stream through shaded forest to three of the Seven Falls.',
-    about: 'Walk from cascade to cascade, visit a traditional cardamom drying hut and cool off in a natural rock pool. Strong groups may reach all seven falls if time and water levels allow.',
+    ...brochureDescription('Trace the Kotaganga stream from cascade to cascade. A regular day covers three falls of the chain locals call the Seven Falls, and strong groups can push on for all seven when time and water levels allow.'),
     highlights: ['Three waterfalls on the usual route', 'A natural rock pool', 'A cardamom drying hut along the forest trail'],
   },
   {
     ...falls, id: '03', slug: 'knuckles-peaks-kotaganga-day', title: 'Knuckles 5 Peaks & Waterfall Hunting in One Day',
     distance: '26 km', walking: 'To be confirmed', fromKandy: '56 km', artwork: 1,
     difficulty: 'Challenging', usdRates: extended,
-    summary: 'Climb two Knuckles peaks and return by the Kotaganga waterfalls in one long day.',
-    about: 'Spend the first part of the trek high on the Knuckles ridges. On the descent, follow the Kotaganga waterfall chain back towards Thangappuwa.',
+    ...brochureDescription('Two of the range’s best experiences packed into one long, rewarding day. Climb to the Knuckles 5 peaks, then follow the Kotaganga waterfall chain on the way back towards Thangappuwa for who loves to Challenge hike.'),
     highlights: ['Two of the five Knuckles summits', 'The Kotaganga cascades', 'A return walk towards Thangappuwa'],
     conditions: [...falls.conditions, 'Best for fit, experienced walkers. Ask us to confirm walking time when booking.'],
   },
@@ -78,67 +79,58 @@ const trips: Trek[] = [
     ...falls, id: '05', slug: 'dumbara-falls-hike', title: 'Dumbara Falls Hike',
     distance: '24 km', walking: 'About 10 hours', fromKandy: '66 km', artwork: 2,
     difficulty: 'Challenging', usdRates: extended,
-    summary: 'Walk from Riverston across the Walpolamulla plain to the pool below Dumbara Falls.',
-    about: 'Take in the view from Riverston, cross the village and open plain at Walpolamulla, then descend through forest to the foot of the falls. This long day suits strong walkers.',
+    ...brochureDescription('A big day out from the Riverston side. The trail crosses the Walpolamulla plain and village before dropping to the deep pool at the foot of Dumbara Falls. Made for strong walkers who want a big payoff in one day.'),
     highlights: ['Riverston viewpoint', 'Walpolamulla village and plain', 'A natural pool at Dumbara Falls', 'Traditional village meals'],
   },
   {
     ...overnight, id: '06', slug: 'duwili-falls-expedition', title: 'Knuckles Duwili Falls Expedition',
     distance: '36 km', fromKandy: '66 km', usdRates: { solo: 119, pair: 109, group: 99, porter: 30 },
-    summary: 'Follow a chain of waterfalls and camp in the cave behind Duwili Falls.',
-    about: 'From Riverston and Walpolamulla, follow pools and falls deep into the Knuckles. The route takes you to the infinity pool and Duwili Falls, where you spend the night behind the curtain of water.',
+    ...brochureDescription('Our longest waterfall journey, linking a string of falls and pools on the way to Duwili Falls. The night is spent camping in the cave just behind the falls.'),
     highlights: ['Riverston viewpoint and Walpolamulla village', 'Kaludiya Pokuna, Dumbara, Sansun and Thattu falls', 'The infinity pool and Duwili Falls', 'Cave camping, river bathing and campfire meals'],
     conditions: [...falls.conditions, 'Good fitness is essential for two long days of walking.'],
   },
   {
     ...day, id: '07', slug: 'manigala-summit', title: 'Manigala Summit & Nature Trail',
     distance: '12 km', walking: '4–6 hours', fromKandy: '66 km', artwork: 1,
-    summary: 'Climb Manigala rock for wide views, then walk through farmland and forest.',
-    about: 'Stop at the Riverston viewpoint before climbing Manigala. After the summit, slow down on the Walpolamulla trail through village fields and share a traditional Sri Lankan meal.',
+    ...brochureDescription('A shorter day that pairs sweeping views from the top of Manigala rock with a relaxed walk through village farmland and forest.'),
     highlights: ['Riverston viewpoint', 'Manigala summit', 'Walpolamulla trail and village walk', 'Traditional Sri Lankan meals'],
   },
   {
     ...falls, id: '08', slug: 'dothalugala-nature-trail', title: 'Dothalugala Nature Trail',
     distance: '12 km', walking: 'About 6 hours', fromKandy: '60 km', artwork: 2,
     difficulty: 'Moderate to fairly hard',
-    summary: 'Walk through mountain forest from Deanston to Mini World’s End and a natural pool.',
-    about: 'Begin near Deanston Conservation Centre above Hunnasgiriya. Shaded woodland opens onto a series of viewpoints along a route suited to fit beginners.',
+    ...brochureDescription('Beginning near the Deanston conservation centre above Hunnasgiriya, this forest path links a series of viewpoints and a natural pool. A great first taste of the Knuckles for active beginners.'),
     highlights: ['Montane forest paths', 'Mini World’s End and other viewpoints', 'A swim in a natural pool when conditions allow'],
   },
   {
     ...day, id: '09', slug: 'hanthana-full-route', title: 'Hanthana Range Hike – Full Route',
     location: hanthana, distance: '11 km', walking: '4–5 hours', fromKandy: '7 km', artwork: 0,
-    summary: 'Cross four peaks above Kandy, including Galpoththa, on the full Hanthana route.',
-    about: 'Follow quiet paths through pine forest and tea estates before climbing onto the grassy ridges. From the summits you can look out across Kandy and the hills around the city.',
+    ...brochureDescription('Most travelers stay down in Kandy’s busy streets never realising a hidden mountain world is waiting just minutes above the city. Hanthana Mountain Range hike guides through misty pine forests, lush tea estates, and quiet trails where few tourists ever step, with sweeping 360-degree views of Kandy'),
     highlights: ['Tea plantations and pine forest', 'Four peaks including Galpoththa', 'Panoramic views from the open ridges'],
   },
   {
     ...day, id: '10', slug: 'hanthana-short-route', title: 'Hanthana Ridge Hike – Short Route',
     location: hanthana, distance: '6 km', walking: '3–5 hours', fromKandy: '7 km', artwork: 1, difficulty: 'Easy',
-    summary: 'Take a gentler climb through tea fields and grassland to one Hanthana summit.',
-    about: 'This shorter walk gives families and first-time hikers time to enjoy the tea plantations and open slopes. At the summit, look back over Kandy and the hills beyond.',
+    ...brochureDescription('A gentler way to enjoy Kandy’s home range. The trail winds up through tea and grassland to a single Hanthana summit with wide views over the city and the hills beyond.'),
     highlights: ['Tea estate paths and grassy ridges', 'One Hanthana peak', 'Views across Kandy'],
   },
   {
     ...falls, id: '11', slug: 'heeloya-village', title: 'Heeloya Village & Nature Day',
     location: 'Heeloya, Knuckles Foothills', distance: 'About 5 km', walking: 'About 1 hour (varies)', fromKandy: '42 km',
     artwork: 0, difficulty: 'Easy', type: 'Guided village and nature walk',
-    summary: 'Walk past terraced paddy fields to a hidden waterfall and share lunch with a local family.',
-    about: 'Follow village paths into the forest at Heeloya. Look for birds, learn how local plants are used in herbal medicine and sit down to clay-pot rice and curry overlooking the Knuckles.',
+    ...brochureDescription('Set in the foothills of the Knuckles World Heritage area, Heeloya is a genuine taste of rural Sri Lankan life. Walk past terraced paddy fields and through forest to a hidden waterfall, then share a home-cooked village lunch.'),
     highlights: ['Terraced paddy fields and village paths', 'A waterfall swim when conditions allow', 'Birdwatching and local plants', 'A home-cooked lunch with a host family'],
   },
   {
     ...day, id: '12A', slug: 'pekoe-trail-stage-1', title: 'Pekoe Trail Stage 1 – Hanthana to Galaha',
     location: pekoe, distance: '12.8 km', walking: '4 hours', fromKandy: '7 km', artwork: 1, difficulty: 'Easy',
-    summary: 'Walk through working tea estates and shaded pine forest from Hanthana to Galaha.',
-    about: 'Join a local guide on the first stage of the Pekoe Trail. Learn how tea is harvested, pass colourful hillside kovils and see daily life in the estate villages.',
+    ...brochureDescription('300 km of misty ridges, century-old tea trails, and untouched hill-country villages and you don’t need weeks to experience it. Join us for a guided single stage walk on The Pekoe Trail right from Kandy. Big mountain views, authentic local life, zero to worry about.'),
     highlights: ['Working Ceylon tea plantations and pine forests', 'Ridge views of Kandy, Hanthana and the Knuckles', 'Hillside kovils and estate villages'],
   },
   {
     ...day, id: '12B', slug: 'pekoe-trail-stage-2', title: 'Pekoe Trail Stage 2 – Galaha to Loolkandura',
     location: pekoe, distance: '14.7 km', walking: '6 hours', fromKandy: '31 km', artwork: 0, difficulty: 'Hard',
-    summary: 'Climb the ridges above Galaha to Loolkandura, where Ceylon tea began in 1867.',
-    about: 'Pass through rural hamlets and patches of cloud forest on the way to Loolkandura. Visit James Taylor’s Seat and the remains of his cottage, with views over the Deltota highlands.',
+    ...brochureDescription('300 km of misty ridges, century-old tea trail. Join us for a guided single stage walk on The Pekoe Trail right from Kandy.'),
     highlights: ['Loolkandura tea estate', 'James Taylor’s Seat and historic cottage ruins', 'Steep ridge climbs and views across the Deltota valleys'],
   },
 ];
@@ -175,7 +167,7 @@ export function withBrochure(saved: TrekData): TrekData {
     saved = {...saved, info: saved.info.map(section =>
       section.text === previousExclusions ? {...section, text:exclusionPoints} : section)};
   }
-  if (saved.brochureVersion === 2) return saved;
+  if (saved.brochureVersion === 3) return saved;
   if (saved.brochureVersion === 1) {
     // Update the brochure copy once, preserving the saved order, prices and admin edits.
     const replacements = new Map([
@@ -191,17 +183,24 @@ export function withBrochure(saved: TrekData): TrekData {
       if (!route) return t;
       const revised = {...t, included:t.included.map(update), packing:t.packing.map(update), notes:t.notes.map(update)};
       if (t.slug === kotagangaSlug) revised.images = kotagangaPhotos(t.images);
-      if (t.slug === 'five-peaks-dawatagala' || t.slug === 'knuckles-cave-camp-kotaganga') {
-        revised.about = route.about;
-      }
       if (t.slug === 'knuckles-cave-camp-kotaganga') {
+        revised.about = route.about;
         revised.highlights = t.highlights.map(line => line === 'Dinner and breakfast cooked over a campfire'
           ? route.highlights[1] : line === 'A night in tents beneath a rock shelter' ? route.highlights[2] : line);
       }
       return revised;
     });
     const sections = saved.info.filter(s => !['Full Package', 'Trail Essentials and Trail Plus'].includes(s.title));
-    return {brochureVersion:2, trips:updated, info:sections.length ? sections : info};
+    saved = {brochureVersion:2, trips:updated, info:sections.length ? sections : info};
+  }
+  if (saved.brochureVersion === 2) {
+    // Apply the PDF text once. Package 04 keeps its custom card and itinerary.
+    const updated = saved.trips.map(trip => {
+      const route = trips.find(item => item.slug === trip.slug);
+      if (!route || route.id === '04') return trip;
+      return {...trip, summary: route.summary, about: route.about};
+    });
+    return {...saved, brochureVersion:3, trips:updated};
   }
   const existing = new Map(saved.trips.map(t => [t.slug, t]));
   const added = trips.map(trip => {
@@ -223,7 +222,7 @@ export function withBrochure(saved: TrekData): TrekData {
   }
   const custom = saved.info.filter(section => !legacy.info.some(original =>
     original.title === section.title && original.text === section.text));
-  return trekSchema.parse({brochureVersion: 2, trips: added, info: [...info, ...custom]});
+  return trekSchema.parse({brochureVersion: 3, trips: added, info: [...info, ...custom]});
 }
 
 export const initialTreks = withBrochure(trekSchema.parse(legacy));
