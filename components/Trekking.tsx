@@ -111,6 +111,8 @@ function Trail({trip,phone}:{trip:Trek;phone:string}) {
 
 export default function Trekking({trip,phone,catalogue}:{trip?:Trek;phone:string;catalogue:TrekData}) {
   const {trips:treks,info:trekInfo} = catalogue;
+  const exclusions = trekInfo.find(({title}) => /^what['’]s not included$/i.test(title));
+  const expandable = trekInfo.filter(section => section !== exclusions);
   return <main className={styles.treks}>
     {trip ? <Trail trip={trip} phone={phone}/> : <>
       <header>
@@ -136,11 +138,14 @@ export default function Trekking({trip,phone,catalogue}:{trip?:Trek;phone:string
         </article>)}
       </TrailGrid>
     </>}
-    <section className={styles.info}>
+    {exclusions && <section className={styles.exclusions}>
+      <h2>{exclusions.title}</h2>
+      <p>{exclusions.text}</p>
+    </section>}
+    {expandable.length > 0 && <section className={styles.info}>
       <h2>Before you go</h2>
-      {trekInfo.map(({title,text})=>/^what['’]s not included$/i.test(title) ?
-        <section key={title} className={styles.exclusions}><h3>{title}</h3><p>{text}</p></section> :
+      {expandable.map(({title,text})=>
         <details key={title}><summary>{title}</summary><p>{text}</p></details>)}
-    </section>
+    </section>}
   </main>;
 }

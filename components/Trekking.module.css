@@ -44,13 +44,11 @@
 }
 .detail h1 { font-size:clamp(2rem,4vw,3.8rem) }
 .detail .facts { margin-bottom:16px }
-.detail article h2,.info h2 { margin:32px 0 12px }
+.detail article h2,.exclusions h2,.info h2 { margin:32px 0 12px }
 .list { padding-left:1.2em; list-style:disc }
 .list li { margin-bottom:6px }
 .list li::marker { color:#f5c577 }
 .info { margin-top:42px }
-.exclusions { padding:12px 0 20px; border-bottom:1px solid #ffffff24 }
-.exclusions h3 { margin:0 0 8px; font-size:1rem; font-weight:700 }
 .exclusions p { white-space:pre-line }
 .info details { border-bottom:1px solid #ffffff24 }
 .info summary { display:flex; justify-content:space-between; gap:14px; padding:18px 0; cursor:pointer; font-weight:700; list-style:none }
