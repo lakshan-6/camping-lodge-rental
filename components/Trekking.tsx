@@ -1,5 +1,6 @@
 import type {Trek, TrekData} from '../lib/trek-schema';
 import {GearImage} from './GearImage';
+import {BrandIcon} from './BrandSections';
 import {ProductGallery} from './RentalDisplay';
 import TrailGrid from './TrailGrid';
 import styles from './Trekking.module.css';
@@ -67,7 +68,9 @@ function Rates({trip,phone}:{trip:Trek;phone:string}) {
 
 function Enquire({trip, phone}:{trip:Trek; phone:string}) {
   const message = `Hi Camping Lodge! Could you confirm the price and availability for ${trip.title} (Package ${trip.id})?${trip.distance ? '' : ' How long is the trail in kilometres?'}\nPreferred date: \nGroup size: \nPickup location: ${trip.usdRates ? '\nPackage style (Trail Essentials or Trail Plus): ' : '\nGuest category: '}`;
-  return <a className="btn gold" href={whatsapp(phone,message)} aria-label={`Ask about ${trip.title} on WhatsApp`}>Ask on WhatsApp ↗</a>;
+  return <a className={`btn gold ${styles.enquire}`} href={whatsapp(phone,message)} aria-label={`Ask about ${trip.title} on WhatsApp`}>
+    <BrandIcon name="whatsapp"/>Ask on WhatsApp
+  </a>;
 }
 
 function Trail({trip,phone}:{trip:Trek;phone:string}) {

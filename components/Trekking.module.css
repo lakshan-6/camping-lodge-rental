@@ -30,6 +30,8 @@
 .facts li { border:1px solid #c0ddbb38; border-radius:30px; font-size:.84rem; color:#c4e5bd; padding:5px 12px }
 .actions { margin-top:auto; padding-top:8px }
 .actions a { flex:1 1 auto; justify-content:center; font-size:.875rem; min-height:44px; padding-inline:12px }
+.treks .enquire { gap:6px }
+.enquire svg { width:19px; height:19px; flex:none }
 .detail { grid-template-columns:minmax(0,1.65fr) minmax(280px,1fr); align-items:start; gap:5%; margin-top:28px }
 .detail :global(.gallery-main) { aspect-ratio:3/2; width:100%; border-radius:0 }
 .detail :global(.gallery-main) img { object-fit:cover }
