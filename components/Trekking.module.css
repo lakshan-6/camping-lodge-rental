@@ -6,10 +6,10 @@
 .treks p:not(:global(.eyebrow)),.list { color:#c1cdc5; line-height:1.7; max-width:72ch; margin:0 }
 .grid,.detail { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(16px,2.4vw,32px) }
 .panel { display:flex; flex-direction:column; border-radius:22px; background:#19261f; border:1px solid #ffffff21; overflow:hidden; min-width:0 }
-.cover { width:100%; aspect-ratio:2/1; object-fit:cover }
+.cover { width:100%; height:auto; aspect-ratio:3/2; object-fit:cover }
 .cover[src="/treks/dumbara-falls-hike.webp"] { object-position:50% 70% }
 .cover[src="/treks/hanthana-short-route.webp"] { object-position:50% 43% }
-.cover[src="/treks/kotaganga-new.webp"] { object-position:50% 67% }
+.cover[src="/treks/kotaganga-new.webp"] { object-position:50% 61% }
 .detail article p,.list li,.info details p { white-space:pre-line }
 .landscape { display:block; width:100%; height:auto; flex:none }
 .body { display:flex; flex-direction:column; flex:1; gap:14px; padding:clamp(17px,2.1vw,30px) }
