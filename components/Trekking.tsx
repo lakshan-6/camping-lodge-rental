@@ -1,4 +1,5 @@
 import type {Trek, TrekData} from '../lib/trek-schema';
+import {isPekoeTrail} from '../lib/treks';
 import {BrandIcon} from './BrandSections';
 import {ProductGallery, SlidingCover} from './RentalDisplay';
 import TrailGrid from './TrailGrid';
@@ -6,6 +7,7 @@ import styles from './Trekking.module.css';
 
 
 
+const pekoePassFee = 'US$10';
 const landscapes = [
   ['#f2ca84','#eba36d','#ba8052','#657143','#314935','M0 94 Q84 18 175 82 T400 36 V160H0Z'],
   ['#b3ddd3','#f2e6b4','#7aa49c','#45766a','#214c42','M0 90 L60 54 90 72 137 42 168 60 207 33 262 72 299 54 400 98 V160H0Z'],
@@ -72,7 +74,7 @@ function Enquire({trip, phone}:{trip:Trek; phone:string}) {
 
 function Trail({trip,phone}:{trip:Trek;phone:string}) {
   const sections = [
-    {title:'Trekking highlights', items:trip.highlights},
+    {title:trip.slug === 'heeloya-village' ? 'Highlights' : 'Trekking highlights', items:trip.highlights},
     {title:'What’s included', items:trip.included},
     {title:'What to bring', items:trip.packing},
     {title:'Hike conditions and difficulty', items:trip.conditions},
@@ -100,6 +102,7 @@ function Trail({trip,phone}:{trip:Trek;phone:string}) {
         {trip.images.length ? <ProductGallery key={trip.slug} autoSlide images={trip.images} name={trip.title} fallback={null}/> : <Landscape trip={trip}/>}
         <div className={styles.body}>
           {trip.usdRates ? <Rates trip={trip}/> : <h2>Plan your trek</h2>}
+          {isPekoeTrail(trip) && <p>The <strong>{pekoePassFee} Pekoe Trail pass fee</strong> is not included.</p>}
           <p>Send your date, group size and pickup location to confirm availability and price.</p>
           <Enquire trip={trip} phone={phone}/>
         </div>
@@ -140,6 +143,7 @@ export default function Trekking({trip,phone,catalogue}:{trip?:Trek;phone:string
     {exclusions && <section className={styles.exclusions}>
       <h2>{exclusions.title}</h2>
       <ul className={styles.list}>
+        {trip && isPekoeTrail(trip) && <li>Entrance ticket ({pekoePassFee})</li>}
         {exclusions.text.split(/\r?\n/).map(line=>line.trim()).filter(Boolean).map((point,i)=>
           <li key={i}>{point}</li>)}
       </ul>

@@ -7,9 +7,14 @@ const knuckles = 'Knuckles Range, Sri Lanka';
 const hanthana = 'Hanthana Range, Kandy';
 const pekoe = 'Pekoe Trail, Sri Lanka';
 
+export function isPekoeTrail(trip: Trek) {
+  return trip.slug === 'pekoe-trail-stage-1' || trip.slug === 'pekoe-trail-stage-2';
+}
+
+const guideWithTickets = 'An experienced local guide and entrance tickets';
 const included = [
   'Pickup and drop-off at your stay in Kandy, so you don’t have to worry about transportation.',
-  'An experienced local guide and entrance tickets',
+  guideWithTickets,
   'Sri Lankan meals, water and snacks',
   'Leech socks, anti-leech spray and a first-aid kit',
 ];
@@ -162,6 +167,15 @@ function kotagangaPhotos(images:string[]) {
 // The first admin save persists the merged catalogue. Later reads must respect
 // deletions, changes to prices, and the order chosen by the admin.
 export function withBrochure(saved: TrekData): TrekData {
+  const catalogue = mergeBrochure(saved);
+  // The Pekoe Trail pass is paid separately, including on previously saved trips.
+  return {...catalogue, trips:catalogue.trips.map(trip => isPekoeTrail(trip) ? {
+    ...trip,
+    included:trip.included.map(line => line === guideWithTickets ? 'An experienced local guide' : line),
+  } : trip)};
+}
+
+function mergeBrochure(saved: TrekData): TrekData {
   // Convert the original paragraph to one point per line without overwriting edited policies.
   if (saved.info.some(section => section.text === previousExclusions)) {
     saved = {...saved, info: saved.info.map(section =>
