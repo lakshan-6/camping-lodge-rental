@@ -96,8 +96,10 @@ export function localBusiness(site: Site, image: string, address: { streetAddres
     geo: embedCoordinates(site.map_embed),
     hasMap: site.map_url || site.map || undefined,
     openingHoursSpecification: dailyHours(site.hours),
+    // Profile links copied from the apps carry tracking parameters. Name the profile itself.
     sameAs: [site.instagram, site.tiktok, site.facebook]
-      .filter((url): url is string => typeof url === 'string' && /^https:\/\//i.test(url) && !url.includes('facebook.com/share/')),
+      .filter((url): url is string => typeof url === 'string' && /^https:\/\//i.test(url) && !url.includes('facebook.com/share/'))
+      .map(url => url.split(/[?#]/)[0]),
   };
 }
 
@@ -170,13 +172,25 @@ export function touristTrip(trip: Trek, site: Site) {
   };
 }
 
-export function trekList(trips: Trek[]) {
+export function itemList(name: string, entries: [name: string, path: string][]) {
   return {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
-    name: 'Guided treks from Kandy',
-    itemListElement: trips.map((trip, index) => ({
-      '@type': 'ListItem', position: index + 1, name: trip.title, url: siteOrigin + '/guide/' + trip.slug,
+    name,
+    itemListElement: entries.map(([title, path], index) => ({
+      '@type': 'ListItem', position: index + 1, name: title, url: siteOrigin + path,
     })),
+  };
+}
+
+// Tells Google which name to show for the site in search results.
+export function website(site: Site) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    '@id': siteOrigin + '/#website',
+    name: site.name,
+    url: siteOrigin + '/',
+    publisher: { '@id': businessId },
   };
 }

@@ -12,7 +12,7 @@ import { publicTreks } from '../../lib/trek-store';
 import type { Trek } from '../../lib/trek-schema';
 import { JsonLd } from '../../components/JsonLd';
 import {
-  breadcrumbs, formatLkr, localBusiness, ownDescription, rentalProduct, touristTrip, trekList,
+  breadcrumbs, formatLkr, itemList, localBusiness, ownDescription, rentalProduct, touristTrip, website,
 } from '../../lib/structured-data';
 
 export const dynamic = 'force-dynamic';
@@ -87,7 +87,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title, description, alternates: { canonical: url },
     robots: path === 'buy' && !site.buy_live ? { index: false } : undefined,
-    openGraph: { title, description, url, images: [shareImage(cover, site.hero === defaults.hero ? undefined : site.hero)] },
+    openGraph: {
+      type: 'website', siteName: site.name, locale: 'en_LK', title, description, url,
+      images: [shareImage(cover, site.hero === defaults.hero ? undefined : site.hero)],
+    },
+    twitter: { card: 'summary_large_image' },
   };
 }
 
@@ -102,7 +106,7 @@ export default async function Page({ params }: Props) {
       {trip ? <>
         <JsonLd data={touristTrip(trip, site)} />
         <JsonLd data={breadcrumbs([site.name, '/'], ['Guided treks', '/guide'], [trip.title, '/guide/' + trip.slug])} />
-      </> : <JsonLd data={trekList(catalogue.trips)} />}
+      </> : <JsonLd data={itemList('Guided treks from Kandy', catalogue.trips.map(t => [t.title, '/guide/' + t.slug]))} />}
       <Site path={slug.join('/')} initialSettings={site}>
         <Trekking catalogue={catalogue} trip={trip} phone={site.whatsapp || defaults.whatsapp}/>
       </Site>
@@ -141,8 +145,11 @@ export default async function Page({ params }: Props) {
     new URL(shareImage(site.hero === defaults.hero ? undefined : site.hero), siteOrigin).href,
     {streetAddress, postalCode},
   );
+  const list = path === 'rent' ? catalog : path === 'packages' ? packages : [];
   return <>
-    {business && <JsonLd data={business} />}
+    {business && <><JsonLd data={website(siteData)} /><JsonLd data={business} /></>}
+    {list.length > 0 && <JsonLd data={itemList(publicPages[path as 'rent' | 'packages'][0],
+      list.map(item => [item.name, rentalPath(item, path as 'rent' | 'packages')]))} />}
     <Site path={path} initialSettings={siteData} initialCatalog={catalog} initialPackages={packages} />
   </>;
 }
