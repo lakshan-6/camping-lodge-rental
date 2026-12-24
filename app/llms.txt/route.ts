@@ -47,6 +47,7 @@ export async function GET() {
     link('Camping packages', '/packages', 'bundles of tents, sleeping gear and cooking kit'),
     ...(site.guide ? [link('Guided treks', '/guide', 'day hikes and overnight treks from Kandy')] : []),
     link('Contact', '/contact'),
+    link('FAQ', '/faq', 'deposits, ID and passports, delivery, late returns, damage, Knuckles permits, best months to trek, trek payment and cancellation'),
     link('Refund policy', '/refund', 'deposits, damage charges and cancellations'),
     link('Privacy policy', '/privacy'),
   ];

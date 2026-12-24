@@ -10,6 +10,7 @@ export const publicPages = {
   packages: ['Camping Gear Rental Packages in Kandy', 'Compare camping packages, see the gear included in each bundle and choose rental dates for pickup in Kandy.'],
   guide: ['Guided Treks from Kandy, Sri Lanka', 'Compare prices, distances and difficulty for Knuckles cave camping, Hanthana hikes, Heeloya village walks and two stages of the Pekoe Trail.'],
   contact: ['Contact Camping Lodge in Kandy', 'Ask about gear availability, pickup in Kandy and delivery options for your camping rental.'],
+  faq: ['Camping Rental & Trek FAQ in Kandy', 'Deposits, ID, delivery, late returns, damage, Knuckles camping permits, the best months to trek and trek booking terms at Camping Lodge, Kandy.'],
   about: ['About Camping Lodge', 'Learn about Camping Lodge and our camping equipment rental service in Kandy, Sri Lanka.'],
   reviews: ['Customer Reviews', 'Read what campers say about their Camping Lodge rental experience.'],
   privacy: ['Privacy Policy', 'Read how Camping Lodge handles information when you use the website or arrange a rental.'],
