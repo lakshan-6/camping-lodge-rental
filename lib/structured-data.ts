@@ -23,6 +23,26 @@ export function ownDescription(text?: string | null) {
 const lkr = new Intl.NumberFormat('en-LK', { maximumFractionDigits: 2 });
 export const formatLkr = (amount: number | string) => 'Rs. ' + lkr.format(Number(amount || 0));
 
+const week = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+// Reads hours such as "Open daily, 6:00 AM – 8:00 PM" or "Daily 06:00–20:00". Only one time
+// range every day is understood; other wording returns nothing rather than a guess.
+export function dailyHours(text?: string | null) {
+  if (!text || !/\b(daily|every\s?day)\b/i.test(text)) return undefined;
+  const times = [...text.matchAll(/\b(\d{1,2})(?:[:.](\d{2}))?\s*([ap]\.?m\.?)?(?![\d:])/gi)];
+  if (times.length !== 2) return undefined;
+  const twelveHour = times.every(time => time[3]);
+  // Without AM/PM, accept only clear 24-hour times (closing after midday).
+  if (!twelveHour && (times.some(time => time[3]) || Number(times[1][1]) < 13)) return undefined;
+  const [opens, closes] = times.map(([, h, m = '00', half]) => {
+    const hour = half ? Number(h) % 12 + (/^p/i.test(half) ? 12 : 0) : Number(h);
+    return hour < 24 && Number(m) < 60 && (!half || Number(h) <= 12)
+      ? `${String(hour).padStart(2, '0')}:${m}` : undefined;
+  });
+  if (!opens || !closes || opens >= closes) return undefined;
+  return { '@type': 'OpeningHoursSpecification', dayOfWeek: week, opens, closes };
+}
+
 export function absolute(src?: string | null) {
   if (!src || !/^(?:\/(?![\/\\])|https?:\/\/)/i.test(src)) return undefined;
   return new URL(src, siteOrigin).href;
@@ -75,6 +95,7 @@ export function localBusiness(site: Site, image: string, address: { streetAddres
     },
     geo: embedCoordinates(site.map_embed),
     hasMap: site.map_url || site.map || undefined,
+    openingHoursSpecification: dailyHours(site.hours),
     sameAs: [site.instagram, site.tiktok, site.facebook]
       .filter((url): url is string => typeof url === 'string' && /^https:\/\//i.test(url) && !url.includes('facebook.com/share/')),
   };
