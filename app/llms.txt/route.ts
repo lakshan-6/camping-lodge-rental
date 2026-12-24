@@ -31,7 +31,7 @@ export async function GET() {
     '- Choose pickup and return dates (1 to 90 days) and add gear or packages to the cart.',
     '- Checkout prepares a WhatsApp message with the dates, gear and estimated total. Sending it is a request, not a confirmed booking.',
     '- The team confirms availability and the final price on WhatsApp. Gear is picked up in Kandy; ask about delivery.',
-    '- Checkout asks for a name, phone number and Sri Lankan NIC number.',
+    '- Checkout asks for a name, phone number and a Sri Lankan NIC or passport number. Foreign visitors can rent with a passport.',
     '',
     '## Contact',
     '',

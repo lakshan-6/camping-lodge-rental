@@ -19,7 +19,7 @@ export function stopClarity() {
   if (clarityId && typeof window !== 'undefined') (window as Window & { clarity?: Clarity }).clarity?.('stop');
 }
 
-// Never put customer details (name, phone, NIC, messages) in event parameters.
+// Never put customer details (name, phone, NIC or passport number, messages) in event parameters.
 export function track(name: string, params: Record<string, unknown> = {}) {
   if (typeof window === 'undefined') return;
   const tools = window as Window & { gtag?: Gtag; clarity?: Clarity };
