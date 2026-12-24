@@ -6,6 +6,7 @@ import localFont from 'next/font/local';
 import { settings } from '../lib/server';
 import defaults from '../lib/defaults.json';
 import { siteOrigin } from '../lib/seo';
+import { Analytics } from '../components/Analytics';
 
 const manrope = localFont({
   src: './fonts/manrope-latin.woff2',
@@ -70,6 +71,6 @@ const recoverCatalogue = `(function () {
 export default function Layout({ children }: { children: React.ReactNode }) {
   return <html lang="en" className={`${manrope.variable} ${jakarta.variable} ${cormorant.variable}`}>
     <head><script dangerouslySetInnerHTML={{__html: recoverCatalogue}} /></head>
-    <body>{children}</body>
+    <body>{children}<Analytics /></body>
   </html>;
 }

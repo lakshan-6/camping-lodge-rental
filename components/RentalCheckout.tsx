@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { normalizeContactPhone } from '../lib/contact-phone';
 import { GearImage } from './GearImage';
+import { track } from '../lib/analytics';
 
 type Customer = {
   name:string; phone:string; email:string; nic:string;
@@ -131,13 +132,20 @@ export function RentalCheckout(props:Props) {
     <form className="booking-layout" noValidate onSubmit={event=>{
       event.preventDefault();
       if (blocked) return;
-      if (step===0) return go(1);
+      if (step===0) {
+        track('begin_checkout', {currency:'LKR', value:props.total});
+        return go(1);
+      }
       if (firstError) { setChecked(true); go(1,firstError); return; }
       if (step===1) return go(2);
+      // The draft holds customer details; report only the estimated value.
+      track('generate_lead', {currency:'LKR', value:payable, method:'whatsapp_checkout'});
       const url = rentalWhatsAppUrl(props, c, payable);
       window.open(url, '_blank', 'noopener,noreferrer');
     }}>
-      <section className="booking-body">
+      {/* Clarity masks this section in recordings: it holds the customer details and review.
+          The mask stays on in every step, so new fields are masked from their first render. */}
+      <section className="booking-body" data-clarity-mask="True">
         {step===0 && <>
           {props.dates}
           {lines.map(line=><article className="booking-item" key={line.key}>

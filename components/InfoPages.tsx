@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 import defaults from '../lib/defaults.json';
+import { clarityId, gaId } from '../lib/analytics';
 
 type Section = {id: string; title: string; body: ReactNode};
 type PageContent = {title: string; intro: string; sections: Section[]};
@@ -59,7 +60,7 @@ export function InfoPages({page, s}: {page: string; s: any}) {
         {
           id: 'third-party-services',
           title: 'Services we use',
-          body: <>Provider.lk hosts the website, and Supabase provides the database and sign-in service. Your browser keeps cart items and rental dates locally. Checkout does not save new rental orders in Supabase. Opening WhatsApp passes your rental summary, name, phone, NIC, optional email, notes and any delivery address to WhatsApp. We receive the message when you send it and record bookings in our separate rental management system. Google Maps loads the location map on the Contact page. If email notifications are enabled, contact form messages can also be forwarded to our business inbox.</>,
+          body: <>Provider.lk hosts the website, and Supabase provides the database and sign-in service. Your browser keeps cart items and rental dates locally. Checkout does not save new rental orders in Supabase. Opening WhatsApp passes your rental summary, name, phone, NIC, optional email, notes and any delivery address to WhatsApp. We receive the message when you send it and record bookings in our separate rental management system. Google Maps loads the location map on the Contact page. If email notifications are enabled, contact form messages can also be forwarded to our business inbox.{gaId && <> Google Analytics uses cookies to measure how visitors use the website, such as the pages viewed, items added to the cart and WhatsApp buttons pressed. It does not receive your name, phone number, NIC, email or messages.</>}{clarityId && <> We partner with Microsoft Clarity and Microsoft Advertising to capture how you use and interact with our website through behavioral metrics, heatmaps, and session replay to improve and market our products and services. Website usage data is captured using first and third-party cookies and other tracking technologies to determine the popularity of products and services and online activity. Additionally, we use this information for site optimization, fraud and security purposes, and advertising. For more information about how Microsoft collects and uses your data, visit the <a href="https://www.microsoft.com/privacy/privacystatement" target="_blank" rel="noreferrer">Microsoft Privacy Statement</a>. Clarity does not run while you are signed in or on the sign-in and account pages, and it masks what you type in the checkout, contact and notification forms.</>}</>,
         },
         {
           id: 'privacy-requests',

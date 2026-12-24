@@ -31,6 +31,22 @@ Enable two-step verification on the Gmail sender account and create an app passw
 ## Google Places and map
 Enable Places API (New) and billing in Google Cloud, restrict the server API key to Places API, set GOOGLE_PLACES_API_KEY in the environment and the business Place ID in Admin Settings. API returns a limited selection of reviews, not all reviews. Review requests have a one-hour Next.js fetch revalidation interval; verify applicable Google Maps Platform terms before enabling caching in production. Hidden reviews are a JSON array of review resource names. For the map use Google Maps Share > Embed a map and paste the iframe src into `map_embed`; the supplied short URL is used for directions. No Place ID or embed source was supplied.
 
+## Analytics (Google Analytics 4)
+Analytics is off until `NEXT_PUBLIC_GA_MEASUREMENT_ID` is set. It is read at build time, so add it to the hosting build environment and rebuild.
+1. Create a GA4 property and a Web data stream for `https://www.campinglodgelk.com`. Copy the Measurement ID (`G-…`).
+2. In the data stream, open **Redact data** and add `text` to the query parameters to redact. WhatsApp links carry the customer's prefilled message in `?text=`, and GA4's automatic outbound-click tracking would otherwise record it.
+3. Mark `generate_lead` as a key event. The site also sends `add_to_cart`, `begin_checkout` and `whatsapp_click` (with the page it came from).
+4. The privacy policy mentions Google Analytics automatically when the ID is set. Visitors from the EU or UK may need a cookie consent banner before analytics loads; check what applies to the business.
+
+## Session recordings (Microsoft Clarity)
+Clarity records heatmaps and session replays. It is off until `NEXT_PUBLIC_CLARITY_PROJECT_ID` is set, and like the GA ID it is read at build time.
+1. Create a project at https://clarity.microsoft.com for `https://www.campinglodgelk.com`. Copy the project ID: it is in the project settings, and it is the code after `/tag/` in Clarity's install snippet.
+2. Set the ID in the hosting build environment and rebuild.
+3. Recordings cover guests only. Clarity never loads on `/admin`, `/account` or `/login`, for a signed-in visitor, or when a sign-in token or code is in the URL.
+4. The checkout details and review, the contact form and the notify-me form are masked with `data-clarity-mask`. Mark any new form that collects customer details the same way.
+5. Recordings can be filtered by the same events GA receives (`add_to_cart`, `begin_checkout`, `generate_lead`, `whatsapp_click`). Clarity's settings can also link the project to the GA4 property.
+6. The privacy policy includes the disclosure Clarity's terms require when the ID is set. Microsoft requires a consent signal for visitors from the EEA, UK and Switzerland; check Clarity's consent settings and whether the business needs a cookie consent banner.
+
 ## Booking behavior
 The browser validates rental dates, calculates an estimate from catalogue prices, delivery and deposit settings, and prepares a WhatsApp draft. The customer must send the draft. Staff handle stock, confirmation and booking records in a separate system. The site has no checkout or equipment availability API. Existing orders remain available to their customers as history. Keep the legacy tables for historical records.
 

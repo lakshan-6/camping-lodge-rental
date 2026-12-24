@@ -26,6 +26,13 @@ Without the runtime limit, 192 Tokio workers were observed on the shared host.
 This can leave too little capacity to start Node during a build (`spawn EAGAIN`).
 Next.js's build CPU setting alone does not limit the running server's threads.
 
+## Analytics IDs
+
+`NEXT_PUBLIC_GA_MEASUREMENT_ID` (Google Analytics) and `NEXT_PUBLIC_CLARITY_PROJECT_ID`
+(Microsoft Clarity) are built into the pages. Set them where the build reads the other
+`NEXT_PUBLIC_` settings, then let the next release build. While they are unset, both tools
+stay off. See the README for the setup in each tool.
+
 ## Check a push
 
 Compare the release directory name with the GitHub commit. Check the build
