@@ -31,10 +31,19 @@ const cormorant = localFont({
 
 export async function generateMetadata(): Promise<Metadata> {
   const site = await settings().catch(() => defaults);
+  // A logo uploaded in Admin is the browser icon. The built-in logo uses the small icon
+  // files in public/, which are made from public/logo.png.
+  const uploadedLogo = site.logo && !['/logo.svg', '/logo.png'].includes(site.logo) ? site.logo : undefined;
   return {
     metadataBase: new URL(siteOrigin),
     title: site.name,
-    icons: site.logo,
+    icons: uploadedLogo ?? {
+      icon: [
+        { url: '/favicon.ico', sizes: '16x16 32x32 48x48' },
+        { url: '/icon.png', type: 'image/png', sizes: '192x192' },
+      ],
+      apple: { url: '/apple-touch-icon.png', sizes: '180x180' },
+    },
   };
 }
 
