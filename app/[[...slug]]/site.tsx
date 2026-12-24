@@ -3,7 +3,7 @@ import {BrandLogo, BrandIcon, SocialBadges, ContactDetails, VisitSection, Contac
 import { AdventureGallery as Gallery } from '../../components/AdventureGallery';
 import { HowItWorks } from '../../components/HowItWorks';
 import GoogleReviews from '../../components/GoogleReviews';
-import {memo,useEffect,useRef,useState} from 'react';import dynamic from 'next/dynamic';import defaults from '../../lib/defaults.json';
+import {memo,useEffect,useId,useRef,useState} from 'react';import dynamic from 'next/dynamic';import defaults from '../../lib/defaults.json';
 import { requirements, reorderLines } from '../../lib/rental-stock';
 import { getCampingGuide } from '../../lib/camping-guides';
 import { GearImage } from '../../components/GearImage';
@@ -209,7 +209,8 @@ function restoreRentalDateSelection(saved: unknown, currentDay: string, confirma
     confirmation === dates.join('/');
   return {dates, selected: [confirmed, confirmed]};
 }
-function Field({name,value,onChange,type='text',required=false}:{name:string,value:any,onChange:(v:any)=>void,type?:string,required?:boolean}){return <label>{name}{type==='textarea'?<textarea value={value??''} required={required} onChange={e=>onChange(e.target.value)}/>:<input type={type} required={required} checked={type==='checkbox'?!!value:undefined} value={type==='checkbox'?undefined:value??''} onChange={e=>onChange(type==='checkbox'?e.target.checked:type==='number'?Number(e.target.value):e.target.value)}/>}</label>}
+// options lists suggestions shown as the admin types; any other value can still be entered.
+function Field({name,value,onChange,type='text',required=false,options}:{name:string,value:any,onChange:(v:any)=>void,type?:string,required?:boolean,options?:string[]}){const listId=useId();const suggest=!!options?.length&&type!=='textarea';return <label>{name}{type==='textarea'?<textarea value={value??''} required={required} onChange={e=>onChange(e.target.value)}/>:<input type={type} required={required} list={suggest?listId:undefined} checked={type==='checkbox'?!!value:undefined} value={type==='checkbox'?undefined:value??''} onChange={e=>onChange(type==='checkbox'?e.target.checked:type==='number'?Number(e.target.value):e.target.value)}/>}{suggest&&<datalist id={listId}>{options!.map(option=><option key={option} value={option}/>)}</datalist>}</label>}
 function CartQuantityInput({quantity, onQuantityChange}: {
   quantity: number;
   onQuantityChange: (quantity: number) => void;
@@ -945,9 +946,17 @@ function login() {
 const sections=['Overview','Inventory','Categories','Packages','Trekking Packages','Customers','Messages','Guides','Subscribers','Settings','Users'];const map:Record<string,string>={Inventory:'catalog',Categories:'categories',Packages:'packages',Customers:'profiles',Messages:'messages',Guides:'guides',Subscribers:'subscribers',Users:'roles'};
 const templates:Record<string,any>={Inventory:{name:'',category:'Tents',description:'',price:0,stock:0,images:[],specs:'',active:true,featured:false,sale_price:null},Categories:{name:''},Packages:{name:'',description:'',price:0,items:[],image:'',active:true,featured:false},Guides:{title:'',category:'',content:'',image:'',active:true},Users:{user_id:'',role:'Staff'}};
 async function refresh(){AD(await api('admin'));D(await api('public'))}
+// The category field suggests these, so each category keeps one spelling.
+const officialCategories = [...new Set<string>((admin?.categories ?? []).map((category: any) => String(category?.name ?? '').trim()).filter(Boolean))]
+  .sort((a, b) => a.localeCompare(b));
 function saveAdminEdit() {
   void run(async () => {
     const values = {...edit};
+    if (section === 'Inventory' && typeof values.category === 'string') {
+      // A typed category that matches an official one saves with its spelling ("hiking" saves as "Hiking").
+      const typed = values.category.trim().replace(/\s+/g, ' ');
+      values.category = officialCategories.find(name => name.toLowerCase() === typed.toLowerCase()) ?? typed;
+    }
     if (section === 'Packages') {
       const items = parsePackageItems(values.items);
       if (!items) throw Error('Enter a valid package items list.');
@@ -1020,7 +1029,7 @@ function adminUI(){if(!user)return login();if(!admin)return <p>Admin access requ
     ))}
   </div>
   <p className="muted">Removing a photo here only removes it from the gallery list when you save; it does not delete the stored file.</p>
-</div><button className="btn" disabled={busy}>Save settings</button></form>:<><div className="row"><input className="max-w-xs" placeholder="Search records" value={query} onChange={e=>Q(e.target.value)}/>{templates[section]&&<button className="btn" onClick={()=>E({...templates[section]})}>Add new</button>}{section==='Subscribers'&&<button className="btn" onClick={()=>{const csv=['name,contact,created_at',...rows.map((r:any)=>[r.name,r.contact,r.created_at].map(v=>'"'+String(v).replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"').join(','))].join('\n');const u=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));const a=document.createElement('a');a.href=u;a.download='subscribers.csv';a.click();URL.revokeObjectURL(u)}}>Export CSV</button>}</div>{edit&&<form className="paper fields" onSubmit={event=>{event.preventDefault();saveAdminEdit()}}>{Object.keys(templates[section]||{}).filter(key=>section!=='Packages'||key!=='price').map(k=><Field key={k} name={k} value={Array.isArray(edit[k])?JSON.stringify(edit[k]):edit[k]} type={typeof edit[k]==='boolean'?'checkbox':typeof edit[k]==='number'?'number':['description','content','specs','items','images'].includes(k)?'textarea':'text'} onChange={v=>E({...edit,[k]:v})}/>)}{section==='Inventory' && Array.isArray(edit.images) && edit.images.length>1 &&
+</div><button className="btn" disabled={busy}>Save settings</button></form>:<><div className="row"><input className="max-w-xs" placeholder="Search records" value={query} onChange={e=>Q(e.target.value)}/>{templates[section]&&<button className="btn" onClick={()=>E({...templates[section]})}>Add new</button>}{section==='Subscribers'&&<button className="btn" onClick={()=>{const csv=['name,contact,created_at',...rows.map((r:any)=>[r.name,r.contact,r.created_at].map(v=>'"'+String(v).replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"').join(','))].join('\n');const u=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));const a=document.createElement('a');a.href=u;a.download='subscribers.csv';a.click();URL.revokeObjectURL(u)}}>Export CSV</button>}</div>{edit&&<form className="paper fields" onSubmit={event=>{event.preventDefault();saveAdminEdit()}}>{Object.keys(templates[section]||{}).filter(key=>section!=='Packages'||key!=='price').map(k=><Field key={k} name={k} options={section==='Inventory'&&k==='category'?officialCategories:undefined} value={Array.isArray(edit[k])?JSON.stringify(edit[k]):edit[k]} type={typeof edit[k]==='boolean'?'checkbox':typeof edit[k]==='number'?'number':['description','content','specs','items','images'].includes(k)?'textarea':'text'} onChange={v=>E({...edit,[k]:v})}/>)}{section==='Inventory' && Array.isArray(edit.images) && edit.images.length>1 &&
   <div className="cover-picker">
     <p>Use a clean, square product photo first and a photo of the gear in use second. The second photo appears on hover.</p>
     <div className="gallery-options">
