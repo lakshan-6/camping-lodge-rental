@@ -82,12 +82,12 @@ export function InfoPages({page, s}: {page: string; s: any}) {
         {
           id: 'changes-and-cancellations',
           title: 'Changes and cancellations',
-          body: <>Contact us as soon as you need to change dates or cancel. Share your booking name and rental dates so we can find your booking. We review requests to refund rental payments under the terms provided for your booking and applicable consumer law.</>,
+          body: <>Contact us as soon as you need to change dates or cancel. Share your booking name and rental dates so we can find your booking. We review requests to refund rental payments under the terms provided for your booking and applicable consumer law.{s.guide && <> For a guided trek, cancel at least 3 days before the trek date and we refund your 50% advance in full. If you cancel later, the advance is not refunded.</>}</>,
         },
         {
           id: 'deposits-and-returns',
-          title: 'Non-refundable deposit and damage charges',
-          body: <>If your booking includes a deposit, it is <strong>non-refundable</strong>. If rented equipment is damaged, we charge the <strong>actual cost of the damage</strong>. Please tell us if you notice damage and return all equipment and accessories by the agreed time. For a booking that has already been confirmed, refer to the terms you received with your confirmation.</>,
+          title: 'Deposits, late returns and damage',
+          body: <>If your booking includes a deposit, we <strong>refund it in full</strong> when you return all equipment and accessories on time and undamaged. If you return gear late, each extra day costs the item’s <strong>full daily rental rate</strong>. If rented equipment is damaged, we charge the <strong>actual cost of the damage</strong>. Please tell us if you notice damage when you collect the gear. For a booking that has already been confirmed, refer to the terms you received with your confirmation.</>,
         },
         {
           id: 'refund-requests',
@@ -105,7 +105,7 @@ export function InfoPages({page, s}: {page: string; s: any}) {
         {
           id: 'deposit',
           title: 'Do I need to pay a deposit to rent camping gear?',
-          body: <>Yes. {name} takes a deposit of at least Rs 1,000 when you rent camping gear. The deposit is non-refundable, and we confirm the exact amount on WhatsApp before you pay. See our <a href="/refund#deposits-and-returns">refund policy</a>.</>,
+          body: <>Yes. {name} takes a deposit of at least Rs 1,000 when you rent camping gear, and we confirm the exact amount on WhatsApp before you pay. You get the full deposit back when you return the gear on time and undamaged. See our <a href="/refund#deposits-and-returns">refund policy</a>.</>,
         },
         {
           id: 'id-and-passport',
@@ -120,7 +120,7 @@ export function InfoPages({page, s}: {page: string; s: any}) {
         {
           id: 'pickup-and-return-times',
           title: 'What are the pickup and return times? What if I return gear late?',
-          body: <>Pick up and return gear at our shop in Kandy.{/\d/.test(hours) && <> {hours}.</>} One rental day covers one night, so gear you collect on Saturday is due back on Sunday. If you return gear after the agreed time, we add a late charge.</>,
+          body: <>Pick up and return gear at our shop in Kandy.{/\d/.test(hours) && <> {hours}.</>} One rental day covers one night, so gear you collect on Saturday is due back on Sunday. If you return gear late, the charge depends on the item and how late it is. Each extra day costs the item’s full daily rental rate.</>,
         },
         {
           id: 'damage',
@@ -133,12 +133,12 @@ export function InfoPages({page, s}: {page: string; s: any}) {
             title: 'What camping trip do you recommend for a couple or a family?',
             body: <>We recommend our <a href="/guide/knuckles-cave-camp-kotaganga">Knuckles 5 Peaks, Cave Camp &amp; Waterfall Hunting</a> trek. Over two days you climb two Knuckles peaks, sleep in a tent under a natural rock overhang and explore the Kotaganga waterfalls. Planning your own trip? Our Couple and Family <a href="/packages">camping packages</a> bundle the gear you need.</>,
           },
-          {
-            id: 'knuckles-camping-permit',
-            title: 'Do I need a permit to camp in the Knuckles?',
-            body: <>Yes. Camping in the Knuckles Conservation Forest needs a permit from the Forest Department. When you book a <a href="/guide">guided trek</a> with us, we arrange the permit for you.</>,
-          },
         ] : []),
+        {
+          id: 'knuckles-camping-permit',
+          title: 'Do I need a permit to camp in the Knuckles?',
+          body: <>Yes. Camping in the Knuckles Conservation Forest needs a permit from the Forest Department. If you rent gear and camp on your own, you can get the permit yourself, or we can arrange it for you.{s.guide && <> When you book a <a href="/guide">guided trek</a> with us, we arrange the permit for you.</>}</>,
+        },
         {
           id: 'best-time-to-trek',
           title: 'When is the best time to trek in the Knuckles? What if it rains?',
@@ -148,7 +148,7 @@ export function InfoPages({page, s}: {page: string; s: any}) {
           {
             id: 'trek-payment-and-cancellation',
             title: 'Do I pay in advance for a trek? Can I cancel?',
-            body: <>Yes. Pay 50% of the trek price to confirm your booking, and the balance before the hike. To cancel, tell us at least 3 days before your trek date.</>,
+            body: <>Yes. Pay 50% of the trek price to confirm your booking, and the balance before the hike. If you cancel at least 3 days before your trek date, we refund your advance in full. If you cancel later, the advance is not refunded.</>,
           },
         ] : []),
       ],

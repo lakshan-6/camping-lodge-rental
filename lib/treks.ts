@@ -3,6 +3,7 @@ import legacy from './legacy-treks.json';
 
 const standard = { solo: 59, pair: 49, group: 45, porter: 30 };
 const extended = { solo: 69, pair: 65, group: 59, porter: 30 };
+const camping = { solo: 119, pair: 109, group: 99, porter: 30 };
 const knuckles = 'Knuckles Range, Sri Lanka';
 const hanthana = 'Hanthana Range, Kandy';
 const pekoe = 'Pekoe Trail, Sri Lanka';
@@ -37,7 +38,7 @@ const falls = {
   conditions: ['Swim only with your guide’s approval. Never swim in or cross a flooded stream.'],
 };
 const overnight = {
-  ...falls, duration: '2 days / 1 night', difficulty: 'Challenging', type: 'Guided trek and cave camping',
+  ...falls, duration: '2 days / 1 night', difficulty: 'Challenging', type: 'Guided trek and cave camping', usdRates: camping,
   walking: '7–10 hours a day', artwork: 3,
   included: [...falls.included, 'Tents and camping equipment'],
   packing: [...falls.packing, 'A torch or headlamp'],
@@ -89,7 +90,7 @@ const trips: Trek[] = [
   },
   {
     ...overnight, id: '06', slug: 'duwili-falls-expedition', title: 'Knuckles Duwili Falls Expedition',
-    distance: '36 km', fromKandy: '66 km', usdRates: { solo: 119, pair: 109, group: 99, porter: 30 },
+    distance: '36 km', fromKandy: '66 km',
     ...brochureDescription('Our longest waterfall journey, linking a string of falls and pools on the way to Duwili Falls. The night is spent camping in the cave just behind the falls.'),
     highlights: ['Riverston viewpoint and Walpolamulla village', 'Kaludiya Pokuna, Dumbara, Sansun and Thattu falls', 'The infinity pool and Duwili Falls', 'Cave camping, river bathing and campfire meals'],
     conditions: [...falls.conditions, 'Good fitness is essential for two long days of walking.'],

@@ -125,7 +125,7 @@ export function trekQuestions(trip: Trek, outsideKandyExtra: boolean) {
 
   questions.push({
     question: `How do I book ${named(trip)}?`,
-    answer: 'Send your date, group size and pickup location on WhatsApp. We confirm availability and the price. You pay 50% to confirm the booking and the rest before the hike. To cancel, tell us at least 3 days before your trek date.',
+    answer: 'Send your date, group size and pickup location on WhatsApp. We confirm availability and the price. You pay 50% to confirm the booking and the rest before the hike. If you cancel at least 3 days before your trek date, we refund the 50% in full. After that, it is not refunded.',
   });
   return questions;
 }

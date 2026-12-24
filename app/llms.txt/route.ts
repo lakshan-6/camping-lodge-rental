@@ -33,6 +33,7 @@ export async function GET() {
     '- Checkout prepares a WhatsApp message with the dates, gear and estimated total. Sending it is a request, not a confirmed booking.',
     '- The team confirms availability and the final price on WhatsApp. Gear is picked up in Kandy; ask about delivery.',
     '- Checkout asks for a name, phone number and a Sri Lankan NIC or passport number. Foreign visitors can rent with a passport.',
+    '- The rental deposit (at least Rs 1,000) is refunded in full when the gear comes back on time and undamaged. Each extra day costs the item\'s full daily rate, and damage is charged at its actual cost.',
     '',
     '## Contact',
     '',
@@ -87,7 +88,7 @@ export async function GET() {
   }
 
   if (treks.length) {
-    lines.push('## Guided treks', '');
+    lines.push('## Guided treks', '', 'Pay 50% to book a trek and the rest before the hike. Cancel at least 3 days before the trek date for a full refund of the advance; later cancellations are not refunded.', '');
     for (const trip of treks) {
       const rates = trip.usdRates;
       const price = rates
