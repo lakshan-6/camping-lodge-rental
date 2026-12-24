@@ -10,6 +10,10 @@ import Site from './site';
 import Trekking from '../../components/Trekking';
 import { publicTreks } from '../../lib/trek-store';
 import type { Trek } from '../../lib/trek-schema';
+import { JsonLd } from '../../components/JsonLd';
+import {
+  breadcrumbs, formatLkr, localBusiness, ownDescription, rentalProduct, touristTrip, trekList,
+} from '../../lib/structured-data';
 
 export const dynamic = 'force-dynamic';
 type Props = { params: Promise<{ slug?: string[] }> };
@@ -40,6 +44,26 @@ async function resolveRental(slug: string[]) {
   return {item, url, section};
 }
 
+type Gear = { id: string; name: string };
+type RentalItem = { name: string; price: number | string; description?: string | null; items?: unknown };
+
+// A unique description for each rental page when the owner has not written one.
+function rentalSummary(item: RentalItem, isPackage: boolean, catalog: Gear[], business: string) {
+  const own = ownDescription(item.description);
+  if (own) return own;
+  const rate = `${formatLkr(item.price)} per day`;
+  if (!isPackage) {
+    return `Rent the ${item.name} in Kandy for ${rate}. Choose pickup and return dates and request it on WhatsApp from ${business}.`;
+  }
+  const lines = Array.isArray(item.items) ? item.items as {item_id: string; quantity: number}[] : [];
+  const contents = lines.map(line => {
+    const gear = catalog.find(entry => entry.id === line.item_id);
+    return gear && `${line.quantity} × ${gear.name}`;
+  }).filter(Boolean);
+  const includes = contents.length ? ` Includes ${contents.slice(0, 4).join(', ')}${contents.length > 4 ? ' and more' : ''}.` : '';
+  return `Rent the ${item.name} camping package in Kandy for ${rate}.${includes} Request it on WhatsApp.`;
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug = [] } = await params;
   const site = await siteSettings();
@@ -51,8 +75,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const rental = !trip && slug.length > 1 ? await resolveRental(slug) : null;
   const item = rental?.item;
   if (!item && !Object.hasOwn(publicPages, path)) notFound();
+  const isPackage = rental?.section === 'packages';
+  const catalog = isPackage ? await activeCatalogue().catch(() => []) : [];
   const [heading, summary] = trip ? [trip.title, trip.summary] : item
-    ? [`${item.name} Rental in Kandy`, item.description || `Rent ${item.name} from Camping Lodge in Kandy. Check daily rates and rental dates.`]
+    ? [`${item.name} Rental in Kandy`, rentalSummary(item, isPackage, catalog, site.name)]
     : publicPages[path as keyof typeof publicPages];
   const url = trip ? '/guide/' + trip.slug : rental?.url ?? '/' + path;
   const cover = trip ? trip.images[0] : item && 'images' in item ? item.images?.[0] : item && 'image' in item ? item.image : undefined;
@@ -72,64 +98,51 @@ export default async function Page({ params }: Props) {
     if (!site.guide) notFound();
     const catalogue = await publicTreks();
     const trip = resolveTrek(slug, catalogue.trips);
-    return <Site path={slug.join('/')}>
-      <Trekking catalogue={catalogue} trip={trip} phone={site.whatsapp || defaults.whatsapp}/>
-    </Site>;
+    return <>
+      {trip ? <>
+        <JsonLd data={touristTrip(trip, site)} />
+        <JsonLd data={breadcrumbs([site.name, '/'], ['Guided treks', '/guide'], [trip.title, '/guide/' + trip.slug])} />
+      </> : <JsonLd data={trekList(catalogue.trips)} />}
+      <Site path={slug.join('/')} initialSettings={site}>
+        <Trekking catalogue={catalogue} trip={trip} phone={site.whatsapp || defaults.whatsapp}/>
+      </Site>
+    </>;
   }
   if (slug.length > 1) {
     const {item, section, url} = await resolveRental(slug);
     const isPackage = section === 'packages';
-    const catalog = isPackage ? await activeCatalogue().catch(() => []) : [item];
-    const breadcrumbs = {
-      '@context': 'https://schema.org',
-      '@type': 'BreadcrumbList',
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: 'Camping Lodge', item: siteOrigin + '/' },
-        { '@type': 'ListItem', position: 2, name: isPackage ? 'Packages' : 'Rent gear', item: siteOrigin + '/' + section },
-        { '@type': 'ListItem', position: 3, name: item.name, item: siteOrigin + url },
-      ],
-    };
+    const [site, catalog] = await Promise.all([
+      siteSettings(),
+      isPackage ? activeCatalogue().catch(() => []) : [item],
+    ]);
+    const summary = rentalSummary(item, isPackage, catalog, site.name);
     return <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{
-        __html: JSON.stringify(breadcrumbs).replace(/</g, '\\u003c'),
-      }} />
-      <Site key={item.id} path={section} initialCatalog={catalog} initialPackages={isPackage ? await activePackages() : []} product={item} />
+      <JsonLd data={rentalProduct(item, url, site, isPackage, summary)} />
+      <JsonLd data={breadcrumbs([site.name, '/'], [isPackage ? 'Packages' : 'Rent gear', '/' + section], [item.name, url])} />
+      <Site key={item.id} path={section} initialSettings={site} initialCatalog={catalog} initialPackages={isPackage ? await activePackages() : []} product={item} />
     </>;
   }
   const path = slug[0] || '';
   if (!Object.hasOwn(publicPages, path) && !privatePages.has(path)) notFound();
-  const [catalog, packages] = await Promise.all([
-    path === 'rent' || path === 'packages' ? activeCatalogue().catch(() => []) : [],
-    path === 'rent' || path === 'packages' ? activePackages().catch(() => []) : [],
+  // Render gear and packages into the HTML so crawlers that skip JavaScript can read them.
+  const listsGear = path === '' || path === 'rent' || path === 'packages';
+  const [catalog, packages, siteData] = await Promise.all([
+    listsGear ? activeCatalogue().catch(() => []) : [],
+    listsGear ? activePackages().catch(() => []) : [],
+    siteSettings(),
   ]);
-  const site = path === '' ? await siteSettings() : null;
+  const site = path === '' ? siteData : null;
   const pickupAddress = site?.address?.trim().replace(/(?:^|,\s*)Sri Lanka$/i, '').trim() || '';
   const locality = /(?:^|,\s*)Kandy(?:\s+(\d{5}))?$/i;
   const postalCode = pickupAddress.match(locality)?.[1];
   const streetAddress = pickupAddress.replace(locality, '').trim();
-  const business = site && {
-    '@context': 'https://schema.org',
-    '@type': 'LocalBusiness',
-    '@id': siteOrigin + '/#business',
-    name: site.name,
-    url: siteOrigin,
-    telephone: site.phone,
-    image: new URL(shareImage(site.hero === defaults.hero ? undefined : site.hero), siteOrigin).href,
-    address: {
-      '@type': 'PostalAddress',
-      streetAddress: streetAddress || undefined,
-      addressLocality: 'Kandy',
-      postalCode,
-      addressCountry: 'LK',
-    },
-    hasMap: site.map_url || site.map || undefined,
-    sameAs: [site.instagram, site.tiktok, site.facebook]
-      .filter((url): url is string => typeof url === 'string' && /^https:\/\//i.test(url) && !url.includes('facebook.com/share/')),
-    logo: new URL(site.logo || defaults.logo, siteOrigin).href,
-  };
+  const business = site && localBusiness(
+    site,
+    new URL(shareImage(site.hero === defaults.hero ? undefined : site.hero), siteOrigin).href,
+    {streetAddress, postalCode},
+  );
   return <>
-    {business && <script type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(business).replace(/</g, '\\u003c') }} />}
-    <Site path={path} initialCatalog={catalog} initialPackages={packages} />
+    {business && <JsonLd data={business} />}
+    <Site path={path} initialSettings={siteData} initialCatalog={catalog} initialPackages={packages} />
   </>;
 }

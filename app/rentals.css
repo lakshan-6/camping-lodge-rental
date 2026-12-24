@@ -28,6 +28,16 @@
   }
 }
 .hero .hero-copy h1 em { margin-inline-start:.08em }
+/* The keyword line sits inside the H1 but keeps the small eyebrow style. */
+.hero .hero-copy > h1:first-child { margin-top:0 }
+.hero .hero-copy h1 .hero-kicker {
+  display:block; margin:0 0 28px; font-family:var(--font-manrope),'Segoe UI',Arial,sans-serif;
+  line-height:1.7; text-shadow:none;
+}
+@media (max-width:760px) { .hero .hero-copy h1 .hero-kicker { margin-bottom:22px } }
+@media (max-height:500px) and (orientation:landscape) and (max-width:1024px) {
+  .hero .hero-copy h1 .hero-kicker { margin-bottom:12px }
+}
 .hero .hero-copy p.max-w-md { color:#f5f5ed; text-shadow:0 1px 6px #06150d }
 .hero .photo-caption span { display:none }
 .hero .hero-copy > .row .btn { min-height:46px; padding-inline:22px }
