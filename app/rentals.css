@@ -39,6 +39,11 @@
   .hero .hero-copy h1 .hero-kicker { margin-bottom:12px }
 }
 .hero .hero-copy p.max-w-md { color:#f5f5ed; text-shadow:0 1px 6px #06150d }
+.not-found { display:grid; gap:18px; justify-items:start; padding-block:clamp(48px,9vw,120px) }
+.not-found h1 { font-size:clamp(2.3rem,6vw,4.6rem); line-height:1.05; margin:0; max-width:14ch }
+.not-found h1 em { font-family:var(--font-cormorant),Georgia,serif; font-weight:600; font-style:italic; letter-spacing:-.045em; color:#e3b776 }
+.not-found > p:not(.eyebrow) { color:#c6cec5; max-width:46ch; margin:0 }
+.not-found .row { flex-wrap:wrap; gap:10px }
 .hero .photo-caption span { display:none }
 .hero .hero-copy > .row .btn { min-height:46px; padding-inline:22px }
 .shop-page { padding-block:clamp(20px,3vw,44px) 56px; min-width:0 }
