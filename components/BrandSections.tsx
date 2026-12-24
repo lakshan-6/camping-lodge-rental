@@ -49,13 +49,12 @@ export function VisitSection({
   s: any;
   wa: (text?: string) => string;
 }) {
-  const mapUrl =
-    s?.map_url ||
-    "https://maps.app.goo.gl/5e3xxy7PatQ4Cg3f8";
-
-  const phone = s?.phone || "0715524499";
-  const email = s?.email || "campinglodge7@gmail.com";
-  const location = s?.location || "Kandy, Sri Lanka";
+  // Read the same settings keys that Admin Settings saves.
+  const mapUrl = s?.map_url || s?.map || defaults.map;
+  const phone = s?.phone || defaults.phone;
+  const email = s?.email || defaults.email;
+  const location = s?.address || defaults.address;
+  const hours = s?.hours || defaults.hours;
 
   return (
     <section className="cl-visit">
@@ -112,10 +111,7 @@ export function VisitSection({
           <div className="cl-visit-details">
             <div>
               <strong>Opening hours</strong>
-              <span>
-                {s?.opening_hours ||
-                  "Contact us for opening hours"}
-              </span>
+              <span>{hours}</span>
             </div>
 
             <div>
