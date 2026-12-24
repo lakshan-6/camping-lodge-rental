@@ -11,13 +11,17 @@ import Trekking from '../../components/Trekking';
 import { publicTreks } from '../../lib/trek-store';
 import type { Trek } from '../../lib/trek-schema';
 import { trekDescription, trekSearchTitle } from '../../lib/trek-copy';
+import { categoryDescription, categoryListName, categorySlug, categoryTitle, gearCategories } from '../../lib/gear-categories';
 import { JsonLd } from '../../components/JsonLd';
 import {
   breadcrumbs, formatLkr, itemList, localBusiness, ownDescription, rentalProduct, touristTrip, website,
 } from '../../lib/structured-data';
 
 export const dynamic = 'force-dynamic';
-type Props = { params: Promise<{ slug?: string[] }> };
+type Props = {
+  params: Promise<{ slug?: string[] }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
 const privatePages = new Set(['login', 'cart', 'checkout', 'account', 'admin']);
 const siteSettings = cache(() => settings().catch(() => defaults));
 
@@ -30,6 +34,21 @@ function resolveTrek(slug: string[], treks: Trek[]) {
 
 function shareImage(...candidates: (string | undefined)[]) {
   return candidates.find(value => value && /^(?:\/(?![\/\\])|https?:\/\/)/i.test(value)) || '/hero/camp-1.webp';
+}
+
+type CatalogItem = Awaited<ReturnType<typeof activeCatalogue>>[number];
+
+// /rent/tents and other category pages. Item URLs end in "--" and an id instead.
+const isCategoryPage = (slug: string[]) => slug[0] === 'rent' && slug.length === 2 && !rentalId(slug[1]);
+
+// Only categories with gear in them have a page. "Sleeping Bags" or "cooking" redirect to the page's URL.
+function resolveCategory(segment: string, catalog: CatalogItem[]) {
+  let typed = segment;
+  try { typed = decodeURIComponent(segment); } catch { /* A malformed escape is matched as written. */ }
+  const category = gearCategories<CatalogItem>(catalog).find(group => group.slug === categorySlug(typed));
+  if (!category) notFound();
+  if (segment !== category.slug) permanentRedirect(category.url);
+  return category;
 }
 
 async function resolveRental(slug: string[]) {
@@ -73,16 +92,20 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return { title: `${path[0].toUpperCase() + path.slice(1)} | ${site.name}`, robots: { index: false } };
   }
   const trip = path === 'guide' ? resolveTrek(slug, (await publicTreks()).trips) : undefined;
-  const rental = !trip && slug.length > 1 ? await resolveRental(slug) : null;
+  const category = isCategoryPage(slug) ? resolveCategory(slug[1], await activeCatalogue()) : undefined;
+  const rental = !trip && !category && slug.length > 1 ? await resolveRental(slug) : null;
   const item = rental?.item;
-  if (!item && !Object.hasOwn(publicPages, path)) notFound();
+  if (!item && !category && !Object.hasOwn(publicPages, path)) notFound();
   const isPackage = rental?.section === 'packages';
   const catalog = isPackage ? await activeCatalogue().catch(() => []) : [];
-  const [heading, summary] = trip ? [trip.title, trip.summary] : item
-    ? [`${item.name} Rental in Kandy`, rentalSummary(item, isPackage, catalog, site.name)]
+  const [heading, summary] = trip ? [trip.title, trip.summary]
+    : category ? [categoryTitle(category.name), categoryDescription(category.name, category.items)]
+    : item ? [`${item.name} Rental in Kandy`, rentalSummary(item, isPackage, catalog, site.name)]
     : publicPages[path as keyof typeof publicPages];
-  const url = trip ? '/guide/' + trip.slug : rental?.url ?? '/' + path;
-  const cover = trip ? trip.images[0] : item && 'images' in item ? item.images?.[0] : item && 'image' in item ? item.image : undefined;
+  const url = trip ? '/guide/' + trip.slug : category?.url ?? rental?.url ?? '/' + path;
+  const cover = trip ? trip.images[0]
+    : category ? category.items.find(gear => gear.images?.[0])?.images?.[0]
+    : item && 'images' in item ? item.images?.[0] : item && 'image' in item ? item.image : undefined;
   // Trek titles name the trip type and Kandy; Google shows the site name from the WebSite schema.
   const title = trip ? trekSearchTitle(trip) : `${heading} | ${site.name}`;
   const description = trip ? trekDescription(trip) : !path && site.seo && site.seo !== defaults.seo ? site.seo : summary;
@@ -97,7 +120,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function Page({ params }: Props) {
+export default async function Page({ params, searchParams }: Props) {
   const { slug = [] } = await params;
   if (slug[0] === 'guide') {
     const site = await siteSettings();
@@ -114,6 +137,15 @@ export default async function Page({ params }: Props) {
       </Site>
     </>;
   }
+  if (isCategoryPage(slug)) {
+    const [site, catalog, packages] = await Promise.all([siteSettings(), activeCatalogue(), activePackages().catch(() => [])]);
+    const category = resolveCategory(slug[1], catalog);
+    return <>
+      <JsonLd data={itemList(categoryListName(category.name), category.items.map(item => [item.name, rentalPath(item)]))} />
+      <JsonLd data={breadcrumbs([site.name, '/'], ['Rent gear', '/rent'], [category.name, category.url])} />
+      <Site path="rent" initialSettings={site} initialCatalog={catalog} initialPackages={packages} initialCategory={category.slug} />
+    </>;
+  }
   if (slug.length > 1) {
     const {item, section, url} = await resolveRental(slug);
     const isPackage = section === 'packages';
@@ -122,9 +154,11 @@ export default async function Page({ params }: Props) {
       isPackage ? activeCatalogue().catch(() => []) : [item],
     ]);
     const summary = rentalSummary(item, isPackage, catalog, site.name);
+    const category = !isPackage && 'category' in item ? gearCategories([item])[0] : undefined;
     return <>
       <JsonLd data={rentalProduct(item, url, site, isPackage, summary)} />
-      <JsonLd data={breadcrumbs([site.name, '/'], [isPackage ? 'Packages' : 'Rent gear', '/' + section], [item.name, url])} />
+      <JsonLd data={breadcrumbs([site.name, '/'], [isPackage ? 'Packages' : 'Rent gear', '/' + section],
+        ...(category ? [[category.name, category.url] as [string, string]] : []), [item.name, url])} />
       <Site key={item.id} path={section} initialSettings={site} initialCatalog={catalog} initialPackages={isPackage ? await activePackages() : []} product={item} />
     </>;
   }
@@ -137,6 +171,10 @@ export default async function Page({ params }: Props) {
     listsGear ? activePackages().catch(() => []) : [],
     siteSettings(),
   ]);
+  // Older links filtered the shop with ?category=; the category now has its own page.
+  const wanted = path === 'rent' ? (await searchParams).category : undefined;
+  const moved = typeof wanted === 'string' && gearCategories<CatalogItem>(catalog).find(group => group.slug === categorySlug(wanted));
+  if (moved) permanentRedirect(moved.url);
   const site = path === '' ? siteData : null;
   const pickupAddress = site?.address?.trim().replace(/(?:^|,\s*)Sri Lanka$/i, '').trim() || '';
   const locality = /(?:^|,\s*)Kandy(?:\s+(\d{5}))?$/i;

@@ -18,6 +18,8 @@ import { rentalPath } from '../../lib/rental-url';
 import authStyles from './auth-panel.module.css';
 import { normalizeContactPhone } from '../../lib/contact-phone';
 import { track } from '../../lib/analytics';
+import { categoryHeading, categoryIntro, categoryKey, categorySlug, categoryTitle, isCategoryPath } from '../../lib/gear-categories';
+import { publicPages } from '../../lib/seo';
 const authUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/+$/, '');
 const authKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
 const authConfigured = authUrl && /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(authUrl) && authKey && !authKey.startsWith('YOUR_');
@@ -72,11 +74,6 @@ function FloatingChat({href}: {href:string}) {
     };
   }, []);
   return <a ref={link} className="wa wa-icon" href={href} target="_blank" rel="noopener noreferrer" aria-label="Chat with Camping Lodge on WhatsApp" title="Chat on WhatsApp"><BrandIcon name="whatsapp"/></a>;
-}
-
-function categoryKey(name: string) {
-  const key = name.trim().toLowerCase();
-  return key === 'cooking' ? 'cooking gear' : key;
 }
 
 type PackageLine = {item_id: string, quantity: number};
@@ -245,7 +242,7 @@ function CartIcon({size}: {size: number}) {
   );
 }
 const Photo = memo(function Photo({src,name,category,grid,priority}:{src?:string,name:string,category?:string,grid?:boolean,priority?:boolean}){return src?<GearImage className="photo" src={src} alt={name} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : undefined} sizes={grid ? '(max-width: 700px) 45vw, (max-width: 1100px) 32vw, 320px' : '(max-width: 640px) 85vw, (max-width: 1100px) 48vw, 420px'}/>:<div className="placeholder" role="img" aria-label={name}><GearIcon category={category}/><span className="placeholder-label">{category||'Outdoor gear'} / image pending</span></div>});
-export default function Site({path, children, product, initialSettings, initialCatalog = [], initialPackages = []}:{path:string; children?: React.ReactNode; product?: any; initialSettings?: any; initialCatalog?: any[]; initialPackages?: any[]}){const page=path.split('/')[0];const [data,D]=useState<any>({settings:initialSettings ?? defaults,catalog:initialCatalog,packages:initialPackages,categories:[],guides:[],demo:false,loading:true});const [token,T]=useState('');const [user,U]=useState<any>(null);const [account,A]=useState<any>(null);const [admin,AD]=useState<any>(null);const [cart,C]=useState<any[]>([]);const [loaded,L]=useState(false);const [notice,N]=useState('');const [query,Q]=useState('');const [cat,K]=useState('');const [sort,S]=useState('newest');const [details,F]=useState<any>({name:'',phone:'',nic:'',address:'',notes:'',delivery:false,website:'',email:'',subject:'',message:'',contact:''});const [mode,M]=useState('login');const [password,PW]=useState('');const [section,SEC]=useState('Overview');const [edit,E]=useState<any>(null);const [busy,B]=useState(false);const [mobileMenuOpen,setMobileMenuOpen]=useState(false);
+export default function Site({path, children, product, initialSettings, initialCatalog = [], initialPackages = [], initialCategory = ''}:{path:string; children?: React.ReactNode; product?: any; initialSettings?: any; initialCatalog?: any[]; initialPackages?: any[]; initialCategory?: string}){const page=path.split('/')[0];const [data,D]=useState<any>({settings:initialSettings ?? defaults,catalog:initialCatalog,packages:initialPackages,categories:[],guides:[],demo:false,loading:true});const [token,T]=useState('');const [user,U]=useState<any>(null);const [account,A]=useState<any>(null);const [admin,AD]=useState<any>(null);const [cart,C]=useState<any[]>([]);const [loaded,L]=useState(false);const [notice,N]=useState('');const [query,Q]=useState('');const [cat,K]=useState(initialCategory);const [sort,S]=useState('newest');const [details,F]=useState<any>({name:'',phone:'',nic:'',address:'',notes:'',delivery:false,website:'',email:'',subject:'',message:'',contact:''});const [mode,M]=useState('login');const [password,PW]=useState('');const [section,SEC]=useState('Overview');const [edit,E]=useState<any>(null);const [busy,B]=useState(false);const [mobileMenuOpen,setMobileMenuOpen]=useState(false);
 const [auth, setAuth] = useState<import('@supabase/supabase-js').SupabaseClient | null>(null);
 const [googleSignInEnabled, setGoogleSignInEnabled] = useState(false);
 useEffect(() => {
@@ -270,7 +267,7 @@ const rentalDateDialog = useRef<HTMLDialogElement>(null);
 const s=data.settings;const days=Math.max(1,Math.round((Date.parse(ret)-Date.parse(pickup))/DAY_MS)||1);const set=(k:string,v:any)=>F((x:any)=>({...x,[k]:v}));
 async function api(action:string,body?:any,t=token){const res=await fetch('/api/'+action,{method:body===undefined?'GET':'POST',headers:{...(t?{Authorization:'Bearer '+t}:{}),...(body instanceof FormData?{}:{'Content-Type':'application/json'})},...(body===undefined?{}:{body:body instanceof FormData?body:JSON.stringify(body)})});const j=await res.json();if(!res.ok)throw Object.assign(Error(j.error||'Request failed'),{status:res.status});return j}
 async function run(fn:()=>Promise<any>){if(busy)return;B(true);N('');try{await fn()}catch(e:any){N(e.message)}finally{B(false)}}
-useEffect(()=>{const filters = new URLSearchParams(location.search); K(filters.get('category')||''); if (page === 'rent') Q(filters.get('q') || '');try{const lines=JSON.parse(localStorage.getItem('cl-cart')||'[]'); if(Array.isArray(lines)) C(lines.filter(line=>typeof line?.id==='string' && ['item','package'].includes(line.kind) && Number.isInteger(line.quantity) && line.quantity>0));}catch{}L(true);},[]);
+useEffect(()=>{const filters = new URLSearchParams(location.search); K(filters.get('category')||initialCategory); if (page === 'rent') Q(filters.get('q') || '');try{const lines=JSON.parse(localStorage.getItem('cl-cart')||'[]'); if(Array.isArray(lines)) C(lines.filter(line=>typeof line?.id==='string' && ['item','package'].includes(line.kind) && Number.isInteger(line.quantity) && line.quantity>0));}catch{}L(true);},[]);
 const [catalogueAttempt, retryCatalogue] = useState(0);
 useEffect(() => {
   if (!authConfigured || !authUrl || !authKey) return;
@@ -371,6 +368,32 @@ for (const item of data.catalog) {
   const key = categoryKey(item.category);
   if (key && !categories.has(key)) categories.set(key, item.category.trim());
 }
+// Categories with gear in them have a page (/rent/tents). Listed once each, in the admin's order.
+const stocked = new Set(data.catalog.map((item: any) => categorySlug(item.category)));
+const shopCategories = new Map<string, string>();
+for (const name of categories.values()) {
+  const slug = categorySlug(name);
+  if (slug && stocked.has(slug) && !shopCategories.has(slug)) shopCategories.set(slug, name);
+}
+const shopCategory = page === 'rent' && !product ? shopCategories.get(categorySlug(cat)) : undefined;
+// Choosing a category filters in place and updates the address, title and history like a page change.
+function chooseCategory(event: React.MouseEvent<HTMLAnchorElement>, slug: string) {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  K(slug);
+  const target = slug ? '/rent/' + slug : '/rent';
+  if (location.pathname + location.search !== target) history.pushState(null, '', target);
+}
+useEffect(() => {
+  if (page !== 'rent' || product) return;
+  const sync = () => K(isCategoryPath(location.pathname) ? location.pathname.split('/')[2]
+    : new URLSearchParams(location.search).get('category') || '');
+  addEventListener('popstate', sync);
+  return () => removeEventListener('popstate', sync);
+}, [page, product]);
+useEffect(() => {
+  if (page === 'rent' && !product) document.title = `${shopCategory ? categoryTitle(shopCategory) : publicPages.rent[0]} | ${s.name}`;
+}, [page, product, shopCategory, s.name]);
 const cartPage = page === 'cart' || page === 'checkout';
 const get=(c:any)=>(c.kind==='item'?data.catalog:data.packages).find((p:any)=>p.id===c.id);const total=cart.reduce((n,c)=>n+Number(get(c)?.price||0)*c.quantity*days,0);
 const dateKey = pickup + '/' + ret;
@@ -537,11 +560,11 @@ function packageContents(bundle: {id: string; price: number}, preview = false) {
 function cataloguePage() {
   const featuredPackages = data.packages.filter((p:any) => p.featured);
   const normalizedQuery = query.trim().toLowerCase();
-  const selectedCategory = categoryKey(cat);
+  const selectedCategory = categorySlug(cat);
   const items = data.catalog
     .filter(
       (p: any) =>
-        (!cat || categoryKey(p.category) === selectedCategory) &&
+        (!cat || categorySlug(p.category) === selectedCategory) &&
         (!normalizedQuery || p.name.toLowerCase().includes(normalizedQuery))
     )
     .sort((a: any, b: any) =>
@@ -558,12 +581,14 @@ function cataloguePage() {
   const activeFilters = sort !== 'newest';
   function resetFilters() {
     K(''); Q(''); S('newest');
+    if (location.pathname !== '/rent') history.pushState(null, '', '/rent');
   }
   return <main className="catalogue">
     <div className="shop-title">
-      <h1>Rent tents and camping gear in Kandy</h1>
+      <h1>{shopCategory ? categoryHeading(shopCategory) : 'Rent tents and camping gear in Kandy'}</h1>
       <a href="/packages">Compare packages ↗</a>
     </div>
+    {shopCategory && <p className="category-intro">{categoryIntro(shopCategory, data.catalog.filter((p: any) => categorySlug(p.category) === selectedCategory))}</p>}
     <div className="shop-tools">
       {dates(true)}
       <div className="gear-search">
@@ -580,10 +605,10 @@ function cataloguePage() {
         <button onClick={resetFilters}>Reset all</button>
       </div>
     </div>
-    <div className="category-strip" role="group" aria-label="Gear category">
-      <button aria-pressed={!cat} onClick={()=>K('')}>All gear</button>
-      {Array.from(categories, ([key,name])=><button key={key} aria-pressed={selectedCategory===key} onClick={()=>K(key)}>{name}</button>)}
-    </div>
+    <nav className="category-strip" aria-label="Gear categories">
+      <a href="/rent" aria-current={!cat ? 'page' : undefined} onClick={event => chooseCategory(event, '')}>All gear</a>
+      {Array.from(shopCategories, ([slug, name]) => <a key={slug} href={'/rent/' + slug} aria-current={selectedCategory === slug ? 'page' : undefined} onClick={event => chooseCategory(event, slug)}>{name}</a>)}
+    </nav>
     {!items.length && !data.loading && !data.unavailable ?
       <div className="shop-empty"><h2>No matching gear</h2><button className="btn" onClick={resetFilters}>Clear filters</button></div>
       : cards(items,'item',true)}
@@ -611,7 +636,7 @@ function productPage() {
       <a className="gear-back" href={listing} onClick={event => {
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !document.referrer || history.length < 2) return;
         const previous = new URL(document.referrer);
-        if (previous.origin === location.origin && (['/', listing, listing + '/'].includes(previous.pathname) || previous.pathname.startsWith('/packages/'))) {
+        if (previous.origin === location.origin && (['/', listing, listing + '/'].includes(previous.pathname) || previous.pathname.startsWith('/packages/') || isCategoryPath(previous.pathname))) {
           event.preventDefault();
           history.back();
         }
@@ -621,7 +646,7 @@ function productPage() {
         </svg>
         Back
       </a>
-      <nav aria-label="Breadcrumb"><a href="/">Camping Lodge</a> / <a href={listing}>{isPackage ? 'Packages' : 'Rent gear'}</a> / {isPackage ? item.name : item.category}</nav>
+      <nav aria-label="Breadcrumb"><a href="/">Camping Lodge</a> / <a href={listing}>{isPackage ? 'Packages' : 'Rent gear'}</a> / {isPackage ? item.name : shopCategories.has(categorySlug(item.category)) ? <a href={'/rent/' + categorySlug(item.category)}>{item.category}</a> : item.category}</nav>
     </div>
     <div className="detail-layout">
       <ProductGallery key={item.id} name={item.name} images={photos} fallback={<Photo name={item.name} category={item.category}/>}/>
@@ -1065,19 +1090,6 @@ function adminUI(){if(!user)return login();if(!admin)return <p>Admin access requ
 >Save changes</button>
 <button type="button" onClick={()=>E(null)}>Cancel</button></form>}<div className="scroll paper"><table><thead><tr><th>Record</th><th>Details</th><th>Actions</th></tr></thead><tbody>{rows.filter((r:any)=>JSON.stringify(r).toLowerCase().includes(query.toLowerCase())).map((r:any)=><tr key={r.id||r.user_id}><td>{r.name||r.title||r.user_id}</td><td>{section==='Messages'?<div>{r.subject}<p>{r.message}</p><p>{r.email} · {r.read?'Read':'Unread'}</p></div>:section==='Inventory'?`${money(r.price)} · ${r.stock} in stock`:section==='Subscribers'?r.contact:section==='Customers'?r.phone:r.role||r.category||r.description||''}</td><td><div className="row">{templates[section]&&<><button onClick={()=>E({...r})}>Edit</button><button onClick={()=>{if(confirm('Delete this record?'))run(async()=>{await api('manage',{table:map[section],id:r.id||r.user_id,remove:true});await refresh()})}}>Delete</button></>}{section==='Messages'&&<><a href={'mailto:'+r.email}>Reply</a><button onClick={()=>run(async()=>{await api('manage',{table:'messages',id:r.id,data:{...r,read:!r.read}});await refresh()})}>Toggle read</button></>}</div></td></tr>)}</tbody></table>{!rows.length&&<p>No records yet.</p>}</div></>}</main></div>}
 return <>
-<dialog ref={rentalDateDialog} className="paper rental-date-dialog" aria-labelledby="rental-date-dialog-title">
-  <form className="fields" onSubmit={event => {
-    event.preventDefault();
-    confirmRentalDates();
-  }}>
-    <h2 id="rental-date-dialog-title">Choose valid rental dates</h2>
-    {dates()}
-    <div className="row rental-date-dialog-actions">
-      <button type="button" className="btn outline" onClick={() => rentalDateDialog.current?.close()}>Close</button>
-      <button type="submit" className="btn gold" disabled={!validDates}>Use these dates</button>
-    </div>
-  </form>
-</dialog>
 <div className="storefront-header">
 <header className="nav camping-nav">
   <a className="brand" href="/">
@@ -1129,7 +1141,7 @@ return <>
 </div>
 {authError&&<div className="notice" role="alert">{authError} <a href="/account">Go to account</a> <button onClick={()=>setAuthError('')} aria-label="Dismiss sign-in error">×</button></div>}{notice&&<div className="notice" role="status">{notice} <button onClick={()=>N('')} aria-label="Dismiss">×</button></div>}{data.unavailable&&<div className="notice"><p role="status">The rental catalogue is temporarily unavailable.</p><button type="button" onClick={()=>retryCatalogue(attempt=>attempt+1)}>Retry catalogue</button></div>}{data.demo&&<div className="text-center text-sm p-2 bg-cream">Demo catalogue · sample rental prices.</div>}
 {page===''?<><section className="hero" ><AdventureVisual/><div className="wrap stack hero-copy"><h1><span className="eyebrow hero-kicker">Camping gear rental · Kandy, Sri Lanka</span>Beyond<br/>the <em>ordinary.</em></h1><p className="max-w-md">Rent tents and camping equipment in Kandy, Sri Lanka. Choose gear for your own trip or explore our ready-made packages.</p><div className="row">{link('/rent','Browse rental gear','btn gold')}{link('/packages','View packages','btn outline')}</div></div></section><div className="wrap"><HowItWorks cartIcon={<CartIcon size={24}/>}/><section className="section stack"><div className="row space"><h2>Featured rental gear</h2>{link('/rent','Explore all','btn outline')}</div>{cards(data.catalog.filter((p:any)=>p.featured))}</section><section className="section stack"><h2>Explore categories</h2><div className="gridcards category-mobile-grid">
-  {Array.from(categories, ([key, name]) => <a className="paper" href={'/rent?category='+encodeURIComponent(key)} key={key}><GearIcon category={name} className="category-icon"/><h3>{name}</h3></a>)}</div></section><section className="section stack"><h2>Ready-made adventures</h2>{cards(data.packages.filter((p:any)=>p.featured),'package')}</section><section className="section stack"><h2>Why Camping Lodge?</h2><div className="gridcards">{['Quality gear','Affordable daily rentals','Based in Kandy','Easy WhatsApp booking'].map(x=><div className="paper" key={x}>✓ {x}</div>)}</div></section><GoogleReviews mapUrl={s.map_url || s.map} /><section className="section stack">
+  {Array.from(shopCategories, ([slug, name]) => <a className="paper" href={'/rent/' + slug} key={slug}><GearIcon category={name} className="category-icon"/><h3>{name}</h3></a>)}</div></section><section className="section stack"><h2>Ready-made adventures</h2>{cards(data.packages.filter((p:any)=>p.featured),'package')}</section><section className="section stack"><h2>Why Camping Lodge?</h2><div className="gridcards">{['Quality gear','Affordable daily rentals','Based in Kandy','Easy WhatsApp booking'].map(x=><div className="paper" key={x}>✓ {x}</div>)}</div></section><GoogleReviews mapUrl={s.map_url || s.map} /><section className="section stack">
   <div className="row space">
     <div>
       <p className="eyebrow">OUR FIELD JOURNAL</p>
@@ -1195,5 +1207,19 @@ page === 'guide' ? (
   N('Profile saved')})}}>{formField('name','Name')}{formField('phone','Phone','tel')}{formField('address','Saved address','textarea',false)}<button className="btn">Save profile</button></form>{!!account?.orders?.length && <h3>Past website orders</h3>}{account?.orders?.map((o:any)=><div className="paper row space" key={o.id}><span>CL-{o.number} · {o.status} · {money(o.total)}</span><button className="btn" onClick={()=>{try{const lines=reorderLines(o.lines,data.packages);localStorage.setItem('cl-cart',JSON.stringify(lines));location.href='/cart'}catch(e){N(e instanceof Error?e.message:'Could not rebuild your cart.')}}}>Reorder</button></div>)}<h3>Favorites</h3>{cards(data.catalog.filter((p:any)=>account?.favorites?.some((f:any)=>f.item_id===p.id)))}</>):children}</div>}
 <PremiumFooter s={s} wa={wa}/>
 <FloatingChat href={wa('Hello Camping Lodge!')}/>
+{/* At the end of the page so the page title is its first heading. As a modal, it still opens above everything. */}
+<dialog ref={rentalDateDialog} className="paper rental-date-dialog" aria-labelledby="rental-date-dialog-title">
+  <form className="fields" onSubmit={event => {
+    event.preventDefault();
+    confirmRentalDates();
+  }}>
+    <h2 id="rental-date-dialog-title">Choose valid rental dates</h2>
+    {dates()}
+    <div className="row rental-date-dialog-actions">
+      <button type="button" className="btn outline" onClick={() => rentalDateDialog.current?.close()}>Close</button>
+      <button type="submit" className="btn gold" disabled={!validDates}>Use these dates</button>
+    </div>
+  </form>
+</dialog>
 
 </>}

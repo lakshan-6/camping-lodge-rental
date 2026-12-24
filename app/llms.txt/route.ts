@@ -1,6 +1,7 @@
 import defaults from '../../lib/defaults.json';
 import { activeCatalogue, activePackages } from '../../lib/public-rentals';
 import { rentalPath } from '../../lib/rental-url';
+import { gearCategories } from '../../lib/gear-categories';
 import { siteOrigin } from '../../lib/seo';
 import { settings } from '../../lib/server';
 import { formatLkr, internationalPhone, ownDescription } from '../../lib/structured-data';
@@ -69,19 +70,14 @@ export async function GET() {
   if (catalog.length) {
     lines.push('', '## Rental gear', '');
     type Item = { id: string; name: string; category?: string; price: number | string; description?: string | null };
-    // Group "hiking" and "Hiking" together, under the capitalised spelling when there is one.
-    const byCategory = new Map<string, { label: string; items: Item[] }>();
-    for (const item of catalog as Item[]) {
-      const category = item.category?.trim().replace(/\s+/g, ' ') || 'Other';
-      const group = byCategory.get(category.toLowerCase());
-      if (!group) byCategory.set(category.toLowerCase(), { label: category, items: [item] });
-      else {
-        group.items.push(item);
-        if (/^[a-z]/.test(group.label) && /^[A-Z]/.test(category)) group.label = category;
-      }
-    }
-    for (const { label: category, items } of [...byCategory.values()].sort((a, b) => a.label.localeCompare(b.label))) {
-      lines.push(`### ${category}`, '');
+    // One section per category page ("hiking" and "Hiking" are one), then gear with no category.
+    const groups: { heading: string; items: Item[] }[] = gearCategories(catalog as Item[])
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map(({ name, url, items }) => ({ heading: `[${name}](${siteOrigin}${url})`, items }));
+    const other = (catalog as Item[]).filter(item => !groups.some(group => group.items.includes(item)));
+    if (other.length) groups.push({ heading: 'Other', items: other });
+    for (const { heading, items } of groups) {
+      lines.push(`### ${heading}`, '');
       for (const item of items.sort((a, b) => a.name.localeCompare(b.name))) {
         const about = ownDescription(item.description);
         lines.push(link(item.name, rentalPath(item), `${formatLkr(item.price)} per day${about ? '. ' + about : ''}`));
