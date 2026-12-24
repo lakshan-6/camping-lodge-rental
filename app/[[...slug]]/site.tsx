@@ -649,6 +649,7 @@ function productPage() {
           <dl><dt>Category</dt><dd>{isPackage ? 'Camping package' : item.category}</dd><dt>Rental period</dt><dd>1–90 days</dd></dl>
           {item.specs && <p className="whitespace-pre-line">{item.specs}</p>}
           <a href={wa('Hello! Could you tell me more about '+item.name+'?')}>Ask about this {isPackage ? 'package' : 'item'} ↗</a>
+          {s.guide && (isPackage || categoryKey(item.category || '') === 'hiking') && <p>Want a local guide? <a href="/guide">See our guided treks from Kandy →</a></p>}
         </section>
       </section>
     </div>

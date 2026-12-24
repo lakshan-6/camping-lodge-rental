@@ -167,6 +167,7 @@ export function touristTrip(trip: Trek, site: Site) {
     url,
     image: trip.images.map(absolute).filter(Boolean),
     touristType: trip.type,
+    itinerary: { '@type': 'Place', name: trip.location, address: { '@type': 'PostalAddress', addressCountry: 'LK' } },
     provider: seller(site),
     offers: trekOffer(trip, url),
   };

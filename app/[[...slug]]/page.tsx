@@ -10,6 +10,7 @@ import Site from './site';
 import Trekking from '../../components/Trekking';
 import { publicTreks } from '../../lib/trek-store';
 import type { Trek } from '../../lib/trek-schema';
+import { trekDescription, trekSearchTitle } from '../../lib/trek-copy';
 import { JsonLd } from '../../components/JsonLd';
 import {
   breadcrumbs, formatLkr, itemList, localBusiness, ownDescription, rentalProduct, touristTrip, website,
@@ -82,8 +83,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     : publicPages[path as keyof typeof publicPages];
   const url = trip ? '/guide/' + trip.slug : rental?.url ?? '/' + path;
   const cover = trip ? trip.images[0] : item && 'images' in item ? item.images?.[0] : item && 'image' in item ? item.image : undefined;
-  const title = `${heading} | ${site.name}`;
-  const description = !path && site.seo && site.seo !== defaults.seo ? site.seo : summary;
+  // Trek titles name the trip type and Kandy; Google shows the site name from the WebSite schema.
+  const title = trip ? trekSearchTitle(trip) : `${heading} | ${site.name}`;
+  const description = trip ? trekDescription(trip) : !path && site.seo && site.seo !== defaults.seo ? site.seo : summary;
   return {
     title, description, alternates: { canonical: url },
     robots: path === 'buy' && !site.buy_live ? { index: false } : undefined,
