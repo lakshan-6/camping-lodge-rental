@@ -10,18 +10,12 @@ import { useEffect, useRef, useState } from "react";
 function reviewDocument(listing: string) {
   if (!/^[a-zA-Z0-9_-]+$/.test(listing)) return "";
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
-    <style>body{margin:0;font:16px system-ui}img{max-width:100%}
-      @media(max-width:340px){
-        .rr-widget,.rr-review-card,.rr-business-header,.rr-reviews-container{min-width:0!important;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
-        .rr-reviews-container.rr-layout-grid{grid-template-columns:minmax(0,1fr)!important}
-        .rr-business-header-row,.rr-review-card-header{flex-wrap:wrap}
-      }
-    </style></head><body>
+    <link rel="stylesheet" href="/reviews-slider.css"></head><body>
     <div data-rr-widget="google-reviews" data-rr-business-id="${listing}"
       data-rr-layout="grid" data-rr-max-reviews="5" data-rr-show-reviewer-name="true"
       data-rr-show-reviewer-picture="true" data-rr-show-date="true" data-rr-show-rating="true"
       data-rr-show-business-reply="false" data-rr-preview-text-length="150"
-      data-rr-align-cards-by-height="true" data-rr-freemium="true"></div>
+      data-rr-align-cards-by-height="false" data-rr-freemium="true"></div>
     <script>
       const root = document.querySelector('[data-rr-widget]');
       function report() {
@@ -32,6 +26,7 @@ function reviewDocument(listing: string) {
       new ResizeObserver(report).observe(document.body);
       new MutationObserver(report).observe(root, {childList:true, subtree:true});
     </script>
+    <script src="/reviews-slider.js"></script>
     <script src="https://dashboard.reviewrover.co/widgets/rr-widget.js" async></script>
     </body></html>`;
 }
@@ -46,9 +41,20 @@ function FullFeed({ onReady }: { onReady: (ready: boolean) => void }) {
     // When the view allowance runs out, EmbedSocial returns an empty 150px iframe.
     const measure = () => onReady((root.querySelector("iframe")?.offsetHeight ?? 0) > 180);
     const resize = new ResizeObserver(measure);
+    // Delegate fullscreen to the review viewer, including frames replaced by the widget.
+    const allowViewer = () => {
+      const frame = root.querySelector("iframe");
+      if (frame && !frame.allowFullscreen) frame.allowFullscreen = true;
+    };
+    const frames = new MutationObserver(allowViewer);
+    frames.observe(root, { childList: true, subtree: true });
+    allowViewer();
     resize.observe(root);
     measure();
-    return () => resize.disconnect();
+    return () => {
+      resize.disconnect();
+      frames.disconnect();
+    };
   }, [onReady]);
 
   return <>

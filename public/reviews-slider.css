@@ -1,0 +1,38 @@
+/* The review frame has its own document and does not inherit the site theme. */
+:root { color-scheme:dark; --gold:#f4c574; --edge:#33493e; --visible:1 }
+@media(min-width:600px){ :root{--visible:2} }
+@media(min-width:940px){ :root{--visible:3} }
+* { box-sizing:border-box }
+body { margin:0; color:#f4f1e9; font:15px/1.65 "Manrope","Segoe UI",sans-serif }
+body .rr-widget { font:inherit; background:transparent; color:inherit; padding:0; max-width:none; min-width:0 }
+body .rr-widget * { font-family:inherit }
+body .rr-widget .rr-business-name,body .rr-widget .rr-business-address { display:none }
+body .rr-widget .rr-business-header { padding:0; margin:0 0 18px; border:0; background:transparent }
+body .rr-widget .rr-business-rating-summary { display:flex; align-items:center; flex-wrap:wrap; gap:8px; color:#fff }
+body .rr-widget .rr-rating-value { font-weight:800;color:#fff }
+body .rr-widget .rr-review-count,body .rr-widget .rr-review-date { color:#b4c6ba }
+body .rr-widget a,body .rr-widget .rr-read-more { color:var(--gold); text-underline-offset:3px }
+body .rr-widget .rr-reviews-container.rr-layout-grid {
+  display:flex; flex-wrap:nowrap; gap:18px; overflow-x:auto; scroll-snap-type:x mandatory;
+  scrollbar-width:none; margin:0; padding:0; align-items:stretch; overscroll-behavior-x:contain;
+}
+.rr-reviews-container::-webkit-scrollbar {display:none}
+body .rr-widget .rr-review-card {
+  flex:0 0 calc((100% + 18px) / var(--visible) - 18px);
+  scroll-snap-align:start; height:auto; min-width:0; margin:0;
+  padding:clamp(16px,2vw,26px); border-radius:20px; border:1px solid var(--edge);
+  background:linear-gradient(145deg,#20382d,#16271f); box-shadow:none; overflow-wrap:anywhere;
+}
+body .rr-widget .rr-review-card-header { align-items:flex-start; gap:6px; margin-bottom:16px }
+.rr-review-card-left,.rr-review-card-info { min-width:0 }
+body .rr-widget .rr-reviewer-name { font-weight:750; font-size:16px; color:#fff }
+body .rr-widget .rr-review-text { color:#e0e8e1; line-height:1.7; font-size:15px; margin:10px 0 0 }
+body .rr-widget .rr-branding { margin:0; padding:4px; border:0; color:#b4c6ba; background:transparent }
+.controls { display:flex; align-items:center; justify-content:center; gap:6px; padding:16px 0 8px }
+.controls button { display:grid;place-items:center; background:#1d3329; border:1px solid var(--edge); border-radius:50%; color:var(--gold); width:40px; height:40px; font-size:20px;cursor:pointer }
+.controls button:hover { border-color:var(--gold) }
+.controls button.dot { width:22px; background:none; border:none; padding:0 }
+.dot:before { content:""; background:#64776a; width:7px;height:7px;border-radius:8px }
+.dot[aria-current=true]:before { width:20px;background:var(--gold) }
+.controls .toggle {font-size:14px}
+@media(max-width:360px){.controls{gap:2px}.controls button.dot{width:18px}.controls button{width:34px;height:34px}}

@@ -33,7 +33,7 @@
   display: block;
   border: 0;
   border-radius: 16px;
-  background: #192d24;
+  background: transparent;
 }
 
 @media (max-width: 700px) {
