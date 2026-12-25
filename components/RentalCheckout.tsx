@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { normalizeContactPhone } from '../lib/contact-phone';
 import { GearImage } from './GearImage';
+import { track } from '../lib/analytics';
 
 type Customer = {
   name:string; phone:string; email:string; nic:string;
@@ -20,6 +21,11 @@ type Props = {
   money:(amount:number)=>string;
 };
 
+// Sri Lankan customers give an NIC number and foreign visitors a passport number.
+const nicPattern = /^(?:[0-9]{9}[VX]|[0-9]{12})$/;
+const idNumber = (value = '') => value.replace(/[\s-]/g, '').toUpperCase();
+const idLabel = (value = '') => nicPattern.test(idNumber(value)) ? 'NIC' : 'Passport';
+
 function rentalWhatsAppUrl(props: Props, customer: Customer, payable: number) {
   const { lines, days, money } = props;
   const packages = lines.filter(line => line.included !== undefined);
@@ -33,7 +39,7 @@ function rentalWhatsAppUrl(props: Props, customer: Customer, payable: number) {
     '👤 *Customer Details:*',
     'Name: ' + customer.name.trim(),
     'Phone: ' + customer.phone.trim(),
-    'NIC: ' + customer.nic.trim().toUpperCase(),
+    idLabel(customer.nic) + ': ' + idNumber(customer.nic),
     ...(customer.email?.trim() ? ['Email: ' + customer.email.trim()] : []),
     '',
     `📅 *Pickup:* ${props.pickup}`,
@@ -60,7 +66,7 @@ function rentalWhatsAppUrl(props: Props, customer: Customer, payable: number) {
     ...(customer.delivery
       ? ['🚚 Delivery: ' + money(props.deliveryFee), '📍 Address: ' + customer.address.trim()]
       : props.showHandover ? ['📍 Pickup in Kandy'] : []),
-    ...(props.deposit > 0 ? ['💳 Non-refundable deposit: ' + money(props.deposit)] : []),
+    ...(props.deposit > 0 ? ['💳 Refundable deposit: ' + money(props.deposit)] : []),
     ...(customer.notes?.trim() ? ['💬 Notes: ' + customer.notes.trim()] : []),
     ...(!packages.length || showGrandTotal ? [
       '',
@@ -80,8 +86,9 @@ function validate(customer:Customer) {
   const errors:Partial<Record<FieldKey,string>> = {};
   if (!customer.name.trim()) errors.name = 'Enter your name.';
   if (!normalizeContactPhone(customer.phone)) errors.phone = 'Enter a phone number with 7–15 digits.';
-  if (!/^(?:[0-9]{9}[VX]|[0-9]{12})$/i.test(customer.nic?.trim() || ''))
-    errors.nic = 'Use 12 digits, or 9 digits followed by V or X.';
+  const id = idNumber(customer.nic);
+  if (!nicPattern.test(id) && !/^(?=.*[0-9])[A-Z0-9]{6,20}$/.test(id))
+    errors.nic = 'Enter an NIC (12 digits, or 9 digits and V or X) or a passport number.';
   if (customer.email?.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email.trim()))
     errors.email = 'Enter a valid email or leave it blank.';
   if (customer.delivery && !customer.address.trim()) errors.address = 'Enter the delivery address.';
@@ -131,13 +138,20 @@ export function RentalCheckout(props:Props) {
     <form className="booking-layout" noValidate onSubmit={event=>{
       event.preventDefault();
       if (blocked) return;
-      if (step===0) return go(1);
+      if (step===0) {
+        track('begin_checkout', {currency:'LKR', value:props.total});
+        return go(1);
+      }
       if (firstError) { setChecked(true); go(1,firstError); return; }
       if (step===1) return go(2);
+      // The draft holds customer details; report only the estimated value.
+      track('generate_lead', {currency:'LKR', value:payable, method:'whatsapp_checkout'});
       const url = rentalWhatsAppUrl(props, c, payable);
       window.open(url, '_blank', 'noopener,noreferrer');
     }}>
-      <section className="booking-body">
+      {/* Clarity masks this section in recordings: it holds the customer details and review.
+          The mask stays on in every step, so new fields are masked from their first render. */}
+      <section className="booking-body" data-clarity-mask="True">
         {step===0 && <>
           {props.dates}
           {lines.map(line=><article className="booking-item" key={line.key}>
@@ -155,10 +169,10 @@ export function RentalCheckout(props:Props) {
           <div className="customer-grid">
             {field('name','Name',500,'name')}
             {field('phone','Phone number',20,'tel','tel')}
-            {field('nic','NIC number',12,'off')}
+            {field('nic','NIC or passport number',20,'off')}
             {field('email','Email',254,'email','email')}
           </div>
-          <p className="booking-hint">Opening WhatsApp shares your request details, including your NIC and any email you enter, with WhatsApp. Send the draft to reach Camping Lodge. <a href="/privacy" target="_blank" rel="noreferrer">Privacy policy ↗</a></p>
+          <p className="booking-hint">Opening WhatsApp shares your request details, including your NIC or passport number and any email you enter, with WhatsApp. Send the draft to reach Camping Lodge. <a href="/privacy" target="_blank" rel="noreferrer">Privacy policy ↗</a></p>
           {showHandover && <>
             <fieldset><legend>How will you get your gear?</legend>
               <div className="handover">
@@ -173,7 +187,7 @@ export function RentalCheckout(props:Props) {
         {step===2 && <>
           <div className="booking-review">
             <h2>{c.name}</h2><p>{c.phone}</p>
-            <p>NIC ending in {c.nic.trim().slice(-4)}</p>
+            <p>{idLabel(c.nic)} ending in {idNumber(c.nic).slice(-4)}</p>
             {c.email && <p>{c.email}</p>}
             {c.notes && <p>{c.notes}</p>}
           </div>
@@ -187,7 +201,7 @@ export function RentalCheckout(props:Props) {
         {lines.map(line=><div key={line.key}><span>{line.quantity} × {line.name}</span><strong>{line.missing?'—':money(line.price*line.quantity*days)}</strong></div>)}
         <div className="book-sub"><span>Rental subtotal</span><span>{money(props.total)}</span></div>
         {showHandover && <div><span>{c.delivery?'Delivery':'Pickup'}</span><span>{c.delivery?money(props.deliveryFee):'Free'}</span></div>}
-        {props.deposit>0 && <div><a href="/refund#deposits-and-returns">Non-refundable deposit</a><span>{money(props.deposit)}</span></div>}
+        {props.deposit>0 && <div><a href="/refund#deposits-and-returns">Refundable deposit</a><span>{money(props.deposit)}</span></div>}
         <div className="book-total" aria-live="polite"><span>Estimated total</span><strong>{money(payable)}</strong></div>
         {blocked && <p role="status">{blocked}</p>}
         <button type="submit" className="btn gold" disabled={!!blocked}>

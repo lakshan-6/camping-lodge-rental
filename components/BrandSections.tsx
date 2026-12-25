@@ -49,13 +49,12 @@ export function VisitSection({
   s: any;
   wa: (text?: string) => string;
 }) {
-  const mapUrl =
-    s?.map_url ||
-    "https://maps.app.goo.gl/5e3xxy7PatQ4Cg3f8";
-
-  const phone = s?.phone || "0715524499";
-  const email = s?.email || "campinglodge7@gmail.com";
-  const location = s?.location || "Kandy, Sri Lanka";
+  // Read the same settings keys that Admin Settings saves.
+  const mapUrl = s?.map_url || s?.map || defaults.map;
+  const phone = s?.phone || defaults.phone;
+  const email = s?.email || defaults.email;
+  const location = s?.address || defaults.address;
+  const hours = s?.hours || defaults.hours;
 
   return (
     <section className="cl-visit">
@@ -112,10 +111,7 @@ export function VisitSection({
           <div className="cl-visit-details">
             <div>
               <strong>Opening hours</strong>
-              <span>
-                {s?.opening_hours ||
-                  "Contact us for opening hours"}
-              </span>
+              <span>{hours}</span>
             </div>
 
             <div>
@@ -179,4 +175,4 @@ export function ContactLocationMap({embed}: {embed?: unknown}) {
   />;
 }
 
-export function PremiumFooter({s,wa}:{s:any,wa:(message:string)=>string}){return <footer className="foot premium-footer"><div className="wrap"><div className="footer-cta"><div><p className="eyebrow">THE OUTDOORS ARE CALLING</p><h2>Ready for your next <em>escape?</em></h2></div><a href="/rent" className="btn gold">Explore rental gear <BrandIcon name="arrow"/></a></div><div className="footer-columns"><div className="footer-brand"><a href="/" className="footer-logo"><BrandLogo src={s.logo} alt={s.name} footer/><strong>{s.name}</strong></a><p>Gear up. Get outside. Discover more with camping equipment rentals in Sri Lanka.</p><SocialBadges s={s}/></div><div className="footer-links"><h3>Explore</h3><a href="/rent">Rental gear</a><a href="/packages">Packages</a>{s.guide&&<a href="/guide">Guided Treks</a>}{s.buy_live && <a href="/buy">Buy equipment</a>}</div><div className="footer-links"><h3>Information</h3><a href="/about">About us</a><a href="/contact">Contact us</a><a href="/privacy">Privacy policy</a><a href="/refund">Refund policy</a></div><div className="footer-contact"><h3>Get in touch</h3><ContactDetails s={s} wa={wa}/><a className="footer-chat" href={wa('Hello Camping Lodge!')}><BrandIcon name="whatsapp"/> Chat on WhatsApp <BrandIcon name="arrow"/></a></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} {s.name}. All rights reserved.</span><span>Made for the outdoors · Sri Lanka</span><a href="#" aria-label="Back to top">Back to top <BrandIcon name="up"/></a></div></div></footer>}
+export function PremiumFooter({s,wa}:{s:any,wa:(message:string)=>string}){return <footer className="foot premium-footer"><div className="wrap"><div className="footer-cta"><div><p className="eyebrow">THE OUTDOORS ARE CALLING</p><h2>Ready for your next <em>escape?</em></h2></div><a href="/rent" className="btn gold">Explore rental gear <BrandIcon name="arrow"/></a></div><div className="footer-columns"><div className="footer-brand"><a href="/" className="footer-logo"><BrandLogo src={s.logo} alt={s.name} footer/><strong>{s.name}</strong></a><p>Gear up. Get outside. Discover more with camping equipment rentals in Sri Lanka.</p><SocialBadges s={s}/></div><div className="footer-links"><h3>Explore</h3><a href="/rent">Rental gear</a><a href="/packages">Packages</a>{s.guide&&<a href="/guide">Guided Treks</a>}{s.buy_live && <a href="/buy">Buy equipment</a>}</div><div className="footer-links"><h3>Information</h3><a href="/about">About us</a><a href="/contact">Contact us</a><a href="/faq">FAQ</a><a href="/privacy">Privacy policy</a><a href="/refund">Refund policy</a></div><div className="footer-contact"><h3>Get in touch</h3><ContactDetails s={s} wa={wa}/><a className="footer-chat" href={wa('Hello Camping Lodge!')}><BrandIcon name="whatsapp"/> Chat on WhatsApp <BrandIcon name="arrow"/></a></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} {s.name}. All rights reserved.</span><span>Made for the outdoors · Sri Lanka</span><a href="#" aria-label="Back to top">Back to top <BrandIcon name="up"/></a></div></div></footer>}

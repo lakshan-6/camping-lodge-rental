@@ -1,0 +1,71 @@
+'use client';
+
+import Script from 'next/script';
+import { usePathname } from 'next/navigation';
+import { useEffect } from 'react';
+import { clarityExcludedPath, clarityId, gaId, isSessionKey, stopClarity, track } from '../lib/analytics';
+
+// Report the page without its fragment or query, except search filters. Sign-in
+// returns put Supabase tokens and codes in the URL; they must not reach Google.
+const pageSetup = (id: string) => `
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+window.gtag = gtag;
+gtag('js', new Date());
+var url = new URL(location.href), kept = new URLSearchParams();
+['category', 'q'].forEach(function (name) { var value = url.searchParams.get(name); if (value) kept.set(name, value); });
+gtag('config', ${JSON.stringify(id)}, {
+  page_location: url.origin + url.pathname + (kept.toString() ? '?' + kept : ''),
+  page_referrer: document.referrer ? new URL(document.referrer).origin : undefined
+});`;
+
+// Clarity records the screen, so it records guests only: a signed-in visitor's name and
+// profile appear across the site. It also stays off when a sign-in token or code is in
+// the URL. Every page change on this site is a full page load, so checking once is enough.
+const claritySetup = (id: string) => `
+(function () {
+  var query = new URLSearchParams(location.search);
+  if (/(access|refresh)_token=|error=/.test(location.hash) || query.has('code') || query.has('token_hash')) return;
+  try {
+    for (var n = 0; n < localStorage.length; n++) if (/^sb-.+-auth-token$/.test(localStorage.key(n) || '')) return;
+  } catch (e) {}
+  (function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+  t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+  y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script",${JSON.stringify(id)});
+})();`;
+
+export function Analytics() {
+  const pathname = usePathname() || '/';
+  const clarity = clarityId && !clarityExcludedPath(pathname) ? clarityId : undefined;
+
+  useEffect(() => {
+    if (!gaId && !clarityId) return;
+    // WhatsApp links carry a prefilled message, so report only where the click happened.
+    const onClick = (event: MouseEvent) => {
+      const link = event.target instanceof Element && event.target.closest('a[href^="https://wa.me/"]');
+      if (link) track('whatsapp_click', { link_location: location.pathname });
+    };
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, []);
+
+  useEffect(() => {
+    if (!clarity) return;
+    // A sign-in in another tab reaches this page as a storage event, and the site then shows the
+    // visitor's name here. Stop recording first: the site loads its sign-in code only after this.
+    const onStorage = (event: StorageEvent) => {
+      if (event.newValue && isSessionKey(event.key)) stopClarity();
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [clarity]);
+
+  if (!gaId && !clarity) return null;
+  return <>
+    {gaId && <>
+      <Script src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`} strategy="afterInteractive" />
+      <Script id="ga-setup" strategy="afterInteractive">{pageSetup(gaId)}</Script>
+    </>}
+    {clarity && <Script id="clarity-setup" strategy="afterInteractive">{claritySetup(clarity)}</Script>}
+  </>;
+}

@@ -6,6 +6,7 @@ import localFont from 'next/font/local';
 import { settings } from '../lib/server';
 import defaults from '../lib/defaults.json';
 import { siteOrigin } from '../lib/seo';
+import { Analytics } from '../components/Analytics';
 
 const manrope = localFont({
   src: './fonts/manrope-latin.woff2',
@@ -31,10 +32,19 @@ const cormorant = localFont({
 
 export async function generateMetadata(): Promise<Metadata> {
   const site = await settings().catch(() => defaults);
+  // A logo uploaded in Admin is the browser icon. The built-in logo uses the small icon
+  // files in public/, which are made from public/logo.png.
+  const uploadedLogo = site.logo && !['/logo.svg', '/logo.png'].includes(site.logo) ? site.logo : undefined;
   return {
     metadataBase: new URL(siteOrigin),
     title: site.name,
-    icons: site.logo,
+    icons: uploadedLogo ?? {
+      icon: [
+        { url: '/favicon.ico', sizes: '16x16 32x32 48x48' },
+        { url: '/icon.png', type: 'image/png', sizes: '192x192' },
+      ],
+      apple: { url: '/apple-touch-icon.png', sizes: '180x180' },
+    },
   };
 }
 
@@ -61,6 +71,6 @@ const recoverCatalogue = `(function () {
 export default function Layout({ children }: { children: React.ReactNode }) {
   return <html lang="en" className={`${manrope.variable} ${jakarta.variable} ${cormorant.variable}`}>
     <head><script dangerouslySetInnerHTML={{__html: recoverCatalogue}} /></head>
-    <body>{children}</body>
+    <body>{children}<Analytics /></body>
   </html>;
 }

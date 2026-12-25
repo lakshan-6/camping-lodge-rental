@@ -1,13 +1,11 @@
 import type {Trek, TrekData} from '../lib/trek-schema';
 import {isPekoeTrail} from '../lib/treks';
+import {pekoePassFee, relatedTreks, trekOverview, trekPrice, trekQuestions} from '../lib/trek-copy';
 import {BrandIcon} from './BrandSections';
 import {ProductGallery, SlidingCover} from './RentalDisplay';
 import TrailGrid from './TrailGrid';
 import styles from './Trekking.module.css';
 
-
-
-const pekoePassFee = 'US$10';
 const landscapes = [
   ['#f2ca84','#eba36d','#ba8052','#657143','#314935','M0 94 Q84 18 175 82 T400 36 V160H0Z'],
   ['#b3ddd3','#f2e6b4','#7aa49c','#45766a','#214c42','M0 90 L60 54 90 72 137 42 168 60 207 33 262 72 299 54 400 98 V160H0Z'],
@@ -72,7 +70,32 @@ function Enquire({trip, phone}:{trip:Trek; phone:string}) {
   </a>;
 }
 
-function Trail({trip,phone}:{trip:Trek;phone:string}) {
+// Answers built from the trek's own details, so each page answers what people search for.
+function Questions({trip,outsideKandyExtra}:{trip:Trek;outsideKandyExtra:boolean}) {
+  return <section className={styles.questions}>
+    <h2>Questions about this trek</h2>
+    {trekQuestions(trip, outsideKandyExtra).map(({question,answer})=><div key={question}>
+      <h3>{question}</h3>
+      <p>{answer}</p>
+    </div>)}
+  </section>;
+}
+
+function Related({trip,treks}:{trip:Trek;treks:Trek[]}) {
+  const related = relatedTreks(trip, treks);
+  return <section className={styles.related}>
+    <h2>More treks from Kandy</h2>
+    {related.length > 0 && <ul>
+      {related.map(t=><li key={t.slug}>
+        <a href={`/guide/${t.slug}`}>{t.title}</a>
+        <span>{[t.duration, t.difficulty, trekPrice(t) && 'from ' + trekPrice(t)].filter(Boolean).join(' · ')}</span>
+      </li>)}
+    </ul>}
+    <p>Prefer to camp on your own? <a href="/rent">Rent camping gear</a> or <a href="/packages">see our camping packages</a>.</p>
+  </section>;
+}
+
+function Trail({trip,phone,outsideKandyExtra}:{trip:Trek;phone:string;outsideKandyExtra:boolean}) {
   const sections = [
     {title:trip.slug === 'heeloya-village' ? 'Highlights' : 'Trekking highlights', items:trip.highlights},
     {title:'What’s included', items:trip.included},
@@ -87,7 +110,7 @@ function Trail({trip,phone}:{trip:Trek;phone:string}) {
         <p className="eyebrow">Package {trip.id} · {trip.location}</p>
         <h1>{trip.title}</h1>
         <Facts trip={trip}/>
-        <p>{trip.type}</p>
+        <p>{trekOverview(trip)}</p>
         {trip.walking && <p><strong>Walking time</strong> · {trip.walking}</p>}
         {trip.fromKandy && <p><strong>From Kandy</strong> · {trip.fromKandy}</p>}
         {!trip.distance && <p>Ask us to confirm the distance for this route.</p>}
@@ -97,6 +120,7 @@ function Trail({trip,phone}:{trip:Trek;phone:string}) {
           <h2>{title}</h2>
           <ul className={styles.list}>{items.map(text=><li key={text}>{text}</li>)}</ul>
         </section>)}
+        <Questions trip={trip} outsideKandyExtra={outsideKandyExtra}/>
       </article>
       <aside className={styles.panel}>
         {trip.images.length ? <ProductGallery key={trip.slug} autoSlide images={trip.images} name={trip.title} fallback={null}/> : <Landscape trip={trip}/>}
@@ -115,11 +139,12 @@ export default function Trekking({trip,phone,catalogue}:{trip?:Trek;phone:string
   const {trips:treks,info:trekInfo} = catalogue;
   const exclusions = trekInfo.find(({title}) => /^what['’]s not included$/i.test(title));
   const expandable = trekInfo.filter(section => section !== exclusions);
+  const outsideKandyExtra = !!exclusions && /outside kandy/i.test(exclusions.text);
   return <main className={styles.treks}>
-    {trip ? <Trail trip={trip} phone={phone}/> : <>
+    {trip ? <Trail trip={trip} phone={phone} outsideKandyExtra={outsideKandyExtra}/> : <>
       <header>
         <p className="eyebrow">Camping Lodge · Sri Lanka</p>
-        <h1>Guided <em>Treks</em></h1>
+        <h1>Guided <em>Treks</em> from Kandy</h1>
         <p>Explore the Knuckles, Hanthana, Heeloya and the Pekoe Trail with a local guide. Choose a day walk or spend a night camping by the falls.</p>
       </header>
       {!treks.length && <p>No treks are currently listed. <a href="/contact">Contact us for upcoming trips.</a></p>}
@@ -153,5 +178,6 @@ export default function Trekking({trip,phone,catalogue}:{trip?:Trek;phone:string
       {expandable.map(({title,text})=>
         <details key={title}><summary>{title}</summary><p>{text}</p></details>)}
     </section>}
+    {trip && <Related trip={trip} treks={treks}/>}
   </main>;
 }

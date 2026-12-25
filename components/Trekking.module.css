@@ -2,6 +2,7 @@
 .treks header { max-width:720px; margin-bottom:32px }
 .treks h1 { font-size:clamp(2.35rem,5.4vw,4.8rem); line-height:1.08; margin:12px 0 20px; letter-spacing:-.045em }
 .treks h1 em,.back { color:#f5c577 }
+.treks h1 em { padding-right:.08em }
 .treks h2 { font-size:clamp(1.3rem,2.2vw,1.8rem); line-height:1.22; letter-spacing:-.035em; margin:0 }
 .treks p:not(:global(.eyebrow)),.list { color:#c1cdc5; line-height:1.7; max-width:72ch; margin:0 }
 .grid,.detail { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(16px,2.4vw,32px) }
@@ -49,6 +50,14 @@
 .list li { margin-bottom:6px }
 .list li::marker { color:#f5c577 }
 .info { margin-top:42px }
+.questions h3 { font-size:1.05rem; line-height:1.4; letter-spacing:-.02em; margin:22px 0 6px; color:#e9eee9 }
+.related { margin-top:42px }
+.related h2 { margin:0 0 16px }
+.related ul { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); gap:12px; padding:0; margin:0 0 18px; list-style:none }
+.related li { display:flex; flex-direction:column; gap:6px; border:1px solid #ffffff21; border-radius:16px; background:#19261f; padding:16px 18px }
+.related li a { font-weight:700; color:#e9eee9 }
+.related li a:hover,.related p a { color:#f5c577 }
+.related li span { font-size:.86rem; color:#c1cdc5 }
 .info details { border-bottom:1px solid #ffffff24 }
 .info summary { display:flex; justify-content:space-between; gap:14px; padding:18px 0; cursor:pointer; font-weight:700; list-style:none }
 .info summary::-webkit-details-marker { display:none }
