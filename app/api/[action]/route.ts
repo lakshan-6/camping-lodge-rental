@@ -86,21 +86,8 @@ export async function GET(req: Request, { params }: Context) {
       return ok(await readPublicCatalogue());
     }
 
-    if (action === 'reviews') {
-      const s = await settings();
-      if (!s.place_id || !process.env.GOOGLE_PLACES_API_KEY) return ok({ reviews: [] });
-      const res = await fetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(s.place_id)}`, {
-        headers: {
-          'X-Goog-Api-Key': process.env.GOOGLE_PLACES_API_KEY,
-          'X-Goog-FieldMask': 'rating,userRatingCount,reviews,googleMapsUri',
-        },
-        next: { revalidate: 3600 },
-      });
-      if (!res.ok) return ok({ reviews: [] });
-      const result = await res.json();
-      const hidden: string[] = Array.isArray(s.hidden_reviews) ? s.hidden_reviews : [];
-      return ok({ ...result, reviews: (result.reviews ?? []).filter((review: any) => !hidden.includes(review.name)) });
-    }
+    // Older clients still call this path. Never fall back to billable Places Details.
+    if (action === 'reviews') return ok({ reviews: [] });
 
     const user = await identity(req);
     if (!user) return fail('Sign in first', 401);

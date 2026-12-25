@@ -1,102 +1,122 @@
 "use client";
 
 import Script from "next/script";
-import { useEffect, useRef, useState } from "react";
-import { BrandIcon } from "./BrandSections";
 import defaults from "../lib/defaults.json";
 import styles from "./google-reviews.module.css";
 
-type GoogleReview = {
-  name?: string;
-  rating?: number;
-  text?: {text?: string};
-  authorAttribution?: {displayName?: string; uri?: string};
-};
+import { useEffect, useRef, useState } from "react";
 
-type ReviewFeed = {
-  reviews?: GoogleReview[];
-  googleMapsUri?: string;
-};
+// Isolate the third-party script from site storage, account and checkout data.
+function reviewDocument(listing: string) {
+  if (!/^[a-zA-Z0-9_-]+$/.test(listing)) return "";
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8">
+    <style>body{margin:0;font:16px system-ui}img{max-width:100%}
+      @media(max-width:340px){
+        .rr-widget,.rr-review-card,.rr-business-header,.rr-reviews-container{min-width:0!important;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
+        .rr-reviews-container.rr-layout-grid{grid-template-columns:minmax(0,1fr)!important}
+        .rr-business-header-row,.rr-review-card-header{flex-wrap:wrap}
+      }
+    </style></head><body>
+    <div data-rr-widget="google-reviews" data-rr-business-id="${listing}"
+      data-rr-layout="grid" data-rr-max-reviews="5" data-rr-show-reviewer-name="true"
+      data-rr-show-reviewer-picture="true" data-rr-show-date="true" data-rr-show-rating="true"
+      data-rr-show-business-reply="false" data-rr-preview-text-length="150"
+      data-rr-align-cards-by-height="true" data-rr-freemium="true"></div>
+    <script>
+      const root = document.querySelector('[data-rr-widget]');
+      function report() {
+        if (root.querySelector('.rr-widget-error')) parent.postMessage({reviewsHeight: 0}, '*');
+        else if (!root.querySelector('.rr-widget-loading') && root.innerText.trim())
+          parent.postMessage({reviewsHeight: Math.ceil(document.body.getBoundingClientRect().height)}, '*');
+      }
+      new ResizeObserver(report).observe(document.body);
+      new MutationObserver(report).observe(root, {childList:true, subtree:true});
+    </script>
+    <script src="https://dashboard.reviewrover.co/widgets/rr-widget.js" async></script>
+    </body></html>`;
+}
 
-export default function GoogleReviews({mapUrl, pageHeading = false}: { mapUrl?: string; pageHeading?: boolean}) {
-  const widget = useRef<HTMLDivElement>(null);
-  const [widgetUnavailable, setWidgetUnavailable] = useState(false);
-  const [feed, setFeed] = useState<ReviewFeed>();
-  const [ready, setReady] = useState(pageHeading);
-  const reviews = feed?.reviews ?? [];
-  const Heading = pageHeading ? 'h1' : 'h2';
+type Props = { mapUrl?: string; placeId?: string; pageHeading?: boolean };
 
+function FullFeed({ onReady }: { onReady: (ready: boolean) => void }) {
+  const host = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const target = widget.current;
-    if (!target || ready) return;
-    if (!('IntersectionObserver' in window)) {
-      setReady(true);
-      return;
-    }
-    const observer = new IntersectionObserver(entries => {
-      if (entries.some(entry => entry.isIntersecting)) setReady(true);
-    }, {rootMargin: '600px 0px'});
-    observer.observe(target);
-    return () => observer.disconnect();
-  }, [ready]);
+    const root = host.current;
+    if (!root) return;
+    // When the view allowance runs out, EmbedSocial returns an empty 150px iframe.
+    const measure = () => onReady((root.querySelector("iframe")?.offsetHeight ?? 0) > 180);
+    const resize = new ResizeObserver(measure);
+    resize.observe(root);
+    measure();
+    return () => resize.disconnect();
+  }, [onReady]);
 
-  useEffect(() => {
-    const target = widget.current;
-    if (!target || !ready) return;
-    const controller = new AbortController();
-    fetch('/api/reviews', {signal: controller.signal})
-      .then(response => response.ok ? response.json() : undefined)
-      .then(result => { if (result && !controller.signal.aborted) setFeed(result); })
-      .catch(() => {});
-
-    const timer = window.setTimeout(() => {
-      if (!target.querySelector('iframe')) setWidgetUnavailable(true);
-    }, 8000);
-    const observer = new MutationObserver(() => {
-      if (target.querySelector('iframe')) setWidgetUnavailable(false);
-    });
-    observer.observe(target, {childList: true, subtree: true});
-    return () => {
-      controller.abort();
-      window.clearTimeout(timer);
-      observer.disconnect();
-    };
-  }, [ready]);
-
-  return (
-    <section
-      id="google-reviews"
-      aria-labelledby="google-reviews-heading"
-      className={styles.section}
-    >
-      <header className={styles.header}>
-        <Heading id="google-reviews-heading">{pageHeading ? 'Camping Lodge customer reviews' : 'What our adventurers say'}</Heading>
-        <a className={styles.link} href={feed?.googleMapsUri || mapUrl || defaults.map} target="_blank" rel="noopener noreferrer">
-          Read reviews on Google Maps <BrandIcon name="arrow" />
+  return <>
+    <div ref={host} className={styles.feed}>
+      <div className="embedsocial-hashtag" data-ref="61597ec2b84df270f1fce8907c75e7de148a3c14">
+        <a className="feed-powered-by-es feed-powered-by-es-feed-img es-widget-branding"
+          href="https://embedsocial.com/google-reviews-widget/" target="_blank" rel="noopener noreferrer">
+          <img loading="lazy" src="https://embedsocial.com/cdn/icon/embedsocial-logo.webp" alt="EmbedSocial" />
+          <span className="es-widget-branding-text">Embed Google reviews</span>
         </a>
+      </div>
+    </div>
+    <Script id="EmbedSocialHashtagScript" src="https://embedsocial.com/cdn/ht.js" strategy="afterInteractive"
+      onError={() => onReady(false)} />
+  </>;
+}
+
+export default function GoogleReviews({ mapUrl, placeId, pageHeading = false }: Props) {
+  const [fullFeed, setFullFeed] = useState(false);
+  const Heading = pageHeading ? "h1" : "h2";
+  const listing = placeId?.trim() || defaults.place_id;
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [visible, setVisible] = useState(false);
+  const [height, setHeight] = useState(1);
+  useEffect(() => {
+    const target = frame.current;
+    if (!target) return;
+    let timeout: number;
+    function receive(event: MessageEvent) {
+      if (event.source !== target?.contentWindow || event.origin !== "null") return;
+      const value = event.data?.reviewsHeight;
+      if (!Number.isInteger(value) || value < 0 || value > 10000) return;
+      clearTimeout(timeout);
+      setHeight(value);
+    }
+    function start() {
+      observer?.disconnect();
+      window.addEventListener("message", receive);
+      timeout = window.setTimeout(() => setHeight(0), 18000);
+      setVisible(true);
+    }
+    const observer = typeof IntersectionObserver === "undefined" ? null :
+      new IntersectionObserver(entries => {
+        if (entries.some(e => e.isIntersecting)) start();
+      }, { rootMargin: "240px" });
+    if (observer) observer.observe(target);
+    else start();
+    return () => {
+      observer?.disconnect();
+      clearTimeout(timeout);
+      window.removeEventListener("message", receive);
+    };
+  }, []);
+  return (
+    <section id="google-reviews" aria-labelledby="google-reviews-heading" className={styles.section}>
+      <header className={styles.header}>
+        <Heading id="google-reviews-heading">{pageHeading ? "Camping Lodge customer reviews" :
+          height ? "What our adventurers say" : "Camping Lodge on Google Maps"}</Heading>
       </header>
-      <div className={styles.widget} role="region" aria-label="Customer reviews">
-        <div ref={widget} className="embedsocial-hashtag" data-ref="61597ec2b84df270f1fce8907c75e7de148a3c14">
-          <a className="feed-powered-by-es feed-powered-by-es-feed-img es-widget-branding"
-            href="https://embedsocial.com/google-reviews-widget/" target="_blank" rel="noopener noreferrer" title="Embed Google reviews">
-            <img loading="lazy" src="https://embedsocial.com/cdn/icon/embedsocial-logo.webp" alt="EmbedSocial" />
-            <span className="es-widget-branding-text">Embed Google reviews</span>
-          </a>
-        </div>
-        {ready && <Script id="EmbedSocialHashtagScript" src="https://embedsocial.com/cdn/ht.js" strategy="afterInteractive"
-          onError={() => setWidgetUnavailable(true)} />}
-        {widgetUnavailable && (reviews.length > 0 ? <>
-          <p translate="no">Google Maps</p>
-          <div className="gridcards">
-            {reviews.map((review, index) => <article key={review.name ?? index} className="paper stack">
-              <h3>{review.authorAttribution?.uri
-                ? <a href={review.authorAttribution.uri} target="_blank" rel="noopener noreferrer">{review.authorAttribution.displayName || 'Google reviewer'}</a>
-                : review.authorAttribution?.displayName || 'Google reviewer'}</h3>
-              {typeof review.rating === 'number' && <p className="price">{review.rating} / 5</p>}
-              {review.text?.text && <p>{review.text.text}</p>}
-            </article>)}
-          </div>
-        </> : <p className="muted">Reviews are temporarily unavailable here. You can read them on Google Maps.</p>)}
+      {pageHeading && <div className={fullFeed ? undefined : styles.pending}><FullFeed onReady={setFullFeed} /></div>}
+      {height > 0 && <iframe hidden={fullFeed} ref={frame} className={styles.widget} style={{height, display: fullFeed ? "none" : "block"}}
+        srcDoc={visible ? reviewDocument(listing) : undefined} title="Google reviews for Camping Lodge"
+        referrerPolicy="no-referrer" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" />}
+      <div className="row">
+        {!pageHeading && <a href="/reviews" className="btn">View more reviews</a>}
+        <a className="btn outline" href={mapUrl || defaults.map} target="_blank" rel="noopener noreferrer">Read reviews on Google Maps</a>
+        <a className={styles.link} href={"https://search.google.com/local/writereview?placeid=" + encodeURIComponent(listing)}
+          target="_blank" rel="noopener noreferrer">Write a Google review &#8599;</a>
       </div>
     </section>
   );

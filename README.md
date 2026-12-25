@@ -29,7 +29,7 @@ See [Supabase Google sign-in setup](https://supabase.com/docs/guides/auth/social
 Enable two-step verification on the Gmail sender account and create an app password (if eligible). Set SMTP_USER and SMTP_PASSWORD; set host smtp.gmail.com, port 465. Contact messages are stored before email is attempted; the UI explicitly reports if notification failed. The recipient is read from site settings. Test with a real message.
 
 ## Google Places and map
-Enable Places API (New) and billing in Google Cloud, restrict the server API key to Places API, set GOOGLE_PLACES_API_KEY in the environment and the business Place ID in Admin Settings. API returns a limited selection of reviews, not all reviews. Review requests have a one-hour Next.js fetch revalidation interval; verify applicable Google Maps Platform terms before enabling caching in production. Hidden reviews are a JSON array of review resource names. For the map use Google Maps Share > Embed a map and paste the iframe src into `map_embed`; the supplied short URL is used for directions. No Place ID or embed source was supplied.
+Only /reviews requests the EmbedSocial Classic Google Reviews Feed. If its frame stays empty, visitors see the same five-review fallback as the homepage. Both pages load the free ReviewRover grid in an isolated frame using the Google Place ID. The free widget shows up to five reviews. Read and write links remain available if the widget fails. No Google Cloud key, billing or quota migration is needed.
 
 ## Analytics (Google Analytics 4)
 Analytics is off until `NEXT_PUBLIC_GA_MEASUREMENT_ID` is set. It is read at build time, so add it to the hosting build environment and rebuild.

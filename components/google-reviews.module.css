@@ -28,12 +28,19 @@
 }
 
 .link:hover { text-decoration: underline; text-underline-offset: 4px; }
-.link svg { width: 17px; height: 17px; flex: none; }
-
-.widget { min-width: 0; }
-.widget iframe { display: block; max-width: 100%; }
+.widget {
+  width: 100%;
+  display: block;
+  border: 0;
+  border-radius: 16px;
+  background: #192d24;
+}
 
 @media (max-width: 700px) {
   .section { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .header { align-items: start; flex-direction: column; }
 }
+
+.pending { height: 0; overflow: hidden; visibility: hidden; }
+.feed { min-width: 0; }
+.feed iframe { display: block; max-width: 100%; }
