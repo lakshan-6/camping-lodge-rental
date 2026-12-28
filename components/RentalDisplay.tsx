@@ -75,7 +75,7 @@ export function SlidingCover({images, name, className, priority}: {
   const photos = Array.from(new Set(images));
   const {current, toggle} = usePhotoSlides(photos.length, name, true);
   return <div className={slides.frame}>
-    <GearImage key={photos[current]} className={className} src={photos[current]} alt={name}
+    <GearImage trekCard key={photos[current]} className={className} src={photos[current]} alt={name}
       loading={priority && current === 0 ? "eager" : "lazy"}
       fetchPriority={priority && current === 0 ? "high" : "auto"}
       sizes="(max-width:760px) 92vw, (max-width:1360px) 46vw, 620px"/>

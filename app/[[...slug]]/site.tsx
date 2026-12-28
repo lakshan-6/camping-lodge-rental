@@ -345,7 +345,7 @@ useEffect(() => {
 }, []);
 useEffect(() => {
   // Complete server-rendered listings need no second catalogue download or redraw.
-  if (initialCategories && catalogueAttempt === 0) return;
+  if ((initialCategories || page === 'reviews') && catalogueAttempt === 0) return;
   let active = true;
   if (catalogueAttempt > 0) D((previous: any) => ({...previous, loading: true, unavailable: false}));
   api('public').then(result => {
@@ -354,7 +354,7 @@ useEffect(() => {
     if (active) D((previous: any) => ({...previous, loading: false, unavailable: true}));
   });
   return () => { active = false; };
-}, [catalogueAttempt, initialCategories]);
+}, [catalogueAttempt, initialCategories, page]);
 const [authError, setAuthError] = useState('');
 const [passwordConfirmation, setPasswordConfirmation] = useState('');
 const [passwordVisible, setPasswordVisible] = useState(false);

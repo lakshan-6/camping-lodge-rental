@@ -1,6 +1,7 @@
 "use client";
 
 import Script from "next/script";
+import { preload, preconnect } from "react-dom";
 import defaults from "../lib/defaults.json";
 import styles from "./google-reviews.module.css";
 
@@ -76,6 +77,12 @@ export default function GoogleReviews({ mapUrl, placeId, pageHeading = false }: 
   const [fullFeed, setFullFeed] = useState(false);
   const Heading = pageHeading ? "h1" : "h2";
   const Container = pageHeading ? "main" : "section";
+  if (pageHeading) {
+    // On the short reviews page the footer background is visible on first paint.
+    preload("/hero/footer.webp", { as: "image", fetchPriority: "high" });
+    preconnect("https://dashboard.reviewrover.co");
+    preconnect("https://embedsocial.com");
+  }
   const listing = placeId?.trim() || defaults.place_id;
   const frame = useRef<HTMLIFrameElement>(null);
   const [visible, setVisible] = useState(false);
@@ -101,14 +108,14 @@ export default function GoogleReviews({ mapUrl, placeId, pageHeading = false }: 
       new IntersectionObserver(entries => {
         if (entries.some(e => e.isIntersecting)) start();
       }, { rootMargin: "240px" });
-    if (observer) observer.observe(target);
-    else start();
+    if (pageHeading || !observer) start();
+    else observer.observe(target);
     return () => {
       observer?.disconnect();
       clearTimeout(timeout);
       window.removeEventListener("message", receive);
     };
-  }, []);
+  }, [pageHeading]);
   const slider = height > 0 && <iframe hidden={fullFeed} ref={frame} className={styles.widget} style={{height, display: fullFeed ? "none" : "block"}}
     srcDoc={visible ? reviewDocument(listing) : undefined} title="Google reviews for Camping Lodge"
     referrerPolicy="no-referrer" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" />;

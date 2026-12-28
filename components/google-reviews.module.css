@@ -48,3 +48,9 @@
 .pending { height: 0; overflow: hidden; visibility: hidden; }
 .feed { min-width: 0; }
 .feed iframe { display: block; max-width: 100%; }
+
+/* Keep the mobile two-line heading and stacked links stable during font swap. */
+@media (max-width: 425px) {
+  main.section .header h1 { min-height: 2lh; }
+  main.section > :global(.row) { min-height: 104px; }
+}
