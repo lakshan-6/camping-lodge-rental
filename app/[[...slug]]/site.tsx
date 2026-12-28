@@ -716,6 +716,7 @@ function cards(
 }
 
 function cardItems(items: any[], kind: string, gridMode: boolean) {
+  const CardHeading = gridMode ? 'h2' : 'h3';
   return items.map((p, index) => {
           const href = rentalPath(p, kind === 'package' ? 'packages' : 'rent');
           const isFavorite = account?.favorites?.some((favorite: {item_id: string}) => favorite.item_id === p.id) ?? false;
@@ -764,9 +765,9 @@ function cardItems(items: any[], kind: string, gridMode: boolean) {
                 </span>
               </div>
 
-              <h3 className="gear-card-title">
+              <CardHeading className="gear-card-title">
                 <a href={href}>{p.name}</a>
-              </h3>
+              </CardHeading>
 
               <div className="price">
                 {money(p.price)}
