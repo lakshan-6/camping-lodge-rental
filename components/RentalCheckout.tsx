@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { normalizeContactPhone } from '../lib/contact-phone';
 import { GearImage } from './GearImage';
-import { track } from '../lib/analytics';
+import { track, trackWhatsApp, type rentalItem } from '../lib/analytics';
 
 type Customer = {
   name:string; phone:string; email:string; nic:string;
@@ -9,6 +9,7 @@ type Customer = {
 };
 type FieldKey = Exclude<keyof Customer,'delivery'>;
 type Line = {
+  analyticsItem?: ReturnType<typeof rentalItem>;
   key:string; name:string; image?:string; price:number; quantity:number;
   included?: {name:string; quantity:number}[];
   missing:boolean; quantityInput:ReactNode; remove:()=>void;
@@ -139,13 +140,18 @@ export function RentalCheckout(props:Props) {
       event.preventDefault();
       if (blocked) return;
       if (step===0) {
-        track('begin_checkout', {currency:'LKR', value:props.total});
+        track('begin_checkout', {currency:'LKR', value:props.total, rental_days:days,
+          items:lines.flatMap(line=>line.analyticsItem ? [line.analyticsItem] : [])});
         return go(1);
       }
       if (firstError) { setChecked(true); go(1,firstError); return; }
-      if (step===1) return go(2);
+      if (step===1) {
+        track('checkout_review', {currency:'LKR', value:props.total, rental_days:days});
+        return go(2);
+      }
       // The draft holds customer details; report only the estimated value.
-      track('generate_lead', {currency:'LKR', value:payable, method:'whatsapp_checkout'});
+      trackWhatsApp('checkout');
+      track('generate_lead', {currency:'LKR', value:props.total, method:'whatsapp_checkout'});
       const url = rentalWhatsAppUrl(props, c, payable);
       window.open(url, '_blank', 'noopener,noreferrer');
     }}>

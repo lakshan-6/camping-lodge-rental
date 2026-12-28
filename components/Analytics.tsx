@@ -3,7 +3,7 @@
 import Script from 'next/script';
 import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
-import { clarityExcludedPath, clarityId, gaId, isSessionKey, stopClarity, track } from '../lib/analytics';
+import { clarityExcludedPath, clarityId, gaId, isSessionKey, stopClarity, trackWhatsApp } from '../lib/analytics';
 
 // Report the page without its fragment or query, except search filters. Sign-in
 // returns put Supabase tokens and codes in the URL; they must not reach Google.
@@ -43,7 +43,10 @@ export function Analytics() {
     // WhatsApp links carry a prefilled message, so report only where the click happened.
     const onClick = (event: MouseEvent) => {
       const link = event.target instanceof Element && event.target.closest('a[href^="https://wa.me/"]');
-      if (link) track('whatsapp_click', { link_location: location.pathname });
+      if (!link) return;
+      const section = location.pathname.split('/')[1];
+      trackWhatsApp(section === 'guide' ? 'trek' : section === 'contact' ? 'contact'
+        : ['rent','packages'].includes(section) ? 'rental' : 'general');
     };
     document.addEventListener('click', onClick, true);
     return () => document.removeEventListener('click', onClick, true);

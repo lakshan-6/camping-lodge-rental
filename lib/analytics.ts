@@ -23,7 +23,35 @@ export function stopClarity() {
 export function track(name: string, params: Record<string, unknown> = {}) {
   if (typeof window === 'undefined') return;
   const tools = window as Window & { gtag?: Gtag; clarity?: Clarity };
-  if (gaId) tools.gtag?.('event', name, params);
+  if (gaId) {
+    if (tools.gtag) tools.gtag('event', name, params);
+    else {
+      // Keep early interactions in the same queue that the GA bootstrap uses.
+      const queue = ((window as Window & {dataLayer?: unknown[]}).dataLayer ??= []);
+      const enqueue: Gtag = function () { queue.push(arguments); };
+      enqueue('event', name, {...params, send_to: gaId});
+    }
+  }
   // Clarity events carry only the name; they let recordings be filtered by what the visitor did.
   if (clarityId) tools.clarity?.('event', name);
+}
+
+type RentalItem = {id:string; name:string; price?:number|string; category?:string};
+
+export function rentalItem(product: RentalItem, kind:string, quantity:number, days:number) {
+  return {
+    item_id: product.id, item_name: product.name, quantity,
+    price: Number(product.price || 0) * days,
+    item_category: kind === 'package' ? 'Camping package' : product.category?.trim() || 'Gear',
+  };
+}
+
+export function trackAddition(product: RentalItem, kind:string, quantity:number, days:number) {
+  if (quantity <= 0) return;
+  const item = rentalItem(product, kind, quantity, days);
+  track('add_to_cart', {currency:'LKR', value:item.price * quantity, rental_days:days, items:[item]});
+}
+
+export function trackWhatsApp(source: 'checkout' | 'trek' | 'rental' | 'contact' | 'general') {
+  track('whatsapp_click', {link_location: window.location.pathname, enquiry_source: source});
 }

@@ -28,6 +28,13 @@ const siteSettings = cache(() => settings().catch(() => defaults));
 function resolveTrek(slug: string[], treks: Trek[]) {
   if (slug.length === 1) return;
   const trip = treks.find(t => t.slug === slug[1]);
+  // Prefer a republished original and never send visitors to an inactive trek.
+  if (!trip && slug.length === 2 && slug[1] === 'untamed-expedition') {
+    if (treks.some(t => t.slug === 'duwili-falls-expedition')) {
+      permanentRedirect('/guide/duwili-falls-expedition');
+    }
+    permanentRedirect('/guide');
+  }
   if (slug.length !== 2 || !trip) notFound();
   return trip;
 }

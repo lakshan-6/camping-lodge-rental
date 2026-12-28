@@ -17,7 +17,7 @@ import { PackageSlider } from '../../components/PackageSlider';
 import { rentalPath } from '../../lib/rental-url';
 import authStyles from './auth-panel.module.css';
 import { normalizeContactPhone } from '../../lib/contact-phone';
-import { track } from '../../lib/analytics';
+import { rentalItem, trackAddition } from '../../lib/analytics';
 import { categoryHeading, categoryIntro, categoryKey, categorySlug, categoryTitle, isCategoryPath } from '../../lib/gear-categories';
 import { publicPages } from '../../lib/seo';
 const authUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/+$/, '');
@@ -446,10 +446,7 @@ function cartQuantityControl(product: {id: string, name: string, price?: number 
       return previous.map(line => line === existing ? {...line, quantity: line.quantity + 1} : line);
     });
     const added = quantity ? 1 : units;
-    track('add_to_cart', {currency: 'LKR', value: Number(product.price || 0) * added, items: [{
-      item_id: product.id, item_name: product.name, price: Number(product.price || 0), quantity: added,
-      item_category: kind === 'package' ? 'Camping package' : product.category?.trim() || 'Gear',
-    }]});
+    trackAddition(product, kind, added, days);
     if (!quantity && !showCartBar) N('Added to your cart.');
   }
 
@@ -830,6 +827,7 @@ function checkout() {
       const item=get(line);
       return {
         key:line.kind+':'+line.id, name:item?.name || 'Unavailable item', missing:!item,
+        analyticsItem: item && rentalItem(item, line.kind, line.quantity, days),
         included:line.kind==='package' ? packageGear(line.id).map(({gear,quantity})=>({
           name:gear?.name || 'Unavailable gear', quantity,
         })) : undefined,
@@ -837,8 +835,11 @@ function checkout() {
         quantity:line.quantity,
         remove:()=>C(cart.filter(other=>other!==line)),
         quantityInput:<CartQuantityInput quantity={line.quantity}
-          onQuantityChange={quantity=>C(previous=>previous.map(other=>
-            other.kind===line.kind && other.id===line.id ? {...other,quantity} : other))}/>
+          onQuantityChange={quantity=>{
+            if (item && datesReady) trackAddition(item, line.kind, quantity - line.quantity, days);
+            C(previous=>previous.map(other=>
+              other.kind===line.kind && other.id===line.id ? {...other,quantity} : other));
+          }}/>
       };
     })}
   />;
