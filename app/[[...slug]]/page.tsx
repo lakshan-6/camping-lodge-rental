@@ -3,7 +3,7 @@ import { cache } from 'react';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { settings } from '../../lib/server';
 import defaults from '../../lib/defaults.json';
-import { activeCatalogue, activeItem, activePackages } from '../../lib/public-rentals';
+import { catalogueCategories, activeCatalogue, activeItem, activePackages } from '../../lib/public-rentals';
 import { rentalId, rentalPath } from '../../lib/rental-url';
 import { publicPages, siteOrigin } from '../../lib/seo';
 import Site from './site';
@@ -174,11 +174,15 @@ export default async function Page({ params, searchParams }: Props) {
   if (!Object.hasOwn(publicPages, path) && !privatePages.has(path)) notFound();
   // Render gear and packages into the HTML so crawlers that skip JavaScript can read them.
   const listsGear = path === '' || path === 'rent' || path === 'packages';
-  const [catalog, packages, siteData] = await Promise.all([
-    listsGear ? activeCatalogue().catch(() => []) : [],
-    listsGear ? activePackages().catch(() => []) : [],
+  const listing = path === 'rent' || path === 'packages';
+  const [gear, bundles, siteData, categories] = await Promise.all([
+    listsGear ? activeCatalogue().catch(() => null) : [],
+    listsGear ? activePackages().catch(() => null) : [],
     siteSettings(),
+    listing ? catalogueCategories().catch(() => undefined) : undefined,
   ]);
+  const catalog = gear ?? [];
+  const packages = bundles ?? [];
   // Older links filtered the shop with ?category=; the category now has its own page.
   const wanted = path === 'rent' ? (await searchParams).category : undefined;
   const moved = typeof wanted === 'string' && gearCategories<CatalogItem>(catalog).find(group => group.slug === categorySlug(wanted));
@@ -198,6 +202,6 @@ export default async function Page({ params, searchParams }: Props) {
     {business && <><JsonLd data={website(siteData)} /><JsonLd data={business} /></>}
     {list.length > 0 && <JsonLd data={itemList(publicPages[path as 'rent' | 'packages'][0],
       list.map(item => [item.name, rentalPath(item, path as 'rent' | 'packages')]))} />}
-    <Site path={path} initialSettings={siteData} initialCatalog={catalog} initialPackages={packages} />
+    <Site path={path} initialSettings={siteData} initialCategories={gear && bundles && siteData !== defaults ? categories : undefined} initialCatalog={catalog} initialPackages={packages} />
   </>;
 }

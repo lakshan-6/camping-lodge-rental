@@ -5,6 +5,13 @@ import { databaseConfigured, db } from './server';
 const columns = 'id,name,category,description,price,images,specs,featured,created_at';
 const preview = () => !databaseConfigured() && process.env.NODE_ENV !== 'production';
 
+export async function catalogueCategories(): Promise<{name: string}[] | undefined> {
+  if (preview()) return undefined;
+  const { data, error } = await db().from('categories').select('name');
+  if (error || !data) return undefined;
+  return data;
+}
+
 export const activeCatalogue = cache(async () => {
   if (preview()) return seed.catalog.filter(item => item.active);
   const items = [];

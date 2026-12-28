@@ -241,8 +241,18 @@ function CartIcon({size}: {size: number}) {
     </svg>
   );
 }
-const Photo = memo(function Photo({src,name,category,grid,priority}:{src?:string,name:string,category?:string,grid?:boolean,priority?:boolean}){return src?<GearImage className="photo" src={src} alt={name} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : undefined} sizes={grid ? '(max-width: 700px) 45vw, (max-width: 1100px) 32vw, 320px' : '(max-width: 640px) 85vw, (max-width: 1100px) 48vw, 420px'}/>:<div className="placeholder" role="img" aria-label={name}><GearIcon category={category}/><span className="placeholder-label">{category||'Outdoor gear'} / image pending</span></div>});
-export default function Site({path, children, product, initialSettings, initialCatalog = [], initialPackages = [], initialCategory = ''}:{path:string; children?: React.ReactNode; product?: any; initialSettings?: any; initialCatalog?: any[]; initialPackages?: any[]; initialCategory?: string}){const page=path.split('/')[0];const [data,D]=useState<any>({settings:initialSettings ?? defaults,catalog:initialCatalog,packages:initialPackages,categories:[],guides:[],demo:false,loading:true});const [token,T]=useState('');const [user,U]=useState<any>(null);const [account,A]=useState<any>(null);const [admin,AD]=useState<any>(null);const [cart,C]=useState<any[]>([]);const [loaded,L]=useState(false);const [notice,N]=useState('');const [query,Q]=useState('');const [cat,K]=useState(initialCategory);const [sort,S]=useState('newest');const [details,F]=useState<any>({name:'',phone:'',nic:'',address:'',notes:'',delivery:false,website:'',email:'',subject:'',message:'',contact:''});const [mode,M]=useState('login');const [password,PW]=useState('');const [section,SEC]=useState('Overview');const [edit,E]=useState<any>(null);const [busy,B]=useState(false);const [mobileMenuOpen,setMobileMenuOpen]=useState(false);
+const Photo = memo(function Photo({src, name, category, grid, priority, packageCard}: {
+  src?: string; name: string; category?: string; grid?: boolean; priority?: boolean; packageCard?: boolean;
+}) {
+  if (!src) return <div className="placeholder" role="img" aria-label={name}><GearIcon category={category}/><span className="placeholder-label">{category || 'Outdoor gear'} / image pending</span></div>;
+  // Mobile package cards span the row. Rental items share it in two columns.
+  const sizes = !grid ? '(max-width: 640px) 85vw, (max-width: 1100px) 48vw, 420px'
+    : packageCard ? '(max-width: 700px) calc(100vw - 60px), (max-width: 1100px) 45vw, 360px'
+    : '(max-width: 700px) calc(50vw - 43px), (max-width: 1100px) 32vw, 256px';
+  return <GearImage className="photo" src={src} alt={name} sizes={sizes} listing={grid}
+    loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : undefined} />;
+});
+export default function Site({path, children, product, initialSettings, initialCategories, initialCatalog = [], initialPackages = [], initialCategory = ''}:{path:string; children?: React.ReactNode; product?: any; initialSettings?: any; initialCategories?: {name:string}[]; initialCatalog?: any[]; initialPackages?: any[]; initialCategory?: string}){const page=path.split('/')[0];const [data,D]=useState<any>({settings:initialSettings ?? defaults,catalog:initialCatalog,packages:initialPackages,categories:initialCategories ?? [],guides:[],demo:false,loading:!initialCategories});const [token,T]=useState('');const [user,U]=useState<any>(null);const [account,A]=useState<any>(null);const [admin,AD]=useState<any>(null);const [cart,C]=useState<any[]>([]);const [loaded,L]=useState(false);const [notice,N]=useState('');const [query,Q]=useState('');const [cat,K]=useState(initialCategory);const [sort,S]=useState('newest');const [details,F]=useState<any>({name:'',phone:'',nic:'',address:'',notes:'',delivery:false,website:'',email:'',subject:'',message:'',contact:''});const [mode,M]=useState('login');const [password,PW]=useState('');const [section,SEC]=useState('Overview');const [edit,E]=useState<any>(null);const [busy,B]=useState(false);const [mobileMenuOpen,setMobileMenuOpen]=useState(false);
 const [auth, setAuth] = useState<import('@supabase/supabase-js').SupabaseClient | null>(null);
 const [googleSignInEnabled, setGoogleSignInEnabled] = useState(false);
 useEffect(() => {
@@ -334,6 +344,8 @@ useEffect(() => {
   };
 }, []);
 useEffect(() => {
+  // Complete server-rendered listings need no second catalogue download or redraw.
+  if (initialCategories && catalogueAttempt === 0) return;
   let active = true;
   if (catalogueAttempt > 0) D((previous: any) => ({...previous, loading: true, unavailable: false}));
   api('public').then(result => {
@@ -342,7 +354,7 @@ useEffect(() => {
     if (active) D((previous: any) => ({...previous, loading: false, unavailable: true}));
   });
   return () => { active = false; };
-}, [catalogueAttempt]);
+}, [catalogueAttempt, initialCategories]);
 const [authError, setAuthError] = useState('');
 const [passwordConfirmation, setPasswordConfirmation] = useState('');
 const [passwordVisible, setPasswordVisible] = useState(false);
@@ -735,7 +747,8 @@ function cardItems(items: any[], kind: string, gridMode: boolean) {
                 <Photo
                   src={p.images?.[0] || p.image}
                   grid={gridMode}
-                  priority={gridMode && !product && index < 2}
+                  packageCard={kind === 'package'}
+                  priority={gridMode && !product && index < (kind === 'package' ? 1 : 2)}
                   name={p.name}
                   category={p.category}
                 />
