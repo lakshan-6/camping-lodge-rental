@@ -54,6 +54,8 @@ export function AdventureVisual() {
               <picture>
                 <source media="(max-width: 640px)" srcSet={'/hero/camp-' + (index + 1) + '-mobile.webp'} />
                 <img
+                  width={1920}
+                  height={index === 1 ? 1080 : 1280}
                   src={'/hero/camp-' + (index + 1) + '.webp'}
                   alt={slide.alt}
                   decoding="async"

@@ -6,7 +6,15 @@ const storageHost = /^https:\/\/([a-z0-9-]+\.supabase\.co)$/i.exec(storageOrigin
 const config: NextConfig = {
   // The Provider.lk shared hosting account limits concurrent build processes.
   experimental: { cpus: 1 },
+  async headers() {
+    return [{
+      source: '/hero/:file*.webp',
+      headers: [{ key: 'Cache-Control', value: 'public, max-age=604800, stale-while-revalidate=86400' }],
+    }];
+  },
   images: {
+    // Keep Next's standard widths and add an intermediate size for mobile cards.
+    imageSizes: [32, 48, 64, 96, 128, 256, 384, 512],
     formats: ['image/webp'],
     localPatterns: [{pathname: '/logo.png', search: ''}],
     minimumCacheTTL: 3600,

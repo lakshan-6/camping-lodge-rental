@@ -5,7 +5,7 @@ import { HowItWorks } from '../../components/HowItWorks';
 import GoogleReviews from '../../components/GoogleReviews';
 import {memo,useEffect,useId,useRef,useState} from 'react';import dynamic from 'next/dynamic';import defaults from '../../lib/defaults.json';
 import { requirements, reorderLines } from '../../lib/rental-stock';
-import { getCampingGuide } from '../../lib/camping-guides';
+const GuideCards = dynamic(() => import('../../components/GuideCards'));
 import { GearImage } from '../../components/GearImage';
 const AdventureGallery = memo(Gallery);
 const TrekAdmin = dynamic(() => import('../../components/TrekAdmin'));
@@ -1141,7 +1141,7 @@ return <>
 {showCartBar && unitCount > 0 && <aside className="cart-dock"><a href="/cart" key={unitCount}><CartIcon size={21}/><span aria-live="polite">{unitCount} {unitCount === 1 ? "item" : "items"} · {validDates && cart.every(line => get(line)) ? money(total) : "Review cart"}</span><strong>View cart →</strong></a></aside>}
 </div>
 {authError&&<div className="notice" role="alert">{authError} <a href="/account">Go to account</a> <button onClick={()=>setAuthError('')} aria-label="Dismiss sign-in error">×</button></div>}{notice&&<div className="notice" role="status">{notice} <button onClick={()=>N('')} aria-label="Dismiss">×</button></div>}{data.unavailable&&<div className="notice"><p role="status">The rental catalogue is temporarily unavailable.</p><button type="button" onClick={()=>retryCatalogue(attempt=>attempt+1)}>Retry catalogue</button></div>}{data.demo&&<div className="text-center text-sm p-2 bg-cream">Demo catalogue · sample rental prices.</div>}
-{page===''?<><section className="hero" ><AdventureVisual/><div className="wrap stack hero-copy"><h1><span className="eyebrow hero-kicker">Camping gear rental · Kandy, Sri Lanka</span>Beyond<br/>the <em>ordinary.</em></h1><p className="max-w-md">Rent tents and camping equipment in Kandy, Sri Lanka. Choose gear for your own trip or explore our ready-made packages.</p><div className="row">{link('/rent','Browse rental gear','btn gold')}{link('/packages','View packages','btn outline')}</div></div></section><div className="wrap"><HowItWorks cartIcon={<CartIcon size={24}/>}/><section className="section stack"><div className="row space"><h2>Featured rental gear</h2>{link('/rent','Explore all','btn outline')}</div>{cards(data.catalog.filter((p:any)=>p.featured))}</section><section className="section stack"><h2>Explore categories</h2><div className="gridcards category-mobile-grid">
+{page===''?<main><section className="hero" ><AdventureVisual/><div className="wrap stack hero-copy"><h1><span className="eyebrow hero-kicker">Camping gear rental · Kandy, Sri Lanka</span>Beyond<br/>the <em>ordinary.</em></h1><p className="max-w-md">Rent tents and camping equipment in Kandy, Sri Lanka. Choose gear for your own trip or explore our ready-made packages.</p><div className="row">{link('/rent','Browse rental gear','btn gold')}{link('/packages','View packages','btn outline')}</div></div></section><div className="wrap"><HowItWorks cartIcon={<CartIcon size={24}/>}/><section className="section stack"><div className="row space"><h2>Featured rental gear</h2>{link('/rent','Explore all','btn outline')}</div>{cards(data.catalog.filter((p:any)=>p.featured))}</section><section className="section stack"><h2>Explore categories</h2><div className="gridcards category-mobile-grid">
   {Array.from(shopCategories, ([slug, name]) => <a className="paper" href={'/rent/' + slug} key={slug}><GearIcon category={name} className="category-icon"/><h3>{name}</h3></a>)}</div></section><section className="section stack"><h2>Ready-made adventures</h2>{cards(data.packages.filter((p:any)=>p.featured),'package')}</section><section className="section stack"><h2>Why Camping Lodge?</h2><div className="gridcards">{['Quality gear','Affordable daily rentals','Based in Kandy','Easy WhatsApp booking'].map(x=><div className="paper" key={x}>✓ {x}</div>)}</div></section><GoogleReviews placeId={s.place_id} mapUrl={s.map_url || s.map} /><section className="section stack">
   <div className="row space">
     <div>
@@ -1150,56 +1150,14 @@ return <>
     </div>
   </div>
   <AdventureGallery images={Array.isArray(s.gallery_images) ? s.gallery_images : []} />
-</section>{contactInfo()}</div></>:<div className={product || page==='rent' ? 'wrap shop-page' : 'wrap stack'}>{product ? productPage() : page==='rent' ? cataloguePage() :page==='packages'?<><h1>Camping gear rental packages in Kandy</h1><p>Compare the gear included in each package and its daily rate in LKR. Choose your pickup and return dates to calculate your rental estimate.</p>{dates()}{cards(data.packages,'package',true)}</>:cartPage?checkout():page==='buy'?<div className="paper stack"><p className="eyebrow">The next adventure</p><h1>{s.buy_live?'Shop gear':'Coming soon'}</h1><p>{s.buy_live?'Contact us to purchase listed gear.':'Own your adventure. Camping equipment sales are on the way.'}</p>{s.launch_date&&<p>Planned launch: {s.launch_date}</p>}{s.buy_live?data.catalog.filter((p:any)=>p.sale_price!=null).map((p:any)=><div className="row" key={p.id}>{p.name} · {money(p.sale_price)} {link(wa('I would like to buy '+p.name),'Enquire')}</div>):<form className="fields max-w-lg" data-clarity-mask="True" onSubmit={e=>{e.preventDefault();run(async()=>{await api('subscribe',details);N('You are on the notification list.')})}}>{formField('name','Name')}{formField('contact','Phone or email')}<button className="btn" disabled={busy}>Notify me</button></form>}</div>:
+</section>{contactInfo()}</div></main>:<div className={product || page==='rent' ? 'wrap shop-page' : 'wrap stack'}>{product ? productPage() : page==='rent' ? cataloguePage() :page==='packages'?<><h1>Camping gear rental packages in Kandy</h1><p>Compare the gear included in each package and its daily rate in LKR. Choose your pickup and return dates to calculate your rental estimate.</p>{dates()}{cards(data.packages,'package',true)}</>:cartPage?checkout():page==='buy'?<div className="paper stack"><p className="eyebrow">The next adventure</p><h1>{s.buy_live?'Shop gear':'Coming soon'}</h1><p>{s.buy_live?'Contact us to purchase listed gear.':'Own your adventure. Camping equipment sales are on the way.'}</p>{s.launch_date&&<p>Planned launch: {s.launch_date}</p>}{s.buy_live?data.catalog.filter((p:any)=>p.sale_price!=null).map((p:any)=><div className="row" key={p.id}>{p.name} · {money(p.sale_price)} {link(wa('I would like to buy '+p.name),'Enquire')}</div>):<form className="fields max-w-lg" data-clarity-mask="True" onSubmit={e=>{e.preventDefault();run(async()=>{await api('subscribe',details);N('You are on the notification list.')})}}>{formField('name','Name')}{formField('contact','Phone or email')}<button className="btn" disabled={busy}>Notify me</button></form>}</div>:
 page === 'guide' ? (
   <>
     {children}
     {path === 'guide' && data.guides.length > 0 && <details className="paper">
       <summary className="cursor-pointer">Camping tips and guides</summary>
 
-    <div className="gridcards guide-grid">
-      {data.guides.map((g: any, i: number) => {
-        const guide = getCampingGuide(g.title, g.content);
-        return (
-          <article
-            key={g.id || i}
-            className="paper stack guide-card"
-          >
-            <div className="guide-card-media">
-              <Photo
-                src={g.image}
-                name={g.title}
-                category={g.category}
-              />
-            </div>
-
-            <span className="badge">
-              {g.category}
-            </span>
-
-            <h2 className="guide-card-title">
-              {g.title}
-            </h2>
-
-            <details className="guide-card-details">
-              <summary>Read guide</summary>
-
-              {guide ? (
-                <div className="guide-article">
-                  {guide.sections.map(([heading, body]) => <section key={heading}>
-                    <h3>{heading}</h3>
-                    <p>{body}</p>
-                  </section>)}
-                  <ul className="guide-source-links">
-                    {guide.sources.map(([label, url]) => <li key={url}><a href={url}>{label}</a></li>)}
-                  </ul>
-                </div>
-              ) : <p className="whitespace-pre-wrap">{g.content}</p>}
-            </details>
-          </article>
-        );
-      })}
-    </div>
+    <GuideCards guides={data.guides} renderPhoto={g => <Photo src={g.image} name={g.title} category={g.category} />} />
   </details>}
   </>
 )

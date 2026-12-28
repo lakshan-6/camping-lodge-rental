@@ -16,6 +16,6 @@ export function GearImage({ src, alt, sizes, loading = 'lazy', ...attributes }: 
 
   if (!optimizable) return <img {...attributes} src={src} alt={alt} loading={loading} decoding="async" />;
 
-  const { props } = getImageProps({ src, alt, sizes, width: 1200, height: 900, loading });
+  const { props } = getImageProps({ src, alt, sizes: loading === 'lazy' && attributes.className === 'photo' ? `auto, ${sizes}` : sizes, width: 1200, height: 900, loading });
   return <img {...props} {...attributes} />;
 }

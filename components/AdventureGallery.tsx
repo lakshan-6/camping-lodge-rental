@@ -145,7 +145,7 @@ export function AdventureGallery({ images = [] }: AdventureGalleryProps) {
                 className="adventure-tile-image"
                 src={src}
                 alt={`Camping Lodge adventure photo ${photoIndex + 1}`}
-                sizes="(max-width: 700px) 50vw, (max-width: 1200px) 50vw, 600px"
+                sizes="auto, (max-width: 1200px) 50vw, 600px"
               />
               <span className="adventure-tile-overlay" aria-hidden="true" />
             </div>

@@ -66,6 +66,8 @@ export function VisitSection({
             <source media="(max-width: 700px)" srcSet="/hero/location-mobile.webp" />
             <img
               src="/hero/camp-2.webp"
+              width={1920}
+              height={1080}
               alt="Camping Lodge outdoor adventure"
               loading="lazy"
               decoding="async"
