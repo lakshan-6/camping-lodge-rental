@@ -8,30 +8,62 @@ import { clarityExcludedPath, clarityId, gaId, isSessionKey, stopClarity, trackW
 // Report the page without its fragment or query, except search filters. Sign-in
 // returns put Supabase tokens and codes in the URL; they must not reach Google.
 const pageSetup = (id: string) => `
-window.dataLayer = window.dataLayer || [];
-function gtag(){dataLayer.push(arguments);}
-window.gtag = gtag;
-gtag('js', new Date());
-var url = new URL(location.href), kept = new URLSearchParams();
-['category', 'q'].forEach(function (name) { var value = url.searchParams.get(name); if (value) kept.set(name, value); });
-gtag('config', ${JSON.stringify(id)}, {
-  page_location: url.origin + url.pathname + (kept.toString() ? '?' + kept : ''),
-  page_referrer: document.referrer ? new URL(document.referrer).origin : undefined
-});`;
+(function () {
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  window.gtag = gtag;
+  gtag('js', new Date());
+  var url = new URL(location.href), kept = new URLSearchParams();
+  ['category', 'q'].forEach(function (name) { var value = url.searchParams.get(name); if (value) kept.set(name, value); });
+  gtag('config', ${JSON.stringify(id)}, {
+    page_location: url.origin + url.pathname + (kept.toString() ? '?' + kept : ''),
+    page_referrer: document.referrer ? new URL(document.referrer).origin : undefined
+  });
+  // Avoid the automatic Next Script preload competing with the hero and hydration.
+  var tag = document.createElement("script");
+  tag.async = true;
+  tag.fetchPriority = "low";
+  tag.src = "https://www.googletagmanager.com/gtag/js?id=" + ${JSON.stringify(id)};
+  document.head.appendChild(tag);
+})();`;
 
 // Clarity records the screen, so it records guests only: a signed-in visitor's name and
 // profile appear across the site. It also stays off when a sign-in token or code is in
 // the URL. Every page change on this site is a full page load, so checking once is enough.
 const claritySetup = (id: string) => `
 (function () {
-  var query = new URLSearchParams(location.search);
-  if (/(access|refresh)_token=|error=/.test(location.hash) || query.has('code') || query.has('token_hash')) return;
-  try {
-    for (var n = 0; n < localStorage.length; n++) if (/^sb-.+-auth-token$/.test(localStorage.key(n) || '')) return;
-  } catch (e) {}
-  (function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-  t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-  y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script",${JSON.stringify(id)});
+  function allowed() {
+    var query = new URLSearchParams(location.search);
+    if (/(access|refresh)_token=|error=/.test(location.hash) || query.has('code') || query.has('token_hash')) return false;
+    try {
+      for (var n = 0; n < localStorage.length; n++) if (/^sb-.+-auth-token$/.test(localStorage.key(n) || '')) return false;
+    } catch (e) { return false; }
+    return true;
+  }
+  if (!allowed() || window.clarity) return;
+
+  // Queue event names immediately. Recheck auth if a sign-in happens before idle.
+  var stopped = false, started = false;
+  function queue(command) {
+    if (command === 'stop') stopped = true;
+    (queue.q = queue.q || []).push(arguments);
+  }
+  window.clarity = queue;
+  var triggers = ['pointerdown', 'keydown', 'scroll', 'click'];
+  function start() {
+    if (started) return;
+    started = true;
+    triggers.forEach(function (type) { window.removeEventListener(type, start, true); });
+    if (stopped || !allowed()) return;
+    var tag = document.createElement('script');
+    tag.async = true;
+    tag.fetchPriority = 'low';
+    tag.src = 'https://www.clarity.ms/tag/' + ${JSON.stringify(id)};
+    document.head.appendChild(tag);
+  }
+  triggers.forEach(function (type) { window.addEventListener(type, start, { capture: true, passive: true }); });
+  if (window.requestIdleCallback) window.requestIdleCallback(start, {timeout: 600});
+  else setTimeout(start, 0);
 })();`;
 
 export function Analytics() {
@@ -65,10 +97,7 @@ export function Analytics() {
 
   if (!gaId && !clarity) return null;
   return <>
-    {gaId && <>
-      <Script src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`} strategy="afterInteractive" />
-      <Script id="ga-setup" strategy="afterInteractive">{pageSetup(gaId)}</Script>
-    </>}
+    {gaId && <Script id="ga-setup" strategy="afterInteractive">{pageSetup(gaId)}</Script>}
     {clarity && <Script id="clarity-setup" strategy="afterInteractive">{claritySetup(clarity)}</Script>}
   </>;
 }
