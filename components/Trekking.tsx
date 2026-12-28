@@ -149,8 +149,8 @@ export default function Trekking({trip,phone,catalogue}:{trip?:Trek;phone:string
       </header>
       {!treks.length && <p>No treks are currently listed. <a href="/contact">Contact us for upcoming trips.</a></p>}
       <TrailGrid routes={treks.map(({location,duration})=>({location,duration}))}>
-        {treks.map(t=><article key={t.slug} className={styles.panel}>
-          {t.images.length ? <SlidingCover className={styles.cover} images={t.images} name={t.title}/> : <Landscape trip={t}/>}
+        {treks.map((t,index)=><article key={t.slug} className={styles.panel}>
+          {t.images.length ? <SlidingCover priority={index === 0} className={styles.cover} images={t.images} name={t.title}/> : <Landscape trip={t}/>}
           <div className={styles.body}>
             <p className="eyebrow">Package {t.id} · {t.location.split(',')[0]}</p>
             <h2><a href={`/guide/${t.slug}`}>{t.title}</a></h2>

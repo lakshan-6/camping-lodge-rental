@@ -41,6 +41,10 @@
   .header { align-items: start; flex-direction: column; }
 }
 
+/* Reserve the measured slider height before either provider responds.
+   Allow taller feeds and expanded reviews to grow without clipping. */
+.reviewSpace { position: relative; min-width: 0; min-height: 400px; }
+.status { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
 .pending { height: 0; overflow: hidden; visibility: hidden; }
 .feed { min-width: 0; }
 .feed iframe { display: block; max-width: 100%; }

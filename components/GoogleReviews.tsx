@@ -75,6 +75,7 @@ function FullFeed({ onReady }: { onReady: (ready: boolean) => void }) {
 export default function GoogleReviews({ mapUrl, placeId, pageHeading = false }: Props) {
   const [fullFeed, setFullFeed] = useState(false);
   const Heading = pageHeading ? "h1" : "h2";
+  const Container = pageHeading ? "main" : "section";
   const listing = placeId?.trim() || defaults.place_id;
   const frame = useRef<HTMLIFrameElement>(null);
   const [visible, setVisible] = useState(false);
@@ -108,22 +109,28 @@ export default function GoogleReviews({ mapUrl, placeId, pageHeading = false }: 
       window.removeEventListener("message", receive);
     };
   }, []);
+  const slider = height > 0 && <iframe hidden={fullFeed} ref={frame} className={styles.widget} style={{height, display: fullFeed ? "none" : "block"}}
+    srcDoc={visible ? reviewDocument(listing) : undefined} title="Google reviews for Camping Lodge"
+    referrerPolicy="no-referrer" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" />;
   return (
-    <section id="google-reviews" aria-labelledby="google-reviews-heading" className={styles.section}>
+    <Container id="google-reviews" aria-labelledby="google-reviews-heading" className={styles.section}>
       <header className={styles.header}>
         <Heading id="google-reviews-heading">{pageHeading ? "Camping Lodge customer reviews" :
           height ? "What our adventurers say" : "Camping Lodge on Google Maps"}</Heading>
       </header>
-      {pageHeading && <div className={fullFeed ? undefined : styles.pending}><FullFeed onReady={setFullFeed} /></div>}
-      {height > 0 && <iframe hidden={fullFeed} ref={frame} className={styles.widget} style={{height, display: fullFeed ? "none" : "block"}}
-        srcDoc={visible ? reviewDocument(listing) : undefined} title="Google reviews for Camping Lodge"
-        referrerPolicy="no-referrer" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" />}
+      {pageHeading ? <div className={styles.reviewSpace}>
+        <div className={fullFeed ? undefined : styles.pending}><FullFeed onReady={setFullFeed} /></div>
+        {slider}
+        {!fullFeed && height <= 1 && <p role="status" className={styles.status}>
+          {height === 1 ? "Loading reviews…" : "Reviews are available on Google Maps."}
+        </p>}
+      </div> : slider}
       <div className="row">
         {!pageHeading && <a href="/reviews" className="btn">View more reviews</a>}
         <a className="btn outline" href={mapUrl || defaults.map} target="_blank" rel="noopener noreferrer">Read reviews on Google Maps</a>
         <a className={styles.link} href={"https://search.google.com/local/writereview?placeid=" + encodeURIComponent(listing)}
           target="_blank" rel="noopener noreferrer">Write a Google review &#8599;</a>
       </div>
-    </section>
+    </Container>
   );
 }

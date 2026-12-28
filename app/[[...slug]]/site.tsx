@@ -776,7 +776,7 @@ function cardItems(items: any[], kind: string, gridMode: boolean) {
               {kind === 'package' && packageContents(p, true)}
 
               <div className="row gear-card-actions">
-                <a className="btn outline gear-details-button" href={href}>Details</a>
+                <a className="btn outline gear-details-button" href={href} aria-label={'Details for ' + p.name}>Details</a>
                 {cartQuantityControl(p, kind)}
               </div>
           </article>;
@@ -1150,7 +1150,7 @@ return <>
     </div>
   </div>
   <AdventureGallery images={Array.isArray(s.gallery_images) ? s.gallery_images : []} />
-</section>{contactInfo()}</div></main>:<div className={product || page==='rent' ? 'wrap shop-page' : 'wrap stack'}>{product ? productPage() : page==='rent' ? cataloguePage() :page==='packages'?<><h1>Camping gear rental packages in Kandy</h1><p>Compare the gear included in each package and its daily rate in LKR. Choose your pickup and return dates to calculate your rental estimate.</p>{dates()}{cards(data.packages,'package',true)}</>:cartPage?checkout():page==='buy'?<div className="paper stack"><p className="eyebrow">The next adventure</p><h1>{s.buy_live?'Shop gear':'Coming soon'}</h1><p>{s.buy_live?'Contact us to purchase listed gear.':'Own your adventure. Camping equipment sales are on the way.'}</p>{s.launch_date&&<p>Planned launch: {s.launch_date}</p>}{s.buy_live?data.catalog.filter((p:any)=>p.sale_price!=null).map((p:any)=><div className="row" key={p.id}>{p.name} · {money(p.sale_price)} {link(wa('I would like to buy '+p.name),'Enquire')}</div>):<form className="fields max-w-lg" data-clarity-mask="True" onSubmit={e=>{e.preventDefault();run(async()=>{await api('subscribe',details);N('You are on the notification list.')})}}>{formField('name','Name')}{formField('contact','Phone or email')}<button className="btn" disabled={busy}>Notify me</button></form>}</div>:
+</section>{contactInfo()}</div></main>:<div role={page === 'packages' && !product ? 'main' : undefined} className={product || page==='rent' ? 'wrap shop-page' : 'wrap stack'}>{product ? productPage() : page==='rent' ? cataloguePage() :page==='packages'?<><h1>Camping gear rental packages in Kandy</h1><p>Compare the gear included in each package and its daily rate in LKR. Choose your pickup and return dates to calculate your rental estimate.</p>{dates()}{cards(data.packages,'package',true)}</>:cartPage?checkout():page==='buy'?<div className="paper stack"><p className="eyebrow">The next adventure</p><h1>{s.buy_live?'Shop gear':'Coming soon'}</h1><p>{s.buy_live?'Contact us to purchase listed gear.':'Own your adventure. Camping equipment sales are on the way.'}</p>{s.launch_date&&<p>Planned launch: {s.launch_date}</p>}{s.buy_live?data.catalog.filter((p:any)=>p.sale_price!=null).map((p:any)=><div className="row" key={p.id}>{p.name} · {money(p.sale_price)} {link(wa('I would like to buy '+p.name),'Enquire')}</div>):<form className="fields max-w-lg" data-clarity-mask="True" onSubmit={e=>{e.preventDefault();run(async()=>{await api('subscribe',details);N('You are on the notification list.')})}}>{formField('name','Name')}{formField('contact','Phone or email')}<button className="btn" disabled={busy}>Notify me</button></form>}</div>:
 page === 'guide' ? (
   <>
     {children}

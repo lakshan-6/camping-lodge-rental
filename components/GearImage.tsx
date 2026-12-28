@@ -11,11 +11,12 @@ type GearImageProps = Pick<ComponentPropsWithoutRef<'img'>, 'className' | 'dragg
 
 export function GearImage({ src, alt, sizes, loading = 'lazy', ...attributes }: GearImageProps) {
   // Keep externally linked photos, SVGs, and signed URLs working as supplied.
-  const optimizable = storageOrigin && src.startsWith(storageOrigin + '/storage/v1/object/public/gear/')
+  const trekCover = /^\/treks\/[a-z0-9-]+\.webp$/i.test(src);
+  const optimizable = trekCover || storageOrigin && src.startsWith(storageOrigin + '/storage/v1/object/public/gear/')
     && !/[?#]/.test(src) && /\.(?:jpe?g|png|webp|avif)$/i.test(src);
 
   if (!optimizable) return <img {...attributes} src={src} alt={alt} loading={loading} decoding="async" />;
 
-  const { props } = getImageProps({ src, alt, sizes: loading === 'lazy' && attributes.className === 'photo' ? `auto, ${sizes}` : sizes, width: 1200, height: 900, loading });
-  return <img {...props} {...attributes} />;
+  const { props } = getImageProps({ src, alt, sizes: loading === 'lazy' && attributes.className === 'photo' ? `auto, ${sizes}` : sizes, width: 1200, height: trekCover ? 800 : 900, loading });
+  return <img {...props} data-trek-src={trekCover ? src : undefined} {...attributes} />;
 }

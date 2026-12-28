@@ -68,14 +68,17 @@ function usePhotoSlides(count: number, name: string, enabled: boolean) {
   return {current, select, toggle, pause: () => setPaused(true)};
 }
 
-export function SlidingCover({images, name, className}: {
+export function SlidingCover({images, name, className, priority}: {
+  priority: boolean;
   images: string[]; name: string; className: string;
 }) {
   const photos = Array.from(new Set(images));
   const {current, toggle} = usePhotoSlides(photos.length, name, true);
   return <div className={slides.frame}>
     <GearImage key={photos[current]} className={className} src={photos[current]} alt={name}
-      sizes="(max-width:760px) 92vw, 46vw"/>
+      loading={priority && current === 0 ? "eager" : "lazy"}
+      fetchPriority={priority && current === 0 ? "high" : "auto"}
+      sizes="(max-width:760px) 92vw, (max-width:1360px) 46vw, 620px"/>
     {toggle}
   </div>;
 }

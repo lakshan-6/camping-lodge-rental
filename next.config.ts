@@ -16,7 +16,7 @@ const config: NextConfig = {
     // Keep Next's standard widths and add an intermediate size for mobile cards.
     imageSizes: [32, 48, 64, 96, 128, 256, 384, 512],
     formats: ['image/webp'],
-    localPatterns: [{pathname: '/logo.png', search: ''}],
+    localPatterns: [{pathname: '/logo.png', search: ''}, {pathname: '/treks/*.webp', search: ''}],
     minimumCacheTTL: 3600,
     remotePatterns: storageHost ? [{
       protocol: 'https',

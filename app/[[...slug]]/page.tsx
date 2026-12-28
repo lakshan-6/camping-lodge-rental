@@ -93,12 +93,14 @@ function rentalSummary(item: RentalItem, isPackage: boolean, catalog: Gear[], bu
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug = [] } = await params;
-  const site = await siteSettings();
   const path = slug[0] || '';
+  const [site, catalogue] = await Promise.all([
+    siteSettings(), path === 'guide' ? publicTreks() : undefined,
+  ]);
   if (slug.length === 1 && privatePages.has(path)) {
     return { title: `${path[0].toUpperCase() + path.slice(1)} | ${site.name}`, robots: { index: false } };
   }
-  const trip = path === 'guide' ? resolveTrek(slug, (await publicTreks()).trips) : undefined;
+  const trip = catalogue ? resolveTrek(slug, catalogue.trips) : undefined;
   const category = isCategoryPage(slug) ? resolveCategory(slug[1], await activeCatalogue()) : undefined;
   const rental = !trip && !category && slug.length > 1 ? await resolveRental(slug) : null;
   const item = rental?.item;
@@ -130,9 +132,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function Page({ params, searchParams }: Props) {
   const { slug = [] } = await params;
   if (slug[0] === 'guide') {
-    const site = await siteSettings();
+    const [site, catalogue] = await Promise.all([siteSettings(), publicTreks()]);
     if (!site.guide) notFound();
-    const catalogue = await publicTreks();
     const trip = resolveTrek(slug, catalogue.trips);
     return <>
       {trip ? <>
