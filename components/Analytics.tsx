@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
 import { clarityExcludedPath, clarityId, gaId, isSessionKey, stopClarity, trackWhatsApp } from '../lib/analytics';
 
-// Report the page without its fragment or query, except search filters. Sign-in
+// Report the page without its fragment or query, except a category slug. Sign-in
 // returns put Supabase tokens and codes in the URL; they must not reach Google.
 const pageSetup = (id: string) => `
 (function () {
@@ -14,7 +14,8 @@ const pageSetup = (id: string) => `
   window.gtag = gtag;
   gtag('js', new Date());
   var url = new URL(location.href), kept = new URLSearchParams();
-  ['category', 'q'].forEach(function (name) { var value = url.searchParams.get(name); if (value) kept.set(name, value); });
+  var category = url.searchParams.get('category');
+  if (category && /^[a-z][a-z-]{0,48}$/i.test(category)) kept.set('category', category);
   gtag('config', ${JSON.stringify(id)}, {
     page_location: url.origin + url.pathname + (kept.toString() ? '?' + kept : ''),
     page_referrer: document.referrer ? new URL(document.referrer).origin : undefined

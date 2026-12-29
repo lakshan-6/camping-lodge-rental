@@ -1,5 +1,6 @@
 'use client';
 
+import { faqContent } from '../lib/faq';
 import type { ReactNode } from 'react';
 import defaults from '../lib/defaults.json';
 import { clarityId, gaId } from '../lib/analytics';
@@ -61,7 +62,7 @@ export function InfoPages({page, s}: {page: string; s: any}) {
         {
           id: 'third-party-services',
           title: 'Services we use',
-          body: <>Provider.lk hosts the website, and Supabase provides the database and sign-in service. Your browser keeps cart items and rental dates locally. Checkout does not save new rental orders in Supabase. Opening WhatsApp passes your rental summary, name, phone, NIC or passport number, optional email, notes and any delivery address to WhatsApp. We receive the message when you send it and record bookings in our separate rental management system. Google Maps loads the location map on the Contact page. If email notifications are enabled, contact form messages can also be forwarded to our business inbox.{gaId && <> Google Analytics uses cookies to measure how visitors use the website, such as the pages viewed, items added to the cart and WhatsApp buttons pressed. It does not receive your name, phone number, NIC or passport number, email or messages.</>}{clarityId && <> We partner with Microsoft Clarity and Microsoft Advertising to capture how you use and interact with our website through behavioral metrics, heatmaps, and session replay to improve and market our products and services. Website usage data is captured using first and third-party cookies and other tracking technologies to determine the popularity of products and services and online activity. Additionally, we use this information for site optimization, fraud and security purposes, and advertising. For more information about how Microsoft collects and uses your data, visit the <a href="https://www.microsoft.com/privacy/privacystatement" target="_blank" rel="noreferrer">Microsoft Privacy Statement</a>. Clarity does not run while you are signed in or on the sign-in and account pages, and it masks what you type in the checkout, contact and notification forms.</>}</>,
+          body: <>Provider.lk hosts the website, and Supabase provides the database and sign-in service. Your browser keeps cart items and rental dates locally. Checkout does not save new rental orders in Supabase. Opening WhatsApp passes your rental summary, name, phone, NIC or passport number, optional email, notes and any delivery address to WhatsApp through a prefilled link. This link may remain in your browser history. Avoid sharing it. We receive the message when you send it and record bookings in our separate rental management system. Google Maps loads the location map on the Contact page. If email notifications are enabled, contact form messages can also be forwarded to our business inbox.{gaId && <> Google Analytics uses cookies to measure how visitors use the website, such as the pages viewed, items added to the cart and WhatsApp buttons pressed. Our checkout events exclude your name, phone number, NIC or passport number, email and messages.</>}{clarityId && <> We partner with Microsoft Clarity and Microsoft Advertising to capture how you use and interact with our website through behavioral metrics, heatmaps, and session replay to improve and market our products and services. Website usage data is captured using first and third-party cookies and other tracking technologies to determine the popularity of products and services and online activity. Additionally, we use this information for site optimization, fraud and security purposes, and advertising. For more information about how Microsoft collects and uses your data, visit the <a href="https://www.microsoft.com/privacy/privacystatement" target="_blank" rel="noreferrer">Microsoft Privacy Statement</a>. Clarity stays off on cart, checkout, sign-in, account and admin pages and while you are signed in. We mask the contact and notification forms.</>}</>,
         },
         {
           id: 'privacy-requests',
@@ -96,63 +97,7 @@ export function InfoPages({page, s}: {page: string; s: any}) {
         },
       ],
     },
-    // Each answer starts with the direct answer and makes sense on its own, so search
-    // engines and AI assistants can quote it.
-    faq: {
-      title: 'Camping rental and trekking FAQ',
-      intro: `Quick answers about renting camping gear and booking guided treks with ${name} in Kandy.`,
-      sections: [
-        {
-          id: 'deposit',
-          title: 'Do I need to pay a deposit to rent camping gear?',
-          body: <>Yes. {name} takes a deposit of at least Rs 1,000 when you rent camping gear, and we confirm the exact amount on WhatsApp before you pay. You get the full deposit back when you return the gear on time and undamaged. See our <a href="/refund#deposits-and-returns">refund policy</a>.</>,
-        },
-        {
-          id: 'id-and-passport',
-          title: 'Why do you need my NIC? Can foreigners rent with a passport?',
-          body: <>We record the ID of the person who rents the gear, because the equipment leaves our shop with you. Sri Lankan customers give their National Identity Card (NIC) number. Foreign visitors can give their passport number instead when they book. Our <a href="/privacy">privacy policy</a> explains how we handle these details.</>,
-        },
-        {
-          id: 'delivery',
-          title: 'Do you deliver camping gear?',
-          body: <>Yes, we can deliver camping gear to your location. The delivery charge depends on where you are, so send us the location on WhatsApp for a price. Pickup from our shop at {address} is free.</>,
-        },
-        {
-          id: 'pickup-and-return-times',
-          title: 'What are the pickup and return times? What if I return gear late?',
-          body: <>Pick up and return gear at our shop in Kandy.{/\d/.test(hours) && <> {hours}.</>} One rental day covers one night, so gear you collect on Saturday is due back on Sunday. If you return gear late, the charge depends on the item and how late it is. Each extra day costs the item’s full daily rental rate.</>,
-        },
-        {
-          id: 'damage',
-          title: 'What happens if rented gear is damaged?',
-          body: <>You pay the actual cost of the damage. Check the gear when you collect it and tell us about any damage you find, so you are not charged for it. If something breaks during your trip, tell us when you return it.</>,
-        },
-        ...(s.guide ? [
-          {
-            id: 'trip-for-couples-and-families',
-            title: 'What camping trip do you recommend for a couple or a family?',
-            body: <>We recommend our <a href="/guide/knuckles-cave-camp-kotaganga">Knuckles 5 Peaks, Cave Camp &amp; Waterfall Hunting</a> trek. Over two days you climb two Knuckles peaks, sleep in a tent under a natural rock overhang and explore the Kotaganga waterfalls. Planning your own trip? Our Couple and Family <a href="/packages">camping packages</a> bundle the gear you need.</>,
-          },
-        ] : []),
-        {
-          id: 'knuckles-camping-permit',
-          title: 'Do I need a permit to camp in the Knuckles?',
-          body: <>Yes. Camping in the Knuckles Conservation Forest needs a permit from the Forest Department. If you rent gear and camp on your own, you can get the permit yourself, or we can arrange it for you.{s.guide && <> When you book a <a href="/guide">guided trek</a> with us, we arrange the permit for you.</>}</>,
-        },
-        {
-          id: 'best-time-to-trek',
-          title: 'When is the best time to trek in the Knuckles? What if it rains?',
-          body: <>You can trek all year. January to May is the driest season, with clearer views, little rain and lower water levels. June to December is the best time for waterfalls and green mountains, but expect mist, wet trails and more leeches, so <a href="/rent">rent leech socks</a> with your gear. If heavy rain makes a route unsafe, your guide may change or cancel it.</>,
-        },
-        ...(s.guide ? [
-          {
-            id: 'trek-payment-and-cancellation',
-            title: 'Do I pay in advance for a trek? Can I cancel?',
-            body: <>Yes. Pay 50% of the trek price to confirm your booking, and the balance before the hike. If you cancel at least 3 days before your trek date, we refund your advance in full. If you cancel later, the advance is not refunded.</>,
-          },
-        ] : []),
-      ],
-    },
+    faq: faqContent(s),
   };
   const {title, intro, sections} = content[page] || content.refund;
 

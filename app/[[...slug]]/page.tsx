@@ -1,3 +1,4 @@
+import { InformationSchema } from '../../components/InformationSchema';
 import type { Metadata } from 'next';
 import { cache } from 'react';
 import { notFound, permanentRedirect } from 'next/navigation';
@@ -199,6 +200,7 @@ export default async function Page({ params, searchParams }: Props) {
   );
   const list = path === 'rent' ? catalog : path === 'packages' ? packages : [];
   return <>
+    <InformationSchema path={path} settings={siteData} />
     {business && <><JsonLd data={website(siteData)} /><JsonLd data={business} /></>}
     {list.length > 0 && <JsonLd data={itemList(publicPages[path as 'rent' | 'packages'][0],
       list.map(item => [item.name, rentalPath(item, path as 'rent' | 'packages')]))} />}

@@ -178,7 +178,7 @@ export function RentalCheckout(props:Props) {
             {field('nic','NIC or passport number',20,'off')}
             {field('email','Email',254,'email','email')}
           </div>
-          <p className="booking-hint">Opening WhatsApp shares your request details, including your NIC or passport number and any email you enter, with WhatsApp. Send the draft to reach Camping Lodge. <a href="/privacy" target="_blank" rel="noreferrer">Privacy policy ↗</a></p>
+          <p className="booking-hint">Opening WhatsApp shares your request details, including your NIC or passport number and any email you enter, with WhatsApp. The link may remain in your browser history. Send the draft to reach Camping Lodge. <a href="/privacy" target="_blank" rel="noreferrer">Privacy policy ↗</a></p>
           {showHandover && <>
             <fieldset><legend>How will you get your gear?</legend>
               <div className="handover">

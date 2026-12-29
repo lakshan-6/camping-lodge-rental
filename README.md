@@ -1,9 +1,15 @@
 # Camping Lodge
 Next.js App Router + TypeScript + Tailwind + Framer Motion + Supabase. This is an implementation starter with a read-only demo catalogue when no Supabase URL is configured. It is not independently production-tested.
 
+## Development checks
+
+Use Node 22.18+ or Node 24 for the TypeScript tests. Run `npm run check` for type checking and offline form and rental tests. Run `npm run build` separately to verify the production bundle. Avoid running a build alongside the development server in the same directory because both use `.next`.
+
+Rental date validation and saved selections live in `lib/rental-dates.ts`. The admin package editor uses `components/PackagePricingFields.tsx` and shares `lib/package-items.ts` with the save handler. Update `tests/rental.test.mjs` when changing these rules. Public form protections live in `lib/public-form-guard.ts` and have tests in `tests/public-forms.test.mjs`.
+
 ## Local setup (Windows PowerShell)
-1. Install Node.js 22 LTS and extract this ZIP.
-2. Open the project folder in VS Code. Run `npm install` then `Copy-Item .env.example .env.local`.
+1. Install Node.js 22.18+ or 24 and open the project folder.
+2. Run `npm ci`. Only run `Copy-Item .env.example .env.local` if `.env.local` does not already exist.
 3. Run `npm run dev`, browse http://localhost:3000. Demo data is visible without credentials; real submissions require Supabase.
 4. Create a Supabase project. In SQL Editor run `supabase/schema.sql` once, then `supabase/seed.sql` once on the empty schema. These scripts are not migrations for an existing database.
 5. Copy Project URL, anon (legacy) key and service role key into `.env.local`. Never share or commit the service role key. Restart Next.js.

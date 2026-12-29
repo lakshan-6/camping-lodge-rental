@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { revalidateTag, unstable_cache } from 'next/cache';
 import { ZodError, z } from 'zod';
 import nodemailer from 'nodemailer';
+import { limitSender, readPublicForm } from '../../../lib/public-form-guard';
+import { siteOrigin } from '../../../lib/seo';
 import type { User } from '@supabase/supabase-js';
 import { databaseConfigured, db, identity, settings } from '../../../lib/server';
 import { normalizeContactPhone } from '../../../lib/contact-phone';
@@ -69,7 +71,7 @@ async function role(user: User | null): Promise<AdminRole | null> {
 function responseError(error: unknown) {
   if (error instanceof ZodError) return fail('Invalid submission: ' + error.issues[0]?.message, 400);
   const message = error instanceof Error ? error.message : 'Unexpected request error';
-  console.error('[API]', message);
+  console.error('[API] Request failed', error instanceof Error ? error.name : 'Unknown error');
   // Never send provider error internals or credentials to a public browser in production.
   return fail(process.env.NODE_ENV === 'production' ? 'Request failed. Please contact support.' : message, 500);
 }
@@ -143,8 +145,10 @@ export async function POST(req: Request, { params }: Context) {
     if (!databaseConfigured()) {
       return fail('Connect Supabase to enable submissions', 503);
     }
+    const form = action === 'contact' || action === 'subscribe' ? await readPublicForm(req, action, siteOrigin) : null;
+    if (form instanceof Response) return form;
     const client = db();
-    const user = await identity(req);
+    const user = form ? null : await identity(req);
 
     if (action === 'upload') {
       if (!(await role(user))) return fail('Forbidden', 403);
@@ -157,23 +161,27 @@ export async function POST(req: Request, { params }: Context) {
       return ok({ url: client.storage.from('gear').getPublicUrl(path).data.publicUrl });
     }
 
-    const body = await req.json();
+    const body = form ?? await req.json();
     if (body.website) return fail('Invalid submission');
 
     if (action === 'contact') {
       const values = z.object({
         name: textField,
         phone: phoneField.optional().or(z.literal('')),
-        email: z.string().email(),
-        subject: textField,
-        message: z.string().min(1).max(5000),
+        email: z.string().trim().max(254).email(),
+        subject: textField.regex(/^[^\r\n]+$/),
+        message: z.string().trim().min(1).max(5000),
       }).parse(body);
+      const blocked = limitSender(action, values.email);
+      if (blocked) return blocked;
       checked(await client.from('messages').insert(values));
       let emailed = false;
       if (process.env.SMTP_USER && process.env.SMTP_PASSWORD) {
         try {
           const port = Number(process.env.SMTP_PORT || 465);
           await nodemailer.createTransport({
+            disableFileAccess: true,
+            disableUrlAccess: true,
             host: process.env.SMTP_HOST || 'smtp.gmail.com', port,
             secure: port === 465,
             auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASSWORD },
@@ -185,13 +193,17 @@ export async function POST(req: Request, { params }: Context) {
             text: JSON.stringify(values, null, 2),
           });
           emailed = true;
-        } catch (error) { console.error('[EMAIL] Contact notification failed:', error); }
+        } catch { console.error('[EMAIL] Contact notification failed'); }
       }
       return ok({ saved: true, emailed });
     }
 
     if (action === 'subscribe') {
-      checked(await client.from('subscribers').insert(z.object({ name: textField, contact: textField }).parse(body)));
+      const values = z.object({ name: textField, contact: textField }).parse(body);
+      const contact = normalizeContactPhone(values.contact) ?? z.string().max(254).email().parse(values.contact);
+      const blocked = limitSender(action, contact);
+      if (blocked) return blocked;
+      checked(await client.from('subscribers').insert({ ...values, contact }));
       return ok({ saved: true });
     }
 

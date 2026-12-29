@@ -6,7 +6,7 @@ const configuredClarity = process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID?.trim();
 export const clarityId = configuredClarity && /^[a-z0-9]{6,20}$/i.test(configuredClarity) ? configuredClarity : undefined;
 
 // Clarity is never loaded where customer details or sign-in tokens are on screen.
-export const clarityExcludedPath = (path: string) => /^\/(admin|account|login)(\/|$)/.test(path);
+export const clarityExcludedPath = (path: string) => /^\/(admin|account|login|cart|checkout)(\/|$)/i.test(path);
 
 type Gtag = (command: 'event', name: string, params?: Record<string, unknown>) => void;
 type Clarity = (command: 'event' | 'stop', name?: string) => void;
