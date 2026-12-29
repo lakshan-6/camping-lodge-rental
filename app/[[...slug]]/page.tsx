@@ -150,12 +150,15 @@ export default async function Page({ params, searchParams }: Props) {
     </>;
   }
   if (isCategoryPage(slug)) {
-    const [site, catalog, packages] = await Promise.all([siteSettings(), activeCatalogue(), activePackages().catch(() => [])]);
+    const [site, catalog, packages, categories] = await Promise.all([
+      siteSettings(), activeCatalogue(), activePackages().catch(() => null),
+      catalogueCategories().catch(() => undefined),
+    ]);
     const category = resolveCategory(slug[1], catalog);
     return <>
       <JsonLd data={itemList(categoryListName(category.name), category.items.map(item => [item.name, rentalPath(item)]))} />
       <JsonLd data={breadcrumbs([site.name, '/'], ['Rent gear', '/rent'], [category.name, category.url])} />
-      <Site path="rent" initialSettings={site} initialCatalog={catalog} initialPackages={packages} initialCategory={category.slug} />
+      <Site path="rent" initialSettings={site} initialCatalog={catalog} initialPackages={packages ?? []} initialCategories={packages && site !== defaults ? categories : undefined} initialCategory={category.slug} />
     </>;
   }
   if (slug.length > 1) {

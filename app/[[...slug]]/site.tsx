@@ -7,16 +7,19 @@ import {
   ContactLocationMap,
   PremiumFooter,
 } from '../../components/BrandSections';
-import { AdventureGallery as Gallery } from '../../components/AdventureGallery';
+
 import { HowItWorks } from '../../components/HowItWorks';
-import GoogleReviews from '../../components/GoogleReviews';
-import { memo, useEffect, useRef, useState } from 'react';
+
+import { memo, useCallback, useMemo, useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import defaults from '../../lib/defaults.json';
-import { requirements, reorderLines } from '../../lib/rental-stock';
+import { reorderLines } from '../../lib/rental-stock';
 const GuideCards = dynamic(() => import('../../components/GuideCards'));
 import { GearImage } from '../../components/GearImage';
-const AdventureGallery = memo(Gallery);
+const AdventureGallery = memo(dynamic(() =>
+  import('../../components/AdventureGallery').then((module) => module.AdventureGallery),
+));
+const GoogleReviews = dynamic(() => import('../../components/GoogleReviews'));
 const AdminPanel = dynamic(() => import('../../components/AdminPanel'));
 import { AdventureVisual, GearIcon } from '../../components/AdventureVisual';
 const RentalCheckout = dynamic(() =>
@@ -100,6 +103,112 @@ const Photo = memo(function Photo({
     />
   );
 });
+type CardProduct = {
+  id: string;
+  name: string;
+  price: number;
+  category?: string;
+  image?: string;
+  images?: string[];
+};
+
+// A cart update changes only the matching card's quantity. Keep callback identities
+// stable and let React compare all props so dates and signed-in state stay current.
+const RentalCard = memo(function RentalCard({
+  p,
+  kind,
+  gridMode,
+  priority,
+  categoryLabel,
+  signedIn,
+  isFavorite,
+  toggleFavorite,
+  packageContents,
+  cartQuantityControl,
+  quantity,
+}: {
+  p: CardProduct;
+  kind: string;
+  gridMode: boolean;
+  priority: boolean;
+  categoryLabel: string;
+  signedIn: boolean;
+  isFavorite: boolean;
+  quantity: number;
+  toggleFavorite: (id: string, remove: boolean) => void;
+  packageContents: (p: CardProduct, preview: boolean) => React.ReactNode;
+  cartQuantityControl: (p: CardProduct, kind: string, quantity: number) => React.ReactNode;
+}) {
+  const CardHeading = gridMode ? 'h2' : 'h3';
+  const href = rentalPath(p, kind === 'package' ? 'packages' : 'rent');
+  return (
+    <article
+      className={`paper stack gear-card ${
+        kind === 'package' ? 'gear-card--package' : 'gear-card--item'
+      }`}
+    >
+      <div className="gear-card-media">
+        <GearCover images={p.images || []} name={p.name}>
+          <a className="gear-photo-link" href={href} aria-label={'View ' + p.name} />
+          <Photo
+            src={p.images?.[0] || p.image}
+            grid={gridMode}
+            packageCard={kind === 'package'}
+            priority={priority}
+            name={p.name}
+            category={p.category}
+          />
+        </GearCover>
+        {kind === 'item' && signedIn && (
+          <button
+            type="button"
+            className="gear-favorite"
+            aria-label="Favorite"
+            aria-pressed={isFavorite}
+            title={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+            onClick={() => toggleFavorite(p.id, isFavorite)}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="18"
+              height="18"
+              fill={isFavorite ? 'currentColor' : 'none'}
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 20.5 4.6 13.1a4.7 4.7 0 0 1 6.6-6.7l.8.8.8-.8a4.7 4.7 0 0 1 6.6 6.7Z" />
+            </svg>
+          </button>
+        )}
+      </div>
+
+      <div className="row space gear-card-meta">
+        <span className="badge">{categoryLabel}</span>
+      </div>
+
+      <CardHeading className="gear-card-title">
+        <a href={href}>{p.name}</a>
+      </CardHeading>
+
+      <div className="price">
+        {money(p.price)}
+        <small className="muted"> / day</small>
+      </div>
+
+      {kind === 'package' && packageContents(p, true)}
+
+      <div className="row gear-card-actions">
+        <a className="btn outline gear-details-button" href={href} aria-label={'Details for ' + p.name}>
+          Details
+        </a>
+        {cartQuantityControl(p, kind, quantity)}
+      </div>
+    </article>
+  );
+});
+
 export default function Site({
   path,
   children,
@@ -136,7 +245,10 @@ export default function Site({
   const [account, A] = useState<any>(null);
   const [admin, AD] = useState<any>(null);
   const [cart, C] = useState<any[]>([]);
-  const [loaded, L] = useState(false);
+  // Keep the first render identical to the server. Only checkout needs to
+  // wait for an empty cart. Public listings can keep their initial state.
+  const [cartRestored, setCartRestored] = useState(false);
+  const initialCart = useRef(cart);
   const [notice, N] = useState('');
   const [query, Q] = useState('');
   const [cat, K] = useState(initialCategory);
@@ -183,43 +295,50 @@ export default function Site({
   const [rentalDateSelection, setRentalDateSelection] = useState(() =>
     restoreRentalDateSelection(null, currentDay),
   );
+  const initialDates = useRef(rentalDateSelection);
   const [pickup, ret] = rentalDateSelection.dates;
   const rentalDateDialog = useRef<HTMLDialogElement>(null);
   const s = data.settings;
   const days = Math.max(1, Math.round((Date.parse(ret) - Date.parse(pickup)) / DAY_MS) || 1);
   const set = (k: string, v: any) => F((x: any) => ({ ...x, [k]: v }));
-  async function api(action: string, body?: any, t = token) {
-    const res = await fetch('/api/' + action, {
-      method: body === undefined ? 'GET' : 'POST',
-      headers: {
-        ...(t ? { Authorization: 'Bearer ' + t } : {}),
-        ...(body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
-      },
-      ...(body === undefined ? {} : { body: body instanceof FormData ? body : JSON.stringify(body) }),
-    });
-    const j = await res.json();
-    if (!res.ok) throw Object.assign(Error(j.error || 'Request failed'), { status: res.status });
-    return j;
-  }
-  async function run(fn: () => Promise<any>) {
-    if (busy) return;
-    B(true);
-    N('');
-    try {
-      await fn();
-    } catch (e: any) {
-      N(e.message);
-    } finally {
-      B(false);
-    }
-  }
+  const api = useCallback(
+    async function api(action: string, body?: any, t = token) {
+      const res = await fetch('/api/' + action, {
+        method: body === undefined ? 'GET' : 'POST',
+        headers: {
+          ...(t ? { Authorization: 'Bearer ' + t } : {}),
+          ...(body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
+        },
+        ...(body === undefined ? {} : { body: body instanceof FormData ? body : JSON.stringify(body) }),
+      });
+      const j = await res.json();
+      if (!res.ok) throw Object.assign(Error(j.error || 'Request failed'), { status: res.status });
+      return j;
+    },
+    [token],
+  );
+  const run = useCallback(
+    async function run(fn: () => Promise<any>) {
+      if (busy) return;
+      B(true);
+      N('');
+      try {
+        await fn();
+      } catch (e: any) {
+        N(e.message);
+      } finally {
+        B(false);
+      }
+    },
+    [busy],
+  );
   useEffect(() => {
     const filters = new URLSearchParams(location.search);
     K(filters.get('category') || initialCategory);
     if (page === 'rent') Q(filters.get('q') || '');
     try {
       const lines = JSON.parse(localStorage.getItem('cl-cart') || '[]');
-      if (Array.isArray(lines))
+      if (Array.isArray(lines) && lines.length)
         C(
           lines.filter(
             (line) =>
@@ -230,7 +349,7 @@ export default function Site({
           ),
         );
     } catch {}
-    L(true);
+    if (page === 'cart' || page === 'checkout') setCartRestored(true);
   }, []);
   const [catalogueAttempt, retryCatalogue] = useState(0);
   useEffect(() => {
@@ -292,7 +411,15 @@ export default function Site({
       saved = null;
     }
     setCurrentDay(day);
-    setRentalDateSelection(restoreRentalDateSelection(saved, day, confirmation));
+    const restored = restoreRentalDateSelection(saved, day, confirmation);
+    setRentalDateSelection((previous) =>
+      previous.dates[0] === restored.dates[0] &&
+      previous.dates[1] === restored.dates[1] &&
+      previous.selected[0] === restored.selected[0] &&
+      previous.selected[1] === restored.selected[1]
+        ? previous
+        : restored,
+    );
 
     function refreshDay() {
       const next = today();
@@ -352,11 +479,11 @@ export default function Site({
     history.replaceState(history.state, '', url);
   }, []);
   useEffect(() => {
-    if (loaded)
+    if (cart !== initialCart.current)
       try {
         localStorage.setItem('cl-cart', JSON.stringify(cart));
       } catch {}
-  }, [cart, loaded]);
+  }, [cart]);
   useEffect(() => {
     if (!token) {
       A(null);
@@ -374,19 +501,40 @@ export default function Site({
         .then(AD)
         .catch((e) => N(e.message));
   }, [token, page]);
-  const categories = new Map<string, string>();
-  for (const { name } of data.categories) categories.set(categoryKey(name), name);
-  for (const item of data.catalog) {
-    const key = categoryKey(item.category);
-    if (key && !categories.has(key)) categories.set(key, item.category.trim());
-  }
-  // Categories with gear in them have a page (/rent/tents). Listed once each, in the admin's order.
-  const stocked = new Set(data.catalog.map((item: any) => categorySlug(item.category)));
-  const shopCategories = new Map<string, string>();
-  for (const name of categories.values()) {
-    const slug = categorySlug(name);
-    if (slug && stocked.has(slug) && !shopCategories.has(slug)) shopCategories.set(slug, name);
-  }
+  const { categories, shopCategories } = useMemo(() => {
+    const categories = new Map<string, string>();
+    for (const { name } of data.categories) categories.set(categoryKey(name), name);
+    for (const item of data.catalog) {
+      const key = categoryKey(item.category);
+      if (key && !categories.has(key)) categories.set(key, item.category.trim());
+    }
+    // Categories with gear in them have a page (/rent/tents). Listed once each, in the admin's order.
+    const stocked = new Set(data.catalog.map((item: any) => categorySlug(item.category)));
+    const shopCategories = new Map<string, string>();
+    for (const name of categories.values()) {
+      const slug = categorySlug(name);
+      if (slug && stocked.has(slug) && !shopCategories.has(slug)) shopCategories.set(slug, name);
+    }
+
+    return { categories, shopCategories };
+  }, [data.categories, data.catalog]);
+
+  const gearById = useMemo(
+    () => new Map<string, any>(data.catalog.map((item: { id: string }) => [item.id, item])),
+    [data.catalog],
+  );
+  const bundlesById = useMemo(
+    () => new Map<string, any>(data.packages.map((item: { id: string }) => [item.id, item])),
+    [data.packages],
+  );
+  const quantities = useMemo(
+    () => new Map(cart.map((line) => [line.kind + ':' + line.id, line.quantity])),
+    [cart],
+  );
+  const favorites = useMemo(
+    () => new Set<string>(account?.favorites?.map((f: { item_id: string }) => f.item_id)),
+    [account?.favorites],
+  );
   const shopCategory = page === 'rent' && !product ? shopCategories.get(categorySlug(cat)) : undefined;
   // Choosing a category filters in place and updates the address, title and history like a page change.
   function chooseCategory(event: React.MouseEvent<HTMLAnchorElement>, slug: string) {
@@ -412,20 +560,19 @@ export default function Site({
       document.title = `${shopCategory ? categoryTitle(shopCategory) : publicPages.rent[0]} | ${s.name}`;
   }, [page, product, shopCategory, s.name]);
   const cartPage = page === 'cart' || page === 'checkout';
-  const get = (c: any) =>
-    (c.kind === 'item' ? data.catalog : data.packages).find((p: any) => p.id === c.id);
+  const get = (c: any) => (c.kind === 'item' ? gearById : bundlesById).get(c.id);
   const total = cart.reduce((n, c) => n + Number(get(c)?.price || 0) * c.quantity * days, 0);
   const dateKey = pickup + '/' + ret;
   const validDates = validRentalDates(pickup, ret, currentDay);
   const datesReady = validDates && rentalDateSelection.selected.every(Boolean);
   useEffect(() => {
-    if (!loaded) return;
+    if (rentalDateSelection === initialDates.current) return;
     try {
       localStorage.setItem('cl-dates', JSON.stringify([pickup, ret]));
       if (datesReady) sessionStorage.setItem('cl-dates-confirmed', dateKey);
       else sessionStorage.removeItem('cl-dates-confirmed');
     } catch {}
-  }, [loaded, pickup, ret, dateKey, datesReady]);
+  }, [rentalDateSelection, pickup, ret, dateKey, datesReady]);
   const dateGuidance = validDates
     ? 'Select a pickup and return date.'
     : !isCalendarDate(pickup) || !isCalendarDate(ret)
@@ -447,86 +594,97 @@ export default function Site({
     ?.trim()
     .split(/\s+/, 1)[0];
   const accountLabel = user ? accountName || 'My Account' : 'Login';
-  function cartQuantityControl(
-    product: { id: string; name: string; price?: number | string; category?: string },
-    kind: string,
-    full = false,
-  ) {
-    const matches = (line: { id: string; kind: string }) => line.id === product.id && line.kind === kind;
-    const quantity = cart.find(matches)?.quantity ?? 0;
-    const maximum = 100;
-    const units = full && !quantity ? Math.min(requestedUnits, Math.max(1, maximum)) : 1;
-    const atLimit = quantity >= maximum;
-    const datePopup = datesReady ? undefined : 'dialog';
+  const cartQuantityControl = useCallback(
+    function cartQuantityControl(
+      product: { id: string; name: string; price?: number | string; category?: string },
+      kind: string,
+      quantity: number,
+      full = false,
+    ) {
+      const matches = (line: { id: string; kind: string }) =>
+        line.id === product.id && line.kind === kind;
 
-    function increment() {
-      if (!datesReady) {
-        rentalDateDialog.current?.showModal();
-        return;
+      const maximum = 100;
+      const units = full && !quantity ? Math.min(requestedUnits, Math.max(1, maximum)) : 1;
+      const atLimit = quantity >= maximum;
+      const datePopup = datesReady ? undefined : 'dialog';
+
+      function increment() {
+        if (!datesReady) {
+          rentalDateDialog.current?.showModal();
+          return;
+        }
+        if (atLimit) return;
+        C((previous) => {
+          const existing = previous.find(matches);
+          if (!existing) return [...previous, { id: product.id, kind, quantity: units }];
+          if (existing.quantity >= maximum) return previous;
+          return previous.map((line) =>
+            line === existing ? { ...line, quantity: line.quantity + 1 } : line,
+          );
+        });
+        const added = quantity ? 1 : units;
+        trackAddition(product, kind, added, days);
+        if (!quantity && !showCartBar) N('Added to your cart.');
       }
-      if (atLimit) return;
-      C((previous) => {
-        const existing = previous.find(matches);
-        if (!existing) return [...previous, { id: product.id, kind, quantity: units }];
-        if (existing.quantity >= maximum) return previous;
-        return previous.map((line) =>
-          line === existing ? { ...line, quantity: line.quantity + 1 } : line,
-        );
-      });
-      const added = quantity ? 1 : units;
-      trackAddition(product, kind, added, days);
-      if (!quantity && !showCartBar) N('Added to your cart.');
-    }
 
-    function decrement() {
-      C((previous) => {
-        const existing = previous.find(matches);
-        if (!existing) return previous;
-        if (existing.quantity <= 1) return previous.filter((line) => line !== existing);
-        return previous.map((line) =>
-          line === existing ? { ...line, quantity: line.quantity - 1 } : line,
-        );
-      });
-    }
+      function decrement() {
+        C((previous) => {
+          const existing = previous.find(matches);
+          if (!existing) return previous;
+          if (existing.quantity <= 1) return previous.filter((line) => line !== existing);
+          return previous.map((line) =>
+            line === existing ? { ...line, quantity: line.quantity - 1 } : line,
+          );
+        });
+      }
 
-    if (quantity > 0)
+      if (quantity > 0)
+        return (
+          <div className="cart-quantity" role="group" aria-label={`Cart quantity for ${product.name}`}>
+            <button
+              type="button"
+              aria-label={`Decrease quantity of ${product.name}`}
+              onClick={decrement}
+            >
+              −
+            </button>
+            <output aria-live="polite" aria-label="Quantity in cart">
+              {quantity}
+            </output>
+            <button
+              type="button"
+              aria-label={`Increase quantity of ${product.name}`}
+              aria-haspopup={datePopup}
+              title={
+                !datesReady ? 'Choose rental dates' : atLimit ? 'Quantity limit reached' : 'Add one'
+              }
+              disabled={atLimit}
+              onClick={increment}
+            >
+              +
+            </button>
+          </div>
+        );
+
       return (
-        <div className="cart-quantity" role="group" aria-label={`Cart quantity for ${product.name}`}>
-          <button type="button" aria-label={`Decrease quantity of ${product.name}`} onClick={decrement}>
-            −
-          </button>
-          <output aria-live="polite" aria-label="Quantity in cart">
-            {quantity}
-          </output>
-          <button
-            type="button"
-            aria-label={`Increase quantity of ${product.name}`}
-            aria-haspopup={datePopup}
-            title={!datesReady ? 'Choose rental dates' : atLimit ? 'Quantity limit reached' : 'Add one'}
-            disabled={atLimit}
-            onClick={increment}
-          >
-            +
-          </button>
-        </div>
+        <button
+          type="button"
+          className={full ? 'btn gold product-add' : 'btn gold cart-add-button'}
+          data-needs-dates={!datesReady}
+          aria-label={datesReady ? 'Add to cart' : 'Choose rental dates'}
+          title={datesReady ? 'Add to cart' : 'Choose rental dates'}
+          aria-haspopup={datePopup}
+          disabled={atLimit}
+          onClick={increment}
+        >
+          <CartIcon size={19} />
+          {full && (datesReady ? 'Add to cart' : 'Choose dates')}
+        </button>
       );
-
-    return (
-      <button
-        type="button"
-        className={full ? 'btn gold product-add' : 'btn gold cart-add-button'}
-        data-needs-dates={!datesReady}
-        aria-label={datesReady ? 'Add to cart' : 'Choose rental dates'}
-        title={datesReady ? 'Add to cart' : 'Choose rental dates'}
-        aria-haspopup={datePopup}
-        disabled={atLimit}
-        onClick={increment}
-      >
-        <CartIcon size={19} />
-        {full && (datesReady ? 'Add to cart' : 'Choose dates')}
-      </button>
-    );
-  }
+    },
+    [requestedUnits, datesReady, days, showCartBar],
+  );
   const wa = (text = '') => `https://wa.me/${s.whatsapp}?text=${encodeURIComponent(text)}`;
   const link = (href: string, text: string, cls = 'btn') => (
     <a href={href} className={cls}>
@@ -588,65 +746,73 @@ export default function Site({
     );
   }
 
-  function packageGear(packageId: string) {
-    const quantities = new Map<string, number>();
-    for (const line of requirements(packageId, 'package', data.packages)) {
-      quantities.set(line.item_id, (quantities.get(line.item_id) ?? 0) + line.quantity);
-    }
-    return Array.from(quantities, ([id, quantity]) => ({
-      id,
-      quantity,
-      gear: data.catalog.find((item: { id: string }) => item.id === id),
-    }));
-  }
+  const packageGear = useCallback(
+    (packageId: string) => {
+      const quantities = new Map<string, number>();
+      for (const line of bundlesById.get(packageId)?.items ?? []) {
+        quantities.set(line.item_id, (quantities.get(line.item_id) ?? 0) + line.quantity);
+      }
+      return Array.from(quantities, ([id, quantity]) => ({
+        id,
+        quantity,
+        gear: gearById.get(id),
+      }));
+    },
+    [bundlesById, gearById],
+  );
 
-  function packageContents(bundle: { id: string; price: number }, preview = false) {
-    const contents = packageGear(bundle.id);
-    const complete = contents.length > 0 && contents.every((line) => line.gear);
-    const savings = complete
-      ? contents.reduce((sum, line) => sum + Number(line.gear.price) * line.quantity, 0) - bundle.price
-      : 0;
-    const visible = preview ? contents.slice(0, 3) : contents;
-    const remaining = contents.length - visible.length;
+  const packageContents = useCallback(
+    function packageContents(bundle: { id: string; price: number }, preview = false) {
+      const contents = packageGear(bundle.id);
+      const complete = contents.length > 0 && contents.every((line) => line.gear);
+      const savings = complete
+        ? contents.reduce((sum, line) => sum + Number(line.gear.price) * line.quantity, 0) - bundle.price
+        : 0;
+      const visible = preview ? contents.slice(0, 3) : contents;
+      const remaining = contents.length - visible.length;
 
-    return (
-      <div className="gear-package-info">
-        {contents.length > 0 && (
-          <>
-            <p className="package-contents-heading">Included gear</p>
-            <ul className="package-contents-list">
-              {visible.map((line) => (
-                <li key={line.id}>
-                  <span>{line.quantity} ×</span>
-                  {line.gear ? (
-                    <a href={rentalPath(line.gear)}>{line.gear.name}</a>
-                  ) : (
-                    <span>Unavailable gear</span>
-                  )}
-                </li>
-              ))}
-            </ul>
-            {remaining > 0 && <p className="muted">+{remaining} more in Details</p>}
-          </>
-        )}
-        {!complete && <p>Package unavailable. Check back for updates to the included gear.</p>}
-        {savings > 0 && (
-          <p className="muted">Save {money(savings)} / day compared with separate rentals</p>
-        )}
-      </div>
-    );
-  }
+      return (
+        <div className="gear-package-info">
+          {contents.length > 0 && (
+            <>
+              <p className="package-contents-heading">Included gear</p>
+              <ul className="package-contents-list">
+                {visible.map((line) => (
+                  <li key={line.id}>
+                    <span>{line.quantity} ×</span>
+                    {line.gear ? (
+                      <a href={rentalPath(line.gear)}>{line.gear.name}</a>
+                    ) : (
+                      <span>Unavailable gear</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              {remaining > 0 && <p className="muted">+{remaining} more in Details</p>}
+            </>
+          )}
+          {!complete && <p>Package unavailable. Check back for updates to the included gear.</p>}
+          {savings > 0 && (
+            <p className="muted">Save {money(savings)} / day compared with separate rentals</p>
+          )}
+        </div>
+      );
+    },
+    [packageGear],
+  );
 
-  function cataloguePage() {
-    const featuredPackages = data.packages.filter((p: any) => p.featured);
+  const featuredPackages = useMemo(() => data.packages.filter((p: any) => p.featured), [data.packages]);
+  const selectedCategory = categorySlug(cat);
+  const categoryItems = useMemo(() => {
+    if (page !== 'rent' || product) return [];
+    return !cat
+      ? data.catalog
+      : data.catalog.filter((p: CardProduct) => categorySlug(p.category) === selectedCategory);
+  }, [page, product, data.catalog, cat, selectedCategory]);
+  const items = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
-    const selectedCategory = categorySlug(cat);
-    const items = data.catalog
-      .filter(
-        (p: any) =>
-          (!cat || categorySlug(p.category) === selectedCategory) &&
-          (!normalizedQuery || p.name.toLowerCase().includes(normalizedQuery)),
-      )
+    return categoryItems
+      .filter((p: CardProduct) => !normalizedQuery || p.name.toLowerCase().includes(normalizedQuery))
       .sort((a: any, b: any) =>
         sort === 'low'
           ? a.price - b.price
@@ -656,6 +822,9 @@ export default function Site({
               ? Number(b.featured) - Number(a.featured)
               : String(b.created_at || '').localeCompare(String(a.created_at || '')),
       );
+  }, [categoryItems, query, sort]);
+
+  function cataloguePage() {
     const activeFilters = sort !== 'newest';
     function resetFilters() {
       K('');
@@ -671,14 +840,7 @@ export default function Site({
           </h1>
           <a href="/packages">Compare packages ↗</a>
         </div>
-        {shopCategory && (
-          <p className="category-intro">
-            {categoryIntro(
-              shopCategory,
-              data.catalog.filter((p: any) => categorySlug(p.category) === selectedCategory),
-            )}
-          </p>
-        )}
+        {shopCategory && <p className="category-intro">{categoryIntro(shopCategory, categoryItems)}</p>}
         <div className="shop-tools">
           {dates(true)}
           <div className="gear-search">
@@ -762,10 +924,7 @@ export default function Site({
     const photos = isPackage
       ? [
           item.image,
-          ...(item.items ?? []).map(
-            (line: PackageLine) =>
-              data.catalog.find((gear: any) => gear.id === line.item_id)?.images?.[0],
-          ),
+          ...(item.items ?? []).map((line: PackageLine) => gearById.get(line.item_id)?.images?.[0]),
         ]
       : item.images || [];
     return (
@@ -875,10 +1034,10 @@ export default function Site({
               {inCart ? (
                 <div className="row space">
                   <span>In your cart</span>
-                  {cartQuantityControl(item, kind, true)}
+                  {cartQuantityControl(item, kind, inCart, true)}
                 </div>
               ) : (
-                cartQuantityControl(item, kind, true)
+                cartQuantityControl(item, kind, inCart, true)
               )}
               <small>Pickup in Kandy · Subject to confirmation</small>
             </div>
@@ -940,92 +1099,32 @@ export default function Site({
     );
   }
 
-  function cardItems(items: any[], kind: string, gridMode: boolean) {
-    const CardHeading = gridMode ? 'h2' : 'h3';
-    return items.map((p, index) => {
-      const href = rentalPath(p, kind === 'package' ? 'packages' : 'rent');
-      const isFavorite =
-        account?.favorites?.some((favorite: { item_id: string }) => favorite.item_id === p.id) ?? false;
+  const toggleFavorite = useCallback(
+    (id: string, remove: boolean) =>
+      run(async () => {
+        await api('favorite', { id, remove });
+        A(await api('account'));
+      }),
+    [api, run],
+  );
 
-      return (
-        <article
-          key={p.id}
-          className={`paper stack gear-card ${
-            kind === 'package' ? 'gear-card--package' : 'gear-card--item'
-          }`}
-        >
-          <div className="gear-card-media">
-            <GearCover images={p.images || []} name={p.name}>
-              <a className="gear-photo-link" href={href} aria-label={'View ' + p.name} />
-              <Photo
-                src={p.images?.[0] || p.image}
-                grid={gridMode}
-                packageCard={kind === 'package'}
-                priority={gridMode && !product && index < (kind === 'package' ? 1 : 2)}
-                name={p.name}
-                category={p.category}
-              />
-            </GearCover>
-            {kind === 'item' && user && (
-              <button
-                type="button"
-                className="gear-favorite"
-                aria-label="Favorite"
-                aria-pressed={isFavorite}
-                title={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
-                onClick={() =>
-                  run(async () => {
-                    await api('favorite', { id: p.id, remove: isFavorite });
-                    A(await api('account'));
-                  })
-                }
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  width="18"
-                  height="18"
-                  fill={isFavorite ? 'currentColor' : 'none'}
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M12 20.5 4.6 13.1a4.7 4.7 0 0 1 6.6-6.7l.8.8.8-.8a4.7 4.7 0 0 1 6.6 6.7Z" />
-                </svg>
-              </button>
-            )}
-          </div>
-
-          <div className="row space gear-card-meta">
-            <span className="badge">
-              {p.category ? categories.get(categoryKey(p.category)) || p.category : 'Bundle'}
-            </span>
-          </div>
-
-          <CardHeading className="gear-card-title">
-            <a href={href}>{p.name}</a>
-          </CardHeading>
-
-          <div className="price">
-            {money(p.price)}
-            <small className="muted"> / day</small>
-          </div>
-
-          {kind === 'package' && packageContents(p, true)}
-
-          <div className="row gear-card-actions">
-            <a
-              className="btn outline gear-details-button"
-              href={href}
-              aria-label={'Details for ' + p.name}
-            >
-              Details
-            </a>
-            {cartQuantityControl(p, kind)}
-          </div>
-        </article>
-      );
-    });
+  function cardItems(items: CardProduct[], kind: string, gridMode: boolean) {
+    return items.map((p, index) => (
+      <RentalCard
+        key={p.id}
+        p={p}
+        kind={kind}
+        gridMode={gridMode}
+        priority={gridMode && !product && index < (kind === 'package' ? 1 : 2)}
+        categoryLabel={p.category ? categories.get(categoryKey(p.category)) || p.category : 'Bundle'}
+        signedIn={!!user}
+        isFavorite={favorites.has(p.id)}
+        toggleFavorite={toggleFavorite}
+        packageContents={packageContents}
+        quantity={quantities.get(kind + ':' + p.id) ?? 0}
+        cartQuantityControl={cartQuantityControl}
+      />
+    ));
   }
 
   function formField(k: string, label: string, type = 'text', required = true) {
@@ -1062,7 +1161,7 @@ export default function Site({
     });
   }
   function checkout() {
-    if (!loaded || data.loading) return <GearSkeleton />;
+    if (!cartRestored || data.loading) return <GearSkeleton />;
     if (data.unavailable) return null;
     if (!cart.length)
       return (
@@ -1603,10 +1702,7 @@ export default function Site({
             </section>
             <section className="section stack">
               <h2>Ready-made adventures</h2>
-              {cards(
-                data.packages.filter((p: any) => p.featured),
-                'package',
-              )}
+              {cards(featuredPackages, 'package')}
             </section>
             <section className="section stack">
               <h2>Why Camping Lodge?</h2>
@@ -1826,7 +1922,16 @@ export default function Site({
             ) : !admin ? (
               <p>Admin access requires an assigned Owner or Staff role.</p>
             ) : (
-              <AdminPanel admin={admin} settings={s} api={api} run={run} busy={busy} setAdmin={AD} setCatalogue={D} notify={N} />
+              <AdminPanel
+                admin={admin}
+                settings={s}
+                api={api}
+                run={run}
+                busy={busy}
+                setAdmin={AD}
+                setCatalogue={D}
+                notify={N}
+              />
             )
           ) : page === 'account' || page === 'login' ? (
             !user || mode === 'update' ? (
