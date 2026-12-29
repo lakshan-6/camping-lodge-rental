@@ -126,7 +126,13 @@ export function Analytics() {
         }
         // Do not reload or discard unsaved form details.
         setEnabled(false);
-      } else setEnabled(!privateLocation(new URL(location.href)));
+      } else {
+        // Initial consent checks disable GA. Clear that flag before the first
+        // config command, including when consent changes without navigation.
+        const allowed = !privateLocation(new URL(location.href));
+        if (gaId) Reflect.set(window, 'ga-disable-' + gaId, !allowed);
+        setEnabled(allowed);
+      }
     } catch {
       stopClarity();
       if (gaId) Reflect.set(window, 'ga-disable-' + gaId, true);
