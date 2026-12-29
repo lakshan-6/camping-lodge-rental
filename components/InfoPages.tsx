@@ -1,5 +1,5 @@
-'use client';
 
+import { depositMinimum } from '../lib/rental-policy';
 import { faqContent } from '../lib/faq';
 import type { ReactNode } from 'react';
 import defaults from '../lib/defaults.json';
@@ -15,7 +15,7 @@ export function InfoPages({page, s}: {page: string; s: any}) {
   const phone = s.phone || defaults.phone;
   const map = s.map_url || s.map || defaults.map;
   const whatsapp = `https://wa.me/${s.whatsapp || defaults.whatsapp}`;
-  const hours = s.hours || defaults.hours;
+
   const about = page === 'about';
 
   const content: Record<string, PageContent> = {
@@ -62,7 +62,7 @@ export function InfoPages({page, s}: {page: string; s: any}) {
         {
           id: 'third-party-services',
           title: 'Services we use',
-          body: <>Provider.lk hosts the website, and Supabase provides the database and sign-in service. Your browser keeps cart items and rental dates locally. Checkout does not save new rental orders in Supabase. Opening WhatsApp passes your rental summary, name, phone, NIC or passport number, optional email, notes and any delivery address to WhatsApp through a prefilled link. This link may remain in your browser history. Avoid sharing it. We receive the message when you send it and record bookings in our separate rental management system. Google Maps loads the location map on the Contact page. If email notifications are enabled, contact form messages can also be forwarded to our business inbox.{gaId && <> Google Analytics uses cookies to measure how visitors use the website, such as the pages viewed, items added to the cart and WhatsApp buttons pressed. Our checkout events exclude your name, phone number, NIC or passport number, email and messages.</>}{clarityId && <> We partner with Microsoft Clarity and Microsoft Advertising to capture how you use and interact with our website through behavioral metrics, heatmaps, and session replay to improve and market our products and services. Website usage data is captured using first and third-party cookies and other tracking technologies to determine the popularity of products and services and online activity. Additionally, we use this information for site optimization, fraud and security purposes, and advertising. For more information about how Microsoft collects and uses your data, visit the <a href="https://www.microsoft.com/privacy/privacystatement" target="_blank" rel="noreferrer">Microsoft Privacy Statement</a>. Clarity stays off on cart, checkout, sign-in, account and admin pages and while you are signed in. We mask the contact and notification forms.</>}</>,
+          body: <>Provider.lk hosts the website, and Supabase provides the database and sign-in service. Your browser keeps cart items and rental dates locally. Checkout does not save new rental orders in Supabase. Opening WhatsApp passes your rental summary, name, phone, NIC or passport number, optional email, notes and any delivery address to WhatsApp through a prefilled link. This link may remain in your browser history. Avoid sharing it. We receive the message when you send it and record bookings in our separate rental management system. You can allow or decline optional analytics and session recording, or change your choice using Cookie preferences in the footer. We store that choice in your browser. Google Maps loads the location map on the Contact page. If email notifications are enabled, contact form messages can also be forwarded to our business inbox.{gaId && <> If you allow analytics, Google Analytics uses cookies to measure how visitors use the website, such as the pages viewed, items added to the cart and WhatsApp buttons pressed. Our checkout events exclude your name, phone number, NIC or passport number, email and messages.</>}{clarityId && <> If you allow analytics, we partner with Microsoft Clarity and Microsoft Advertising to capture how you use and interact with our website through behavioral metrics, heatmaps, and session replay to improve and market our products and services. Website usage data is captured using first and third-party cookies and other tracking technologies to determine the popularity of products and services and online activity. Additionally, we use this information for site optimization, fraud and security purposes, and advertising. For more information about how Microsoft collects and uses your data, visit the <a href="https://www.microsoft.com/privacy/privacystatement" target="_blank" rel="noreferrer">Microsoft Privacy Statement</a>. Clarity stays off on cart, checkout, sign-in, account and admin pages and while you are signed in. We mask the contact and notification forms.</>}</>,
         },
         {
           id: 'privacy-requests',
@@ -88,7 +88,7 @@ export function InfoPages({page, s}: {page: string; s: any}) {
         {
           id: 'deposits-and-returns',
           title: 'Deposits, late returns and damage',
-          body: <>If your booking includes a deposit, we <strong>refund it in full</strong> when you return all equipment and accessories on time and undamaged. If you return gear late, each extra day costs the item’s <strong>full daily rental rate</strong>. If rented equipment is damaged, we charge the <strong>actual cost of the damage</strong>. Please tell us if you notice damage when you collect the gear. For a booking that has already been confirmed, refer to the terms you received with your confirmation.</>,
+          body: <>The refundable rental deposit starts at {depositMinimum}. We confirm the exact amount on WhatsApp before payment. We <strong>refund it in full</strong> when you return all equipment and accessories on time and undamaged. If you return gear late, each extra day costs the item’s <strong>full daily rental rate</strong>. If rented equipment is damaged, we charge the <strong>actual cost of the damage</strong>. Please tell us if you notice damage when you collect the gear. For a booking that has already been confirmed, refer to the terms you received with your confirmation.</>,
         },
         {
           id: 'refund-requests',
@@ -101,7 +101,7 @@ export function InfoPages({page, s}: {page: string; s: any}) {
   };
   const {title, intro, sections} = content[page] || content.refund;
 
-  return <div className="info-page stack">
+  return <main className="info-page stack">
     <div className="info-hero">
       <p className="eyebrow">{name}</p>
       <h1>{title}</h1>
@@ -126,5 +126,5 @@ export function InfoPages({page, s}: {page: string; s: any}) {
         </section>
       </div>
     </div>
-  </div>;
+  </main>;
 }

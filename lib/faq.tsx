@@ -1,3 +1,4 @@
+import { depositMinimum } from './rental-policy';
 import defaults from './defaults.json';
 
 export function faqContent(s: Partial<typeof defaults>) {
@@ -11,7 +12,7 @@ export function faqContent(s: Partial<typeof defaults>) {
     {
       id: 'deposit',
       title: 'Do I need to pay a deposit to rent camping gear?',
-      body: <>Yes. {name} takes a deposit of at least Rs 1,000 when you rent camping gear, and we confirm the exact amount on WhatsApp before you pay. You get the full deposit back when you return the gear on time and undamaged. See our <a href="/refund#deposits-and-returns">refund policy</a>.</>,
+      body: <>Yes. {name} takes a deposit of at least {depositMinimum} when you rent camping gear, and we confirm the exact amount on WhatsApp before you pay. You get the full deposit back when you return the gear on time and undamaged. See our <a href="/refund#deposits-and-returns">refund policy</a>.</>,
     },
     {
       id: 'id-and-passport',

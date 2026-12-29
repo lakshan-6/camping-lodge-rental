@@ -78,3 +78,9 @@ See `public/models/README.md`. This release replaces procedural geometry with a 
 
 ## Cinematic photo slideshow edition
 The homepage now uses three locally stored AI-generated camping concept images in `public/hero/` with automatic transitions, manual controls and reduced-motion support. The Settings hero image, if configured, is included as the first slide. No 3D model or Three.js dependency is required. These are promotional concept visuals, not photographs of the actual rental inventory or premises. Replace images with your own licensed photos if desired. Existing database and environment setup are unchanged.
+
+## Website maintenance
+
+- The admin UI is loaded on demand from `components/AdminPanel.tsx`. Public pages share the fields in `components/Field.tsx`.
+- After editing source photos under `public/treks`, run `npm run images:treks` and commit the generated covers and `lib/trail-covers.json`. Full-size images are kept for galleries.
+- GA4 and Clarity start only after the visitor opts in. Configure both public IDs at build time. Test both cookie choices and the footer preference control. Check GA4 for `whatsapp_draft_open` instead of `generate_lead` for new rental requests. This event counts draft attempts only.

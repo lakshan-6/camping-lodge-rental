@@ -1,10 +1,11 @@
+import { InfoPages } from '../../components/InfoPages';
 import { InformationSchema } from '../../components/InformationSchema';
 import type { Metadata } from 'next';
 import { cache } from 'react';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { settings } from '../../lib/server';
 import defaults from '../../lib/defaults.json';
-import { catalogueCategories, activeCatalogue, activeItem, activePackages } from '../../lib/public-rentals';
+import { activeGuides, catalogueCategories, activeCatalogue, activeItem, activePackages } from '../../lib/public-rentals';
 import { rentalId, rentalPath } from '../../lib/rental-url';
 import { publicPages, siteOrigin } from '../../lib/seo';
 import Site from './site';
@@ -133,7 +134,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function Page({ params, searchParams }: Props) {
   const { slug = [] } = await params;
   if (slug[0] === 'guide') {
-    const [site, catalogue] = await Promise.all([siteSettings(), publicTreks()]);
+    const [site, catalogue, guides] = await Promise.all([
+      siteSettings(), publicTreks(), slug.length === 1 ? activeGuides().catch(() => undefined) : [],
+    ]);
     if (!site.guide) notFound();
     const trip = resolveTrek(slug, catalogue.trips);
     return <>
@@ -141,7 +144,7 @@ export default async function Page({ params, searchParams }: Props) {
         <JsonLd data={touristTrip(trip, site)} />
         <JsonLd data={breadcrumbs([site.name, '/'], ['Guided treks', '/guide'], [trip.title, '/guide/' + trip.slug])} />
       </> : <JsonLd data={itemList('Guided treks from Kandy', catalogue.trips.map(t => [t.title, '/guide/' + t.slug]))} />}
-      <Site path={slug.join('/')} initialSettings={site}>
+      <Site path={slug.join('/')} initialSettings={site} initialGuides={guides}>
         <Trekking catalogue={catalogue} trip={trip} phone={site.whatsapp || defaults.whatsapp}/>
       </Site>
     </>;
@@ -175,12 +178,11 @@ export default async function Page({ params, searchParams }: Props) {
   if (!Object.hasOwn(publicPages, path) && !privatePages.has(path)) notFound();
   // Render gear and packages into the HTML so crawlers that skip JavaScript can read them.
   const listsGear = path === '' || path === 'rent' || path === 'packages';
-  const listing = path === 'rent' || path === 'packages';
   const [gear, bundles, siteData, categories] = await Promise.all([
     listsGear ? activeCatalogue().catch(() => null) : [],
     listsGear ? activePackages().catch(() => null) : [],
     siteSettings(),
-    listing ? catalogueCategories().catch(() => undefined) : undefined,
+    listsGear ? catalogueCategories().catch(() => undefined) : undefined,
   ]);
   const catalog = gear ?? [];
   const packages = bundles ?? [];
@@ -204,6 +206,8 @@ export default async function Page({ params, searchParams }: Props) {
     {business && <><JsonLd data={website(siteData)} /><JsonLd data={business} /></>}
     {list.length > 0 && <JsonLd data={itemList(publicPages[path as 'rent' | 'packages'][0],
       list.map(item => [item.name, rentalPath(item, path as 'rent' | 'packages')]))} />}
-    <Site path={path} initialSettings={siteData} initialCategories={gear && bundles && siteData !== defaults ? categories : undefined} initialCatalog={catalog} initialPackages={packages} />
+    <Site path={path} initialSettings={siteData} initialCategories={gear && bundles && siteData !== defaults ? categories : undefined} initialCatalog={catalog} initialPackages={packages}>
+      {['about','faq','privacy','refund'].includes(path) && <InfoPages page={path} s={siteData}/>}
+    </Site>
   </>;
 }

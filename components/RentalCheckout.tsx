@@ -1,3 +1,4 @@
+import { depositMinimum } from '../lib/rental-policy';
 import { useRef, useState, type ReactNode } from 'react';
 import { normalizeContactPhone } from '../lib/contact-phone';
 import { GearImage } from './GearImage';
@@ -67,7 +68,7 @@ function rentalWhatsAppUrl(props: Props, customer: Customer, payable: number) {
     ...(customer.delivery
       ? ['🚚 Delivery: ' + money(props.deliveryFee), '📍 Address: ' + customer.address.trim()]
       : props.showHandover ? ['📍 Pickup in Kandy'] : []),
-    ...(props.deposit > 0 ? ['💳 Refundable deposit: ' + money(props.deposit)] : []),
+    ...(props.deposit > 0 ? ['💳 Refundable deposit: ' + money(props.deposit)] : ['Refundable deposit to be confirmed separately.']),
     ...(customer.notes?.trim() ? ['💬 Notes: ' + customer.notes.trim()] : []),
     ...(!packages.length || showGrandTotal ? [
       '',
@@ -151,7 +152,7 @@ export function RentalCheckout(props:Props) {
       }
       // The draft holds customer details; report only the estimated value.
       trackWhatsApp('checkout');
-      track('generate_lead', {currency:'LKR', value:props.total, method:'whatsapp_checkout'});
+      track('whatsapp_draft_open', {currency:'LKR', value:props.total, method:'whatsapp_checkout'});
       const url = rentalWhatsAppUrl(props, c, payable);
       window.open(url, '_blank', 'noopener,noreferrer');
     }}>
@@ -207,6 +208,7 @@ export function RentalCheckout(props:Props) {
         {lines.map(line=><div key={line.key}><span>{line.quantity} × {line.name}</span><strong>{line.missing?'—':money(line.price*line.quantity*days)}</strong></div>)}
         <div className="book-sub"><span>Rental subtotal</span><span>{money(props.total)}</span></div>
         {showHandover && <div><span>{c.delivery?'Delivery':'Pickup'}</span><span>{c.delivery?money(props.deliveryFee):'Free'}</span></div>}
+        {!props.deposit && <p className="booking-hint">This estimate excludes the <a href="/refund#deposits-and-returns">refundable deposit</a> (from {depositMinimum}). Confirm the amount on WhatsApp.</p>}
         {props.deposit>0 && <div><a href="/refund#deposits-and-returns">Refundable deposit</a><span>{money(props.deposit)}</span></div>}
         <div className="book-total" aria-live="polite"><span>Estimated total</span><strong>{money(payable)}</strong></div>
         {blocked && <p role="status">{blocked}</p>}

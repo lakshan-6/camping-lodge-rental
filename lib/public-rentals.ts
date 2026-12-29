@@ -40,3 +40,10 @@ export const activePackages = cache(async () => {
   if (error) throw error;
   return data;
 });
+
+export async function activeGuides() {
+  if (!databaseConfigured()) return undefined;
+  const {data, error} = await db().from('guides')
+    .select('id,title,category,content,image').eq('active', true);
+  return error ? undefined : data ?? [];
+}

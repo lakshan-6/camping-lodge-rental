@@ -65,7 +65,7 @@ function Rates({trip}:{trip:Trek}) {
 
 function Enquire({trip, phone}:{trip:Trek; phone:string}) {
   const message = `Hi Camping Lodge! Could you confirm the price and availability for ${trip.title} (Package ${trip.id})?\nPreferred date: \nGroup size: \nPickup location: \nPackage style: with or without porter`;
-  return <a className={`btn gold ${styles.enquire}`} href={whatsapp(phone,message)} aria-label={`Ask about ${trip.title} on WhatsApp`}>
+  return <a className={`btn gold ${styles.enquire}`} href={whatsapp(phone,message)} aria-label={`Ask on WhatsApp about ${trip.title}`}>
     <BrandIcon name="whatsapp"/>Ask on WhatsApp
   </a>;
 }
@@ -150,7 +150,7 @@ export default function Trekking({trip,phone,catalogue}:{trip?:Trek;phone:string
       {!treks.length && <p>No treks are currently listed. <a href="/contact">Contact us for upcoming trips.</a></p>}
       <TrailGrid routes={treks.map(({location,duration})=>({location,duration}))}>
         {treks.map((t,index)=><article key={t.slug} className={styles.panel}>
-          {t.images.length ? <SlidingCover priority={index === 0} className={styles.cover} images={t.images} name={t.title}/> : <Landscape trip={t}/>}
+          {t.images.length ? <SlidingCover priority={index === 0} eager={index < 2} className={styles.cover} images={t.images} name={t.title}/> : <Landscape trip={t}/>}
           <div className={styles.body}>
             <p className="eyebrow">Package {t.id} · {t.location.split(',')[0]}</p>
             <h2><a href={`/guide/${t.slug}`}>{t.title}</a></h2>
@@ -158,7 +158,7 @@ export default function Trekking({trip,phone,catalogue}:{trip?:Trek;phone:string
             <p>{t.summary}</p>
             {t.usdRates && <div className={styles.price}>From <strong>US${Math.min(t.usdRates.solo,t.usdRates.pair,t.usdRates.group)}</strong> per person</div>}
             <div className={styles.actions}>
-              <a className="btn outline" href={`/guide/${t.slug}`} aria-label={`View ${t.title}`}>View trek →</a>
+              <a className="btn outline" href={`/guide/${t.slug}`} aria-label={`View trek → ${t.title}`}>View trek →</a>
               <Enquire trip={t} phone={phone}/>
             </div>
           </div>

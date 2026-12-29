@@ -2,25 +2,26 @@
 
 import Script from 'next/script';
 import { usePathname } from 'next/navigation';
-import { useEffect } from 'react';
-import { clarityExcludedPath, clarityId, gaId, isSessionKey, stopClarity, trackWhatsApp } from '../lib/analytics';
+import { useEffect, useState } from 'react';
+import {
+  clarityExcludedPath,
+  clarityId,
+  gaId,
+  isSessionKey,
+  stopClarity,
+  trackWhatsApp,
+} from '../lib/analytics';
+import { pageFields, preference, preferenceKey, privateLocation, type Choice } from '../lib/consent';
+import styles from './Consent.module.css';
 
-// Report the page without its fragment or query, except a category slug. Sign-in
-// returns put Supabase tokens and codes in the URL; they must not reach Google.
 const pageSetup = (id: string) => `
 (function () {
+  if (localStorage.getItem('${preferenceKey}') !== 'allow') return;
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   window.gtag = gtag;
   gtag('js', new Date());
-  var url = new URL(location.href), kept = new URLSearchParams();
-  var category = url.searchParams.get('category');
-  if (category && /^[a-z][a-z-]{0,48}$/i.test(category)) kept.set('category', category);
-  gtag('config', ${JSON.stringify(id)}, {
-    page_location: url.origin + url.pathname + (kept.toString() ? '?' + kept : ''),
-    page_referrer: document.referrer ? new URL(document.referrer).origin : undefined
-  });
-  // Avoid the automatic Next Script preload competing with the hero and hydration.
+  gtag('config', ${JSON.stringify(id)}, ${JSON.stringify(pageFields(new URL(location.href), document.referrer)).replaceAll('<', '\\u003c')});
   var tag = document.createElement("script");
   tag.async = true;
   tag.fetchPriority = "low";
@@ -41,7 +42,7 @@ const claritySetup = (id: string) => `
     } catch (e) { return false; }
     return true;
   }
-  if (!allowed() || window.clarity) return;
+  if (localStorage.getItem('${preferenceKey}') !== 'allow' || !allowed() || window.clarity) return;
 
   // Queue event names immediately. Recheck auth if a sign-in happens before idle.
   var stopped = false, started = false;
@@ -55,7 +56,7 @@ const claritySetup = (id: string) => `
     if (started) return;
     started = true;
     triggers.forEach(function (type) { window.removeEventListener(type, start, true); });
-    if (stopped || !allowed()) return;
+    if (stopped || !allowed() || localStorage.getItem('${preferenceKey}') !== 'allow') return;
     var tag = document.createElement('script');
     tag.async = true;
     tag.fetchPriority = 'low';
@@ -69,6 +70,71 @@ const claritySetup = (id: string) => `
 
 export function Analytics() {
   const pathname = usePathname() || '/';
+  const [show, setShow] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [enabled, setEnabled] = useState(false);
+
+  useEffect(() => {
+    const open = () => {
+      document.getElementById('cl-saved-choice')?.remove();
+      setShow(true);
+    };
+    const sync = () => {
+      const choice = preference();
+      if (choice === null && !privateLocation(new URL(location.href))) open();
+      else setShow(false);
+      if (choice !== 'allow') {
+        stopClarity();
+        if (gaId) Reflect.set(window, 'ga-disable-' + gaId, true);
+        setEnabled(false);
+        return;
+      }
+      if (privateLocation(new URL(location.href))) {
+        setEnabled(false);
+        return;
+      }
+      if (gaId) Reflect.set(window, 'ga-disable-' + gaId, false);
+      setEnabled(true);
+    };
+    const changed = (e: StorageEvent) => {
+      if (e.key === preferenceKey || e.key === null) sync();
+    };
+    sync();
+    window.addEventListener('storage', changed);
+    window.addEventListener('cl-preferences', open);
+    window.addEventListener('pageshow', sync);
+    return () => {
+      window.removeEventListener('storage', changed);
+      window.removeEventListener('cl-preferences', open);
+      window.removeEventListener('pageshow', sync);
+    };
+  }, []);
+
+  function choose(choice: Choice) {
+    try {
+      localStorage.setItem(preferenceKey, choice);
+      setShow(false);
+      if (choice === 'necessary') {
+        stopClarity();
+        if (gaId) Reflect.set(window, 'ga-disable-' + gaId, true);
+        for (const cookie of document.cookie.split(';')) {
+          const key = cookie.split('=')[0].trim();
+          if (!/^(_ga(_\w+)?|_gid|_clck|_clsk)$/.test(key)) continue;
+          for (const scope of ['', ';Domain=' + location.hostname, ';Domain=campinglodgelk.com']) {
+            document.cookie = key + '=;Max-Age=0;Path=/' + scope;
+          }
+        }
+        // Do not reload or discard unsaved form details.
+        setEnabled(false);
+      } else setEnabled(!privateLocation(new URL(location.href)));
+    } catch {
+      stopClarity();
+      if (gaId) Reflect.set(window, 'ga-disable-' + gaId, true);
+      setEnabled(false);
+      setFailed(true);
+    }
+  }
+
   const clarity = clarityId && !clarityExcludedPath(pathname) ? clarityId : undefined;
 
   useEffect(() => {
@@ -78,8 +144,15 @@ export function Analytics() {
       const link = event.target instanceof Element && event.target.closest('a[href^="https://wa.me/"]');
       if (!link) return;
       const section = location.pathname.split('/')[1];
-      trackWhatsApp(section === 'guide' ? 'trek' : section === 'contact' ? 'contact'
-        : ['rent','packages'].includes(section) ? 'rental' : 'general');
+      trackWhatsApp(
+        section === 'guide'
+          ? 'trek'
+          : section === 'contact'
+            ? 'contact'
+            : ['rent', 'packages'].includes(section)
+              ? 'rental'
+              : 'general',
+      );
     };
     document.addEventListener('click', onClick, true);
     return () => document.removeEventListener('click', onClick, true);
@@ -96,9 +169,51 @@ export function Analytics() {
     return () => window.removeEventListener('storage', onStorage);
   }, [clarity]);
 
-  if (!gaId && !clarity) return null;
-  return <>
-    {gaId && <Script id="ga-setup" strategy="afterInteractive">{pageSetup(gaId)}</Script>}
-    {clarity && <Script id="clarity-setup" strategy="afterInteractive">{claritySetup(clarity)}</Script>}
-  </>;
+  if (!gaId && !clarityId) return null;
+  return (
+    <>
+      {show && (
+        <aside id="cl-consent" className={styles.panel} aria-label="Cookie preferences">
+          <strong>Cookie preferences</strong>
+          <p>
+            Allow Google Analytics and Clarity cookies for statistics, heatmaps and session recordings?
+            Change this in the footer.{' '}
+            <a href="/privacy" target="_blank" rel="noreferrer">
+              Privacy policy
+            </a>
+          </p>
+          {failed ? (
+            <p role="alert">Your browser blocked saving this choice. Optional tracking stays off.</p>
+          ) : (
+            <div>
+              <button type="button" onClick={() => choose('necessary')}>
+                Necessary only
+              </button>
+              <button type="button" onClick={() => choose('allow')}>
+                Allow analytics
+              </button>
+            </div>
+          )}
+          <button
+            type="button"
+            className={styles.close}
+            aria-label="Close cookie preferences"
+            onClick={() => setShow(false)}
+          >
+            ×
+          </button>
+        </aside>
+      )}
+      {enabled && gaId && (
+        <Script id="ga-setup" strategy="afterInteractive">
+          {pageSetup(gaId)}
+        </Script>
+      )}
+      {enabled && clarity && (
+        <Script id="clarity-setup" strategy="afterInteractive">
+          {claritySetup(clarity)}
+        </Script>
+      )}
+    </>
+  );
 }

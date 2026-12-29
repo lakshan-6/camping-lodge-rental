@@ -1,5 +1,6 @@
 import { getImageProps } from 'next/image';
 import catalogueImages from '../lib/catalogue-images.json';
+import covers from '../lib/trail-covers.json';
 import trekImages from '../lib/trek-images.json';
 import type { ComponentPropsWithoutRef } from 'react';
 
@@ -28,9 +29,10 @@ export function GearImage({ src, alt, sizes, listing, trekCard, loading = 'lazy'
   // Admin uploads get new UUIDs and automatically use the normal image pipeline.
   const file = src.slice(src.lastIndexOf('/') + 1);
   const upload = src === storageOrigin + '/storage/v1/object/public/gear/' + file;
-  const widths = trekCard && (trekCover || upload) ? trekVariants[file] : listing && upload && variants[file];
+  const cover = trekCard && trekCover ? covers[file as keyof typeof covers] : undefined;
+  const widths = cover?.sizes ?? (trekCard && upload ? trekVariants[file] : listing && upload && variants[file]);
   if (widths && widths.length) {
-    const image = (w: number) => `/catalogue/${file}-${w}.webp`;
+    const image = (w: number) => `/catalogue/${cover?.id ?? file}-${w}.webp`;
     return <img {...attributes} data-trek-src={trekCover ? src : undefined}
       alt={alt} width={1200} height={trekCover ? 800 : 900} loading={loading}
       decoding="async" sizes={displaySizes} srcSet={widths.map(w => `${image(w)} ${w}w`).join(', ')}

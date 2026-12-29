@@ -6,6 +6,7 @@ import localFont from 'next/font/local';
 import { settings } from '../lib/server';
 import defaults from '../lib/defaults.json';
 import { siteOrigin } from '../lib/seo';
+import { preferenceKey } from '../lib/consent';
 import { Analytics } from '../components/Analytics';
 
 const manrope = localFont({
@@ -68,9 +69,21 @@ const recoverCatalogue = `(function () {
   }, {once:true});
 })();`;
 
+// Hide the server-rendered prompt before first paint for returning visitors.
+// The footer can reopen it. Never enable analytics from this pre-paint check.
+const savedChoice = `(function () {
+  try {
+    if (!/^(allow|necessary)$/.test(localStorage.getItem('${preferenceKey}') || '') && !/^\\/(admin|login|account)(\\/|$)/.test(location.pathname)) return;
+  } catch {}
+  var style = document.createElement('style');
+  style.id = 'cl-saved-choice';
+  style.textContent = '#cl-consent{display:none}';
+  document.head.appendChild(style);
+})();`;
+
 export default function Layout({ children }: { children: React.ReactNode }) {
   return <html lang="en" className={`${manrope.variable} ${jakarta.variable} ${cormorant.variable}`}>
-    <head><script dangerouslySetInnerHTML={{__html: recoverCatalogue}} /></head>
+    <head><script dangerouslySetInnerHTML={{__html:savedChoice}} /><script dangerouslySetInnerHTML={{__html: recoverCatalogue}} /></head>
     <body>{children}<Analytics /></body>
   </html>;
 }

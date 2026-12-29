@@ -1,3 +1,4 @@
+import { preference, privateLocation } from './consent';
 // Each tool runs only when its ID is set at build time.
 // Google Analytics 4: NEXT_PUBLIC_GA_MEASUREMENT_ID. Microsoft Clarity: NEXT_PUBLIC_CLARITY_PROJECT_ID.
 const configuredGa = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim();
@@ -21,7 +22,7 @@ export function stopClarity() {
 
 // Never put customer details (name, phone, NIC or passport number, messages) in event parameters.
 export function track(name: string, params: Record<string, unknown> = {}) {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || preference() !== 'allow' || privateLocation(new URL(window.location.href))) return;
   const tools = window as Window & { gtag?: Gtag; clarity?: Clarity };
   if (gaId) {
     if (tools.gtag) tools.gtag('event', name, params);
